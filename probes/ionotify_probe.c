@@ -1,6 +1,6 @@
 /* ionotify_probe.c: day-1 checks of the QNX 8.0 behavior ae_qnx.c relies on.
  *
- * Run it on the QNX VM (as root, for P8) and keep the output as evidence:
+ * Run it on the QNX VM and keep the output as evidence:
  *     ./ionotify_probe | tee ionotify-probe.txt
  * docs/day1-probes.md says what each result means and which design choice
  * it confirms or changes. The probe never asserts; it reports what the
@@ -22,6 +22,7 @@
 #include <sys/resource.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -226,8 +227,8 @@ static void p8Limits(void) {
         printf("P8 RLIMIT_SIGEVENT_NP: soft %lld, hard %lld\n", (long long)rl.rlim_cur, (long long)rl.rlim_max);
     else
         printf("P8 RLIMIT_SIGEVENT_NP: getrlimit failed: %s\n", strerror(errno));
-    struct rlimit up = {.rlim_cur = 8192, .rlim_max = 8192};
-    printf("P8 raise RLIMIT_SIGEVENT_NP to 8192: %s\n", setrlimit(RLIMIT_SIGEVENT_NP, &up) == 0 ? "ok" : strerror(errno));
+    /* Report only. The docs give 256 as the hard limit, and raising it
+     * needs PROCMGR_AID_RLIMIT, so ae_qnx.c never tries. */
 
     static struct sigevent evs[10000];
     int n = 0;
@@ -241,6 +242,88 @@ static void p8Limits(void) {
     if (getrlimit(RLIMIT_NOFILE, &rl) == 0)
         printf("P8 RLIMIT_NOFILE: soft %lld, hard %lld; FD_SETSIZE %d\n", (long long)rl.rlim_cur, (long long)rl.rlim_max,
                (int)FD_SETSIZE);
+}
+
+/* P11: events registered against anchors, without ALLOW_ANY_SERVER, the way
+ * ae_qnx.c registers them by default. An anchor is a descriptor kept open
+ * only so an event can be bound to its server: an unconnected socket for
+ * io-sock, the read end of a pipe for the pipe manager. */
+static void p11Anchors(void) {
+    int anchor = socket(AF_INET, SOCK_STREAM, 0);
+    int ap[2];
+    if (anchor == -1 || pipe(ap) == -1) {
+        printf("P11 anchor setup failed: %s\n", strerror(errno));
+        return;
+    }
+    close(ap[1]);
+    struct stat st;
+    int sock_ok = fstat(anchor, &st) == 0 && S_ISSOCK(st.st_mode);
+    int fifo_ok = fstat(ap[0], &st) == 0 && S_ISFIFO(st.st_mode);
+    printf("P11 fstat: socket is S_IFSOCK %s, pipe is S_IFIFO %s\n", sock_ok ? "yes" : "NO", fifo_ok ? "yes" : "NO");
+
+    struct sigevent sev, pev;
+    if (makeEvent(&sev, 0x11, anchor) == -1) return;
+    if (makeEvent(&pev, 0x12, ap[0]) == -1) {
+        MsgUnregisterEvent(&sev);
+        return;
+    }
+    printf("P11 events registered against a socket anchor (fd %d) and a pipe anchor (fd %d)\n", anchor, ap[0]);
+
+    char c;
+    int t[2], u[2], s[2], q[2];
+    tcpPair(t);
+    int r = ionotify(t[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    if (write(t[1], "x", 1) != 1) perror("write");
+    printf("P11a socket-bound event armed on a TCP socket: ionotify %d; pulses after a peer write: %d (1 = works)\n", r,
+           countPulses(300));
+    if (read(t[0], &c, 1) != 1) perror("read");
+
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, s) == -1) {
+        perror("socketpair");
+        exit(2);
+    }
+    r = ionotify(s[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    if (write(s[1], "x", 1) != 1) perror("write");
+    printf("P11b socket-bound event armed on an AF_UNIX socket: ionotify %d; pulses after a peer write: %d (1 = works)\n",
+           r, countPulses(300));
+
+    if (pipe(q) == -1) {
+        perror("pipe");
+        exit(2);
+    }
+    r = ionotify(q[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &pev);
+    if (write(q[1], "x", 1) != 1) perror("write");
+    printf("P11c pipe-bound event armed on another pipe: ionotify %d; pulses after a write: %d (1 = works)\n", r,
+           countPulses(300));
+    if (read(q[0], &c, 1) != 1) perror("read");
+
+    tcpPair(u);
+    int ra = ionotify(t[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    int rb = ionotify(u[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    if (write(t[1], "x", 1) != 1 || write(u[1], "x", 1) != 1) perror("write");
+    printf("P11d socket-bound event armed on two sockets: %d / %d; pulses after both write: %d (1 = merged, 2 = separate)\n",
+           ra, rb, countPulses(300));
+    if (read(t[0], &c, 1) != 1 || read(u[0], &c, 1) != 1) perror("read");
+
+    r = ionotify(q[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    if (write(q[1], "x", 1) != 1) perror("write");
+    printf("P11e socket-bound event armed on a pipe (wrong server): ionotify %d (%s); pulses after a write: %d "
+           "(0 = binding enforced)\n",
+           r, r == -1 ? strerror(errno) : "accepted", countPulses(300));
+    if (read(q[0], &c, 1) != 1) perror("read");
+
+    close(anchor);
+    r = ionotify(t[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &sev);
+    if (write(t[1], "x", 1) != 1) perror("write");
+    printf("P11f socket anchor closed, event armed on a TCP socket: ionotify %d; pulses: %d "
+           "(1 = bound to the server, 0 = bound to the anchor)\n",
+           r, countPulses(300));
+
+    MsgUnregisterEvent(&sev);
+    MsgUnregisterEvent(&pev);
+    close(ap[0]);
+    int fds[] = {t[0], t[1], u[0], u[1], s[0], s[1], q[0], q[1]};
+    for (size_t i = 0; i < sizeof(fds) / sizeof(fds[0]); i++) close(fds[i]);
 }
 
 static void *sendLate(void *arg) {
@@ -309,6 +392,7 @@ int main(void) {
     p6Reuse(&ev);
     p7Rearm(&ev);
     p10PollCancels(&ev);
+    p11Anchors();
     p9Timeouts();
     MsgUnregisterEvent(&ev);
     p8Limits();
