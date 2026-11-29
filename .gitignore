@@ -12,6 +12,10 @@ out/
 probes/bin/
 tests/bin/
 
+# Absolute benchmark numbers of QNX stay local; only ab/ratios.csv is published.
+evidence/**/runs.csv
+evidence/**/medians.csv
+
 # Local tooling
 .venv/
 .DS_Store

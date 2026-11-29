@@ -168,7 +168,7 @@ if "$CC" "${STRICT[@]}" -D_DARWIN_C_SOURCE -D_GNU_SOURCE "${SIM[@]}" -o "$BIN/pr
     "$ROOT/tests/qnxsim/qnxsim.c" -lpthread; then
     out="$("$BIN/probe-sim")"; rc=$?
     echo "$out" | sed 's/^/  SIM /'
-    lines="$(grep -cE '^P[0-9]+ ' <<<"$out")"
+    lines="$(grep -cE '^P[0-9]+[a-z]? ' <<<"$out")"
     if [ $rc -eq 0 ] && grep -q '^# done' <<<"$out"; then ok "probe ran over qnxsim: $lines observations"; else bad "probe"; fi
 else
     bad "probe build"
@@ -182,10 +182,12 @@ if [ -x "$U/valkey-benchmark" ] && [ -x "$BIN/idlehold" ]; then
     A="$U/valkey-server" B="$U/valkey-server" BENCH="$U/valkey-benchmark" CLI="$U/valkey-cli" \
         IDLEHOLD="$BIN/idlehold" REPS=1 IDLE="0 50" CLIENTS="1" PIPE="1" REQUESTS=2000 MAXCLIENTS=500 \
         PORT="$((PORT + 1))" OUT="$AB" sh "$ROOT/bench/run_ab.sh" >"$BIN/ab-dry.log" 2>&1
-    rows="$(($(wc -l <"$AB/summary.csv") - 1))"
+    rows="$(($(wc -l <"$AB/medians.csv") - 1))"
+    ratios="$(tail -n +2 "$AB/ratios.csv" | grep -cE '^[0-9]+,[0-9]+,[0-9]+,[A-Z]+,[0-9]+\.[0-9]{2},[0-9]+\.[0-9]{2},')"
     # 2 backends x 2 idle counts x 1 client count x 1 pipeline x 2 tests
-    if [ "$rows" -eq 8 ]; then ok "bench/run_ab.sh dry run: $rows median rows"
-    else tail -5 "$BIN/ab-dry.log"; bad "bench/run_ab.sh dry run ($rows rows)"; fi
+    # medians, and one numeric QNX/SEL ratio row per (idle, test): 4.
+    if [ "$rows" -eq 8 ] && [ "$ratios" -eq 4 ]; then ok "bench/run_ab.sh dry run: $rows median rows, $ratios ratio rows"
+    else tail -5 "$BIN/ab-dry.log"; bad "bench/run_ab.sh dry run ($rows median rows, $ratios ratio rows)"; fi
 else
     bad "bench dry run (no valkey-benchmark or idlehold)"
 fi

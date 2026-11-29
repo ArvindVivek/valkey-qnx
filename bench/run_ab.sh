@@ -13,8 +13,16 @@
 #   3. run valkey-benchmark SET and GET with CLIENTS active connections,
 #   4. read the server's own CPU time (INFO cpu) before and after.
 #
-# Output: $OUT/runs.csv (one row per test per run) and $OUT/summary.csv
-# (medians over the repetitions). Columns:
+# Output:
+#   $OUT/ratios.csv   the only file to publish: QNX / SEL per (idle, clients,
+#                     pipeline, test), from the medians of one run on one
+#                     guest. Above 1 means QNX is higher: better for
+#                     rps, worse for p99 and CPU.
+#   $OUT/runs.csv     raw rows, one per test per run, and
+#   $OUT/medians.csv  medians per backend. Both hold absolute numbers of
+#                     QNX on a VMware guest: kept as evidence for our own
+#                     checks, never published.
+# runs.csv columns:
 #   rep,backend,idle,clients,pipeline,test,rps,p50_ms,p99_ms,cpu_ms_per_100k
 #
 # Settings (environment): A, B, REPS, IDLE, CLIENTS, PIPE, REQUESTS, PORT,
@@ -138,8 +146,19 @@ median() { # column number -> lines "key,value"
 median 7 >"$OUT/m_rps"
 median 9 >"$OUT/m_p99"
 median 10 >"$OUT/m_cpu"
-echo "backend,idle,clients,pipeline,test,rps,p99_ms,cpu_ms_per_100k" >"$OUT/summary.csv"
+echo "backend,idle,clients,pipeline,test,rps,p99_ms,cpu_ms_per_100k" >"$OUT/medians.csv"
 paste -d, "$OUT/m_rps" "$OUT/m_p99" "$OUT/m_cpu" |
-    awk -F, '{ print $1 "," $2 "," $3 "," $4 "," $5 "," $6 "," $12 "," $18 }' >>"$OUT/summary.csv"
+    awk -F, '{ print $1 "," $2 "," $3 "," $4 "," $5 "," $6 "," $12 "," $18 }' >>"$OUT/medians.csv"
 rm -f "${OUT:?}/m_rps" "${OUT:?}/m_p99" "${OUT:?}/m_cpu" "${OUT:?}/bench.csv"
-echo "wrote $OUT/runs.csv and $OUT/summary.csv"
+
+# Ratios QNX / SEL. A zero or missing SEL value gives "n/a", not a number.
+echo "idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel" >"$OUT/ratios.csv"
+tail -n +2 "$OUT/medians.csv" | awk -F, '
+    function r(q, s) { return (s + 0 > 0 && q != "") ? sprintf("%.2f", q / s) : "n/a" }
+    { key = $2 "," $3 "," $4 "," $5
+      if (!(key in seen)) { seen[key] = 1; order[++n] = key }
+      rps[$1, key] = $6; p99[$1, key] = $7; cpu[$1, key] = $8 }
+    END { for (i = 1; i <= n; i++) { k = order[i]
+            print k "," r(rps["QNX", k], rps["SEL", k]) "," r(p99["QNX", k], p99["SEL", k]) "," r(cpu["QNX", k], cpu["SEL", k]) } }
+' >>"$OUT/ratios.csv"
+echo "wrote $OUT/ratios.csv (publish) and $OUT/runs.csv, $OUT/medians.csv (evidence only)"
