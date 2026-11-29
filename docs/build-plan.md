@@ -4,7 +4,10 @@ Deadline: **2026-12-15, 2:00 pm ET**. Every task is tagged:
 
 - **[MAC]**: runs on the Mac (or any Linux/macOS host). No QNX needed.
 - **[WIN]**: needs the Windows PC: VMware with the QNX 8.0 x86_64 guest,
-  and the QNX SDP 8.0 toolchain in WSL2.
+  and the QNX SDP 8.0 toolchain. The runbook uses the Linux-host SDP in
+  WSL2, the portfolio's shared setup. The Windows-host SDP with Git Bash
+  is the fallback; the build is plain POSIX `make` and `sh`, so it should
+  work there too (inferred, not tried).
 
 Each task has one acceptance check. A task is done when its check passes
 and the output is saved under `evidence/` (for [WIN] tasks) or reproduced
@@ -36,6 +39,13 @@ Baselines for M2-M4: **SEL** = upstream `ae_select.c` rebuilt with
 A/B with the order flipped each repetition, 5 repetitions, medians
 reported (`bench/run_ab.sh`).
 
+**Publishing rule for M1-M4.** Only ratios between our two backends on the
+same guest in the same run are published (for example QNX p99 / SEL p99).
+No absolute requests per second, latency or CPU numbers of QNX, and no
+QNX-versus-Linux comparison. Every number comes from a VMware guest, and
+each published form says so once, next to its first number. `runs.csv`
+keeps the raw rows in `evidence/` for our own checks only.
+
 ## Phase 1: Mac (2026-11-28 to 12-02)
 
 | # | Tag | Task | Acceptance check | Status |
@@ -46,7 +56,7 @@ reported (`bench/run_ab.sh`).
 | 4 | [MAC] | `tests/qnxsim/` model of channels, events, arms, pulses, `poll()` cancel | step 6: ae_qnx over qnxsim passes the full suite, incl. 40 shared events | done |
 | 5 | [MAC] | `tests/ae_conformance.c` on the native backend | step 6: kqueue (Mac) or epoll (Linux) passes all | done |
 | 6 | [MAC] | Patch 0000 gtest file on a gtest stand-in | step 7: 8/8 native and 8/8 over qnxsim | done |
-| 7 | [MAC] | `probes/ionotify_probe.c` (P0-P10) | step 8: builds strict, runs over qnxsim, prints "# done" | done |
+| 7 | [MAC] | `probes/ionotify_probe.c` (P0-P11; P11 checks events bound without `ALLOW_ANY_SERVER`) | step 8: builds strict, runs over qnxsim, prints "# done" | done |
 | 8 | [MAC] | `tools/idlehold.c` | step 5: server reports 201 clients while 200 are held | done |
 | 9 | [MAC] | `bench/run_ab.sh`, `bench/run_vm_tests.sh` | step 9: A/B dry run gives 8 median rows; VM script parses | done |
 | 10 | [MAC] | QNX build wiring: `build/qnx.mk`, `build/qnx-toolchain.env`, `make qnx`, `make qnx-baseline`, `make bundle` | `make -n qnx-tests` prints the qcc commands | done |
@@ -57,14 +67,20 @@ reported (`bench/run_ab.sh`).
 
 ## Phase 2: Windows PC (2026-12-03 to 12-10)
 
-Day 1 is about learning facts, not about speed. If a D-check fails, the
+**Day 0, once** (the portfolio's shared probe day: one install and one base
+image for every entry). Tasks 15 and 16, then the build and the probe
+(17-21) with P0-P11. That evening, from P6 and P11: buckets or
+`maxclients 200`, and the default build or the `AE_QNX_ANY_SERVER` build
+(see `docs/day1-probes.md`).
+
+Day 0 is about learning facts, not about speed. If a D-check fails, the
 fallback column says what to do before moving on.
 
 | # | Tag | Task | Acceptance check | Fallback |
 |---|---|---|---|---|
-| 15 | [WIN] | Boot the QNX 8.0 x86_64 VMware image; networking and ssh from WSL | `ssh root@$VM uname -a` prints `QNX ... 8.0.0 ... x86_64` | QEMU image from the SDP |
-| 16 | [WIN] | SDP 8.0 in WSL2; repo cloned to a path without spaces | `qcc -V` lists `gcc_ntox86_64`; `make test` in WSL: 0 failed (epoll native) | Windows-host SDP plus MSYS bash |
-| 17 | [WIN] | **D1** `make qnx` | `out/qnx-x86_64/valkey-server`, `valkey-cli`, `valkey-benchmark` exist; `file` says QNX x86-64 | `accept4` undefined: drop `__QNX__` from that test in patch 0001; AR not found: set `QNX_AR` |
+| 15 | [WIN] Day 0 | Boot the QNX 8.0 x86_64 VMware image; networking and ssh from WSL | `ssh root@$VM uname -a` prints `QNX ... 8.0.0 ... x86_64` | QEMU image from the SDP |
+| 16 | [WIN] Day 0 | SDP 8.0 in WSL2; repo cloned to a path without spaces | `qcc -V` lists `gcc_ntox86_64`; `make test` in WSL: 0 failed (epoll native) | Windows-host SDP plus Git Bash |
+| 17 | [WIN] | **D1** `make qnx` | `out/qnx-x86_64/valkey-server`, `valkey-cli`, `valkey-benchmark` exist; `file` says QNX x86-64 | AR not found: set `QNX_AR` |
 | 18 | [WIN] | `make qnx-baseline` | `valkey-server-select` and `valkey-server-sel4096` exist | if `FD_SETSIZE` override is ignored, SEL is dropped and M2-M4 compare against stock select at `maxclients 127` |
 | 19 | [WIN] | `make qnx-tests` (probe, conformance, gtest file, idlehold, strict `ae_qnx_tu.o`) | all five outputs; `ae_qnx_tu.o` builds with `-Werror` on real QNX headers | fix warnings in `src/ae_qnx.c`, regenerate 0002, rerun `make test` |
 | 20 | [WIN] | `make bundle`, copy to the VM, unpack | `ls` on the VM shows the binaries and both scripts | |
@@ -72,25 +88,25 @@ fallback column says what to do before moving on.
 | 22 | [WIN] | `./run_vm_tests.sh` (**T2, T3, T4/D2, S, M1, D4**) | `evidence/summary.txt` has no FAIL | each FAIL has a row in day1-probes.md or the risk list in design.md |
 | 23 | [WIN] | **D5/T1** Tcl suite from WSL against the VM, and the same run against a Linux server in WSL | both counts of `[ok]`, `[err]`, `[skip]` saved; QNX `[err]` explained one by one | `--tags -slow` first; then the full external set |
 | 24 | [WIN] | **D6** upstream gtest build for QNX | `make valkey-unit-gtests` links with `--wrap`, or the failure is recorded | keep T2 on gtest_lite (already built) |
-| 25 | [WIN] | **M2, M3, M4** `./run_ab.sh` with defaults (5 reps) | `evidence/ab/summary.csv` with 96 rows; `runs.csv` kept | fewer reps (3) if time is short; say so in the video |
+| 25 | [WIN] | **M2, M3, M4** `./run_ab.sh` with defaults (5 reps) | `evidence/ab/ratios.csv` with 48 rows (QNX / SEL per metric and load, same guest, same run); `runs.csv` kept unpublished | fewer reps (3) if time is short; say so in the video |
 | 26 | [WIN] | aarch64 cross-build `make qnx QNX_ARCH=aarch64le` | binaries exist; `file` says AArch64 (not run, no hardware) | skip; say x86_64 only |
-| 27 | [WIN] | Screen recordings for the video (T4 failure, `multiplexing_api:qnx`, T1 counts, A/B table) | four clips saved | |
+| 27 | [WIN] | Screen captures for the video (T4 failure, `multiplexing_api:qnx`, T1 counts, ratio table). Capture only; editing is task 32 on the Mac | four clips saved | |
 | 28 | [WIN] | **M5** `modules/qnxmsg` MsgSend front door | **cut first**; only if 15-27 are done by 2026-12-10 | not built |
 
 ## Phase 3: anywhere (2026-12-11 to 12-15)
 
 | # | Tag | Task | Acceptance check |
 |---|---|---|---|
-| 29 | [MAC] | Put real numbers into README, design.md section 4, and the video script | no placeholder left: `grep -rnE '<(\.\.\.\|ok\|err\|skip\|M1)>' docs README.md` is empty |
-| 30 | [MAC] | Full codelab draft from the outline, with VM output pasted | `claat export` renders it (optional); every step has a Duration |
+| 29 | [MAC] | Put real ratios into README, design.md section 4, the codelab and the video script | no placeholder left: `grep -rnE '<(\.\.\.\|ok\|err\|skip\|M1\|ratio)>' docs README.md` is empty |
+| 30 | [MAC] | Full codelab draft (`docs/codelab/epoll-to-ionotify-qnx/`), written now from the patches; VM output pasted in task 29 | every step has a Duration; `claat export` renders it (optional). **Draft done 2026-11-28** |
 | 31 | [MAC] | Recipe for qnx-ports/build-files, filled in from the build that worked | owner opens the PR; link pasted |
-| 32 | [MAC] | Edit the video (under 3 minutes, public on YouTube), fill the submission form | `docs/submission-form.md` fields all filled; video under 3:00 and plays logged out |
+| 32 | [MAC] | Edit the video from the task 27 clips (under 3 minutes, public on YouTube), fill and submit the form (browser only) | `docs/submission-form.md` fields all filled; video under 3:00 and plays logged out |
 | 33 | [MAC] | Final `make test` and a tag in this repo | summary 0 failed; real counts in the README |
 
 ## Counts
 
-- **[MAC]: 19 tasks** (1-14, 29-33). 13 are done, 1 is the owner's.
-- **[WIN]: 14 tasks** (15-28). One of them (28, M5) is the first cut.
+- **[MAC]: 19 tasks** (1-14, 29-33). 14 are done (30 as a draft), 1 is the owner's.
+- **[WIN]: 14 tasks** (15-28), 2 of them on Day 0. One (28, M5) is the first cut.
 
 ## Cut order if time runs short
 

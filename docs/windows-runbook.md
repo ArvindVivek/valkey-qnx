@@ -13,7 +13,12 @@ Times are estimates. Budget two evenings: day 1 for tasks 15-22, day 2 for
 - A myQNX account with a QNX SDP 8.0 license (the free non-commercial one
   is enough), installed through QNX Software Center **inside WSL**. The
   qnx-ports recipes say "QNX ports are only supported from a Linux host
-  operating system", and all of our scripts are bash.
+  operating system", and all of our scripts are bash. Either WSL2 with
+  the Linux-host SDP or the Windows-host SDP with Git Bash should work:
+  the build needs only POSIX `sh`, `make`, `curl` and the SDP's `qcc`.
+  This runbook uses WSL2, the portfolio's shared setup; Git Bash is the
+  fallback (inferred, not tried; `make test` there says whether the host
+  side works).
 - A QNX 8.0 x86_64 VMware guest. The SDP ships `mkqnximage` to build one;
   check `mkqnximage --help` for the exact options (we have not run it).
   Make sure the image has ssh, a writable `/tmp` or `/data` with about
@@ -49,7 +54,6 @@ If something fails, the log is in `/tmp/valkey-qnx-work/qnx-build.log`
 
 | Symptom | Fix |
 |---|---|
-| `undefined reference to accept4` | in `patches/0001`, remove `__QNX__` from the `HAVE_ACCEPT4` test; regenerate per `patches/README.md`; rerun `make test` then `make qnx` |
 | `...-ar: not found` | `build/qnx-toolchain.env` tries the triple names, then the `nto*` names; if neither exists, `ls $QNX_HOST/usr/bin/*ar` and `export QNX_AR=... QNX_RANLIB=...` (set values win) |
 | warnings as errors in `ae_qnx_tu.o` | fix in `src/ae_qnx.c`, regenerate patch 0002, rerun `make test` |
 | jemalloc errors | check `MALLOC=libc` reached the sub-make (it is set in `fetch-and-build.sh`) |
@@ -62,7 +66,7 @@ scp /tmp/valkey-qnx-work/valkey-qnx-vm.tgz root@$VM:/tmp/
 ssh root@$VM 'cd /tmp && tar -xzf valkey-qnx-vm.tgz && ls qnx-x86_64'
 ```
 
-## 4. Day-1 checks and the on-target suite (tasks 21-22) **(first time on QNX)**
+## 4. Day-0 checks and the on-target suite (tasks 21-22) **(first time on QNX)**
 
 ```sh
 ssh root@$VM 'cd /tmp/qnx-x86_64 && ./run_vm_tests.sh'
@@ -70,10 +74,12 @@ ssh root@$VM 'cd /tmp/qnx-x86_64 && ./run_vm_tests.sh'
 
 This runs D3 (probe), T3, T2, T4, the patched server smoke test, M1 and
 D4, and writes `evidence/summary.txt`. It takes about 3 minutes. Then fill
-in the table in [day1-probes.md](day1-probes.md) from
-`evidence/probe.txt` and act on its decision column **before** running
-the benchmarks: a wrong kernel assumption changes the code, and the code
-must be final before the numbers are.
+in the "VM" column of the decisions table in
+[day1-probes.md](day1-probes.md) from `evidence/probe.txt` (P0-P11) and
+act on it **before** running the benchmarks: a wrong kernel assumption
+changes the code, and the code must be final before the numbers are. The
+two choices to make that evening: buckets or `maxclients 200` (P6, P11d),
+and the default build or `-DAE_QNX_ANY_SERVER=1` (P11a-c).
 
 If the probe changes `src/ae_qnx.c`: edit on the host, regenerate patch
 0002, `make test`, `make qnx qnx-tests bundle`, copy again, rerun.
@@ -127,9 +133,12 @@ Defaults: 5 repetitions x idle 0/100/1000/3000 x active 1/50/500 x
 pipeline 1/16 x both backends. Expect about 30-40 minutes. Close
 everything else on the PC; do not touch the VM while it runs. The client
 (valkey-benchmark) runs on the same VM, which costs both backends alike;
-say so when showing the numbers.
+say so when showing the ratios.
 
-Output: `evidence/ab/runs.csv`, `evidence/ab/summary.csv`,
+Output: `evidence/ab/ratios.csv` (QNX / SEL, the only file that is
+published), plus `evidence/ab/runs.csv` and `evidence/ab/medians.csv`
+(absolute numbers of QNX on a VMware guest: kept for our own checks,
+never published or committed; `.gitignore` excludes them), and
 `evidence/ab/meta.txt`.
 
 ## 7. Bring the evidence home (task 27)
@@ -151,13 +160,15 @@ each must show.
 2. The patched server: `INFO server | grep multiplexing_api` shows `qnx`,
    then `idlehold` with 3000 clients and a `PING` that still answers.
 3. T1 counts: the `ok/err/skip` loop output for Linux and QNX side by side.
-4. The A/B summary: idle rows and busy rows in one table.
+4. The A/B ratios (`ratios.csv`): idle rows and busy rows in one table.
+
+Capture only. Editing happens on the Mac (build-plan task 32).
 
 ## 9. Before you leave the Windows PC
 
 - [ ] `evidence/vm/summary.txt` has no FAIL, or each FAIL is explained
 - [ ] `evidence/vm/probe.txt` and the filled day1-probes table
 - [ ] `t1-qnx.txt` and `t1-linux.txt`
-- [ ] `evidence/vm/ab/summary.csv` with 96 rows
+- [ ] `evidence/vm/ab/ratios.csv` with 48 rows
 - [ ] four video clips
 - [ ] repo pushed or copied back (the owner decides where it is hosted)
