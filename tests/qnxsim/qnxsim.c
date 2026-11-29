@@ -62,9 +62,20 @@ static _Thread_local int sim_timeout_set;
 static _Thread_local int sim_timeout_now;
 static _Thread_local uint64_t sim_timeout_ns;
 
+/* The model's kernel clock. It must have nanosecond resolution, like QNX's
+ * CLOCK_MONOTONIC. Darwin's CLOCK_MONOTONIC is truncated to whole
+ * microseconds, so a deadline taken from it starts up to 999 ns early, and
+ * a TimerTimeout() wait could end just before the ae timer it waits for is
+ * due on Valkey's own clock (monotonic.c reads the CPU counter on aarch64).
+ * ae then returned with nothing done: the conformance flake "an idle wait
+ * lasts until the timer". CLOCK_UPTIME_RAW is the CPU counter in ns. */
 static uint64_t simNow(void) {
     struct timespec ts;
+#ifdef __APPLE__
+    clock_gettime(CLOCK_UPTIME_RAW, &ts);
+#else
     clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
     return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
