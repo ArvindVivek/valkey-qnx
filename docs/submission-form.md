@@ -39,7 +39,7 @@ loop that holds thousands of clients where stock Valkey will not start.
 
 **Codelab URL (Best Codelab/Tutorial bonus):** `<codelab PR or published
 page>`. The codelab is "From epoll to ionotify: port a Linux event loop to
-QNX 8.0" (`docs/codelab-outline.md`).
+QNX 8.0" (`docs/codelab/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md`).
 
 **Built with:** C, QNX SDP 8.0, qcc, ionotify, QNX pulses, Valkey, Tcl,
 VMware
@@ -54,15 +54,18 @@ and it exits at startup with "Failed creating the event loop" unless it is
 capped at 127 clients. This project adds a QNX event-loop backend,
 `ae_qnx.c`, built on `ionotify()` and pulses. On a QNX 8.0 x86_64 VM the
 patched server starts with its default settings and holds `<M1>` idle
-clients while still answering.
+clients while still answering. (Every measured number in this form comes
+from a QNX 8.0 x86_64 guest in VMware, not from hardware.)
 
 ### How it works
 
 Each socket is armed with `ionotify()`; when it becomes ready, the kernel
 sends a pulse to a private channel and the loop wakes in
 `MsgReceivePulse()`. A QNX process can register only 256 events
-(`RLIMIT_SIGEVENT_NP`), so sockets share events in buckets. A pulse says
-which bucket woke; one zero-timeout `poll()` over just that bucket's sockets
+(`RLIMIT_SIGEVENT_NP`, a hard limit), so sockets share events in buckets.
+Each bucket event is registered against one socket the loop keeps open, so
+no event needs the flag the QNX docs advise against. A pulse says which
+bucket woke; one zero-timeout `poll()` over just that bucket's sockets
 says exactly which are ready. That lesson comes from qnx-async-rust
 (https://github.com/PsychoPunkSage/qnx-async-rust), credited in the
 README.
@@ -74,11 +77,12 @@ README.
   skipped; the same run on Linux: `<ok>` passed. Each failure is explained
   in the README.
 - A GoogleTest file for the event-loop contract (sent upstream as its own
-  PR) and a 27-case conformance suite, both run on the VM.
+  PR) and a 29-case conformance suite, both run on the VM.
 - A probe program that checks each kernel behavior the design relies on.
-- Benchmarks against `select()` rebuilt for 4096 sockets, five runs,
-  order flipped each run, with busy-client numbers next to idle-client
-  ones: `<one-line summary from evidence/ab/summary.csv>`.
+- Benchmarks against `select()` rebuilt for 4096 sockets on the same guest,
+  five runs, order flipped each run, with busy-client results next to
+  idle-client ones. Only ratios between the two backends are reported, no
+  absolute speeds: `<one-line summary from evidence/ab/ratios.csv>`.
 
 ### How we built it
 

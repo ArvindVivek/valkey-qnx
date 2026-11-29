@@ -99,19 +99,23 @@ maintainer replies.
 > and in what shape. It has two parts:
 >
 > 1. **Build support** (about 50 lines): a `uname_S=QNX` branch in
->    `src/Makefile` (`-D_QNX_SOURCE`, `-lsocket`), and `accept4`/`pipe2`
->    and thread-name detection in `config.h`.
+>    `src/Makefile` (`-D_QNX_SOURCE`, `-lsocket`), and `pipe2` and
+>    thread-name detection in `config.h`. `accept4` stays off, so `anet.c`
+>    uses its existing `accept()` plus `fcntl()` path.
 > 2. **`src/ae_qnx.c`**, a backend built on QNX's `ionotify()`, which arms
 >    an fd once and has the kernel send a pulse to a channel when it
 >    becomes ready. QNX caps registered events at 256 per process, so fds
 >    share events in buckets; a pulse marks a bucket, and one zero-timeout
->    `poll()` over that bucket's fds gives the exact readiness. It keeps
->    the level-triggered contract the other backends keep.
+>    `poll()` over that bucket's fds gives the exact readiness. Each
+>    bucket event is registered against a socket the loop keeps open, so
+>    it does not need `_NTO_REGEVENT_ALLOW_ANY_SERVER`. It keeps the
+>    level-triggered contract the other backends keep.
 >
-> Results on a QNX 8.0 x86_64 VM: `<M1: idle clients held>`; the Tcl suite
-> in external-server mode passes `<ok>` of `<total>` (Linux: `<ok>`);
-> benchmark comparison against select() rebuilt for 4096 fds in
-> `<link to evidence>`.
+> Results on a QNX 8.0 x86_64 VMware guest (every number below comes from
+> that guest): `<M1: idle clients held>`; the Tcl suite in external-server
+> mode passes `<ok>` of `<total>` (Linux: `<ok>`); against select()
+> rebuilt for 4096 fds on the same guest, as ratios only:
+> `<ratio summary>` (`<link to evidence/ab/ratios.csv>`).
 >
 > The bucket-plus-poll idea comes from qnx-async-rust
 > (https://github.com/PsychoPunkSage/qnx-async-rust), which did this for

@@ -1,5 +1,9 @@
 # Codelab outline
 
+The full draft is now
+[codelab/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md](codelab/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md)
+(build-plan task 30). Where the two differ, the draft wins.
+
 For the Codelab bonus. The finished file goes to qnx/codelabs as
 `markdown/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md`; the `id` must
 equal the file name. The header below follows `markdown/markdown-template.md`
@@ -80,7 +84,9 @@ Duration: 10:00
 Duration: 6:00
 
 - `RLIMIT_SIGEVENT_NP` and what the probe printed for it.
-- Share events: fd n uses bucket `n % 224`; the pulse value is the bucket.
+- Share events: fd n uses bucket `n % 223` (one event goes to pipes); the
+  pulse value is the bucket. Bucket events are registered against an
+  anchor socket, without `_NTO_REGEVENT_ALLOW_ANY_SERVER`.
 - A pulse is a hint, not an answer. One `poll()` with a zero timeout over
   just that bucket's fds gives the exact answer.
 - Credit: the same idea in qnx-async-rust
@@ -113,7 +119,9 @@ Duration: 6:00
   `maxclients`.
 - Idle-client latency (where ionotify should win) and busy throughput
   (where it may not), side by side; five runs, order flipped each time.
-- Read `evidence/ab/summary.csv`.
+- Read `evidence/ab/ratios.csv`: only ratios between the two backends on
+  the same guest, never absolute speeds or a QNX-versus-Linux row. Say
+  once, at the first number, that it comes from a VMware guest.
 
 ## Wrap-up
 Duration: 2:00
