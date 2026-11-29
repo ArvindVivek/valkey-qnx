@@ -1,0 +1,548 @@
+id: epoll-to-ionotify-qnx
+title: From epoll to ionotify: port a Linux event loop to QNX 8.0
+summary: Learn how QNX reports socket readiness with ionotify and pulses, then use it to port a real event loop (Valkey's) that fails on QNX's 256-descriptor select().
+categories: Porting
+tags: intermediate
+platforms: QNX 8.0 x86_64 (VMware or QEMU)
+published: 2026-12-15
+featured: false
+status: draft
+authors: <owner's name>
+feedback_link: https://github.com/qnx/codelabs/issues
+
+# From epoll to ionotify: port a Linux event loop to QNX 8.0
+
+## Overview
+Duration: 2:00
+
+Many Linux servers sit on top of a small event loop that waits for sockets to become ready. On Linux that loop uses `epoll`. QNX has no `epoll`, so a port usually falls back to `select()`, and on QNX `select()` stops at 256 descriptors. In this codelab you port a real event loop, the `ae` library inside the Valkey key-value server, to the native QNX way of waiting for sockets: `ionotify()` and pulses.
+
+### What you build
+
+A QNX backend for Valkey's event loop, `ae_qnx.c`. With it, Valkey 9.2.1 starts with its default client limit and holds thousands of idle clients. Stock Valkey on QNX refuses to start with that limit.
+
+### What you learn
+
+Why `select()` is not enough on QNX, how `ionotify()` arms a file descriptor, what a pulse is, how to stay inside the per-process limit on registered events, and how to test a QNX backend on a laptop (and what that test cannot prove).
+
+### What you'll need
+
+- QNX SDP 8.0 on a Windows host. The build scripts are Bash; run them from WSL2 or from Windows Git Bash. A Linux host works too.
+- A QNX 8.0 x86_64 target you can reach with `ssh`. This codelab uses a QNX 8.0 VMware guest.
+- Basic C, and a rough idea of what `poll()` or `epoll` does.
+- The `valkey-qnx` repo: patches, the `ionotify_probe` program, tests, and benchmark scripts.
+
+> aside negative
+>
+> This is a draft. The backend passes its tests on a macOS host against a model of QNX, but nothing here has run on a real QNX target yet. Where a step shows target output, read it as "what to look for", not as a recorded result.
+
+Checkpoint: you know the goal (replace `select()` with `ionotify()` in one backend file) and you have the SDP, a target and the repo.
+
+## How Linux event loops work, in one page
+Duration: 4:00
+
+A server with thousands of connections cannot block on one `read()`. It asks the kernel a different question: "which of these descriptors can I read or write right now?" That is a readiness API.
+
+| API | Where | How you use it |
+| --- | --- | --- |
+| `select()` | everywhere | Pass bit sets of fds on every call. The set has a fixed size, `FD_SETSIZE`. |
+| `poll()` | everywhere | Pass an array of fds on every call. No fixed size, but every call scans the whole array. |
+| `epoll` | Linux | Register fds once, then ask for just the ready ones. |
+| `kqueue` | BSD, macOS | Same idea as `epoll`. |
+
+Two words you will meet again:
+
+- **Level-triggered**: "this fd is readable" is reported on every call for as long as unread data is waiting. `select()`, `poll()` and default `epoll` work this way.
+- **Edge-triggered** or **one-shot**: you are told once, when the state changes. If you do not read everything, you are not told again.
+
+Valkey's loop expects level-triggered behavior. A handler may read only part of the waiting data and count on being called again.
+
+### Valkey's `ae` loop
+
+`ae` keeps the loop itself in `src/ae.c` and puts the OS-specific part in one small backend file per readiness API: `ae_epoll.c`, `ae_kqueue.c`, `ae_evport.c` and `ae_select.c`. `ae.c` includes exactly one of them. Each backend has the same eight functions:
+
+| Function | Job |
+| --- | --- |
+| `aeApiCreate` | Make the backend state for up to `setsize` fds. |
+| `aeApiResize` | Change `setsize`. |
+| `aeApiFree` | Release everything. |
+| `aeApiAddEvent` | Start watching an fd for read, write or both. |
+| `aeApiDelEvent` | Stop watching an fd for read, write or both. |
+| `aeApiPoll` | Wait up to a timeout, then fill in the list of fds that are ready. |
+| `aeApiName` | Return the backend's name, shown in `INFO` as `multiplexing_api`. |
+| `aeApiGetPollFd` | Return an fd that stands for the whole backend, or -1. |
+
+On QNX none of `epoll`, `kqueue` or event ports exist, so the build picks `ae_select.c`.
+
+Checkpoint: you can name the eight `aeApi*` functions, and you know that the port means writing one new file that `ae.c` includes on QNX.
+
+## See the problem on QNX
+Duration: 5:00
+
+Build stock Valkey 9.2.1 for QNX with only the build-support patch (`patches/0001-qnx-build-support.patch`), so it uses `ae_select.c`.
+
+1. Source the SDP environment in your Bash shell (WSL2 or Git Bash). The path depends on where you installed the SDP:
+
+   ```bash
+   source ~/qnx800/qnxsdp-env.sh
+   ```
+
+2. From the repo root, build the two `select()` baselines, then pack them for the target:
+
+   ```bash
+   make qnx-baseline
+   make bundle
+   ```
+
+   `make qnx-baseline` builds `valkey-server-select` (stock `FD_SETSIZE`) and `valkey-server-sel4096` (`FD_SETSIZE=4096`, used later in the measure step). `make bundle` writes `/tmp/valkey-qnx-work/valkey-qnx-vm.tgz`.
+
+3. Copy the bundle to the target, unpack it and start the stock build:
+
+   ```bash
+   scp /tmp/valkey-qnx-work/valkey-qnx-vm.tgz root@<target-ip>:/tmp/
+   ssh root@<target-ip>
+   cd /tmp && tar -xzf valkey-qnx-vm.tgz && cd qnx-x86_64
+   ./valkey-server-select --port 6379
+   ```
+
+What to look for: the server exits at startup with a log line that contains `Failed creating the event loop`. Why: Valkey asks the event loop for `maxclients + 128` descriptors. The default `maxclients` is 10000, so the loop wants 10128 slots. On QNX `FD_SETSIZE` is 256, and the select backend cannot hold more than that.
+
+4. Lower the client limit until it starts:
+
+   ```bash
+   ./valkey-server-select --port 6379 --maxclients 127
+   ```
+
+   127 + 128 = 255, which fits under 256. That is the ceiling: 127 clients.
+
+> aside positive
+>
+> You could raise `FD_SETSIZE` at build time, which is exactly what `valkey-server-sel4096` does. It works, but every `select()` call still copies and scans the whole bit set. The rest of this codelab builds the native alternative and then compares the two.
+
+Checkpoint: you have seen stock Valkey fail with the default limit and start with `--maxclients 127`.
+
+## ionotify and pulses, by experiment
+Duration: 10:00
+
+QNX is a microkernel. Sockets are not served by the kernel but by a **resource manager**: an ordinary process that owns a kind of descriptor and answers the messages that `read()`, `write()` and friends turn into. For sockets that process is `io-sock`; pipes have their own.
+
+So "tell me when this socket is readable" is a request to `io-sock` (see the [io-sock architecture](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.io_sock/topic/overview_Architecture_iosock.html)). That request is `ionotify()`, and the answer comes back as a pulse.
+
+### The pieces
+
+- **Channel**: a kernel object that a thread receives messages and pulses on. You make one with [`ChannelCreate()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html).
+- **Connection**: a handle to a channel that others send through. [`ConnectAttach()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html) makes one to your own channel.
+- **Pulse**: a tiny message, a code byte plus a 32-bit value, that never blocks the sender. See [Pulses](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Pulses.html).
+- **sigevent**: a struct that says how you want to be told something: a signal, a thread, or a pulse to a given connection with a given code and value. `SIGEV_PULSE_INT_INIT()` fills one in for a pulse; see the [`sigevent`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/s/sigevent.html) page.
+- **Registered event**: QNX 8.0 wants a sigevent registered with [`MsgRegisterEvent()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgregisterevent.html) before a server may deliver it. Registration names the server that is allowed to deliver it.
+
+This is how `ae_qnx.c` makes its channel and connection in `aeApiCreate()`:
+
+```c
+    state->chid = state->coid = state->sock_anchor = state->pipe_anchor = -1;
+    /* FIXED_PRIORITY: a pulse must not change the priority of the thread
+     * that runs the event loop. */
+    state->chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);
+    if (state->chid == -1) goto err;
+    state->coid = ConnectAttach(0, 0, state->chid, _NTO_SIDE_CHANNEL, _NTO_COF_CLOEXEC);
+    if (state->coid == -1) goto err;
+```
+
+### Arm, wait, receive
+
+The probe builds and registers an event like this:
+
+```c
+static int makeEvent(struct sigevent *ev, int value, int bind_coid) {
+    SIGEV_PULSE_INT_INIT(ev, coid, SIGEV_PULSE_PRIO_INHERIT, CODE, value);
+    if (MsgRegisterEvent(ev, bind_coid) == -1) {
+        printf("   MsgRegisterEvent(coid=%d): %s\n", bind_coid, strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+```
+
+Then it arms a socket for input with [`ionotify()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/i/ionotify.html): `ionotify(sv[0], _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, ev)`. `_NOTIFY_ACTION_POLLARM` means: if the condition already holds, return its bits now and arm nothing; if not, arm and send the event once it holds. An arm is one-shot. After it fires, you must arm again.
+
+To wait, call [`MsgReceivePulse()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceivepulse.html) on the channel. To bound the wait, call [`TimerTimeout()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timertimeout.html) just before it. The timeout applies to the next blocking call only.
+
+### Run the probe
+
+`ionotify_probe` checks every QNX behavior the backend depends on. It never asserts; it prints one line per fact, each starting with a probe id. Build it with the other target tests (`make qnx-tests`, then `make bundle`), copy the bundle over as before, and run it on the target:
+
+```bash
+./ionotify_probe | tee ionotify-probe.txt
+```
+
+What to look for on each line:
+
+| Probe | Question | What to look for | Why the backend cares |
+| --- | --- | --- | --- |
+| P1 | Does one arm give one pulse? | `pulse after peer write: yes` | The basic round trip. |
+| P2 | What does POLLARM do on a ready socket? | INPUT and OUTPUT bits `set`, then `0` pulses | Ready fds are reported at once, never lost. |
+| P3 | Does a peer close wake an armed fd? | `pulse yes`, and `poll()` shows `HUP` or `IN` | If `NO`, turn on the hang-up sweep (`AE_QNX_SWEEP_MS`). |
+| P5 | Do pipes work the same way? | `pulse yes` for data and for writer close | Valkey talks to child processes over pipes. |
+| P6 | Can one event serve two sockets? | both arms accepted; `1` pulse means merged | Many fds will share one event. |
+| P7 | Does arming twice give two pulses? | `1 pulse(s)` | Re-arming a busy fd is harmless. |
+| P9 | Does `TimerTimeout()` with a NULL time mean "do not block"? | `Connection timed out` (ETIMEDOUT) after a few microseconds | The backend uses it for zero-timeout waits. |
+| P10 | Does `poll()` cancel an arm? | `0 pulse(s)` | Every fd that `poll()` checks must be armed again. |
+| P11 | Do events bound to an anchor work? | P11a to P11d print `1` (P11d may print `2`); P11e prints `0` | Decides the default binding (next step). |
+
+P9 also tries a time of 0 and says whether that blocks. The backend never relies on that case; it passes NULL instead.
+
+> aside negative
+>
+> P10 is the surprise for anyone coming from Linux: QNX `poll()` cancels the `ionotify()` arms on the fds it checks. Mixing the two on one fd only works if you re-arm after every `poll()`.
+
+Checkpoint: you can arm a socket, wait for its pulse with a timeout, and you have a probe log that tells you which QNX facts hold on your target.
+
+## The 256-event limit and buckets
+Duration: 6:00
+
+`MsgRegisterEvent()` is capped per process by `RLIMIT_SIGEVENT_NP` (see [`getrlimit()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/g/getrlimit.html)). The default is 256, which is also the hard limit, and raising it needs the `PROCMGR_AID_RLIMIT` ability (see [`procmgr_ability()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_ability.html)). So the backend never tries to raise it. Probe P8 prints the soft and hard values and how many registrations succeed before the call fails.
+
+Valkey wants `maxclients + 128` descriptors, far more than 256 events. So fds share events:
+
+- The backend registers some number of events, `nbuckets`, and gives each one a bucket number as its pulse value.
+- fd `n` uses bucket `n % nbuckets`.
+- 32 events are left free for the rest of the process (libc, timers, modules, other loops).
+
+```c
+    int used = __atomic_load_n(&aeQnxEventsInUse, __ATOMIC_RELAXED);
+    long want = (long)aeQnxEventBudget() - AE_QNX_SIGEVENT_RESERVE - used;
+    if (want > setsize) want = setsize;
+    if (want < 1) want = 1;
+
+    state->bucket_ev = zcalloc(sizeof(struct sigevent) * want);
+    state->bucket_hit = zcalloc(want);
+    state->hits = zcalloc(sizeof(int) * want);
+    for (long b = 0; b < want; b++) {
+        struct sigevent *ev = &state->bucket_ev[b];
+        SIGEV_PULSE_INT_INIT(ev, state->coid, SIGEV_PULSE_PRIO_INHERIT, AE_QNX_PULSE_CODE, (int)b);
+        if (MsgRegisterEvent(ev, bucket_server) == -1) break;
+        state->nbuckets++;
+    }
+```
+
+With the default limit, the main loop gets 256 - 32 - 1 = 223 buckets; the extra 1 is the pipe event described below. With `maxclients 3900`, Valkey asks for 4028 slots, so each bucket covers about 18 fds.
+
+Probe P4 checks that `io-sock` delivers the pulse value unchanged (`P4 pulse value as sent: unchanged`). The bucket number depends on that.
+
+### A pulse is a hint
+
+A pulse says "something in bucket 17 happened". It does not say which fd, and it does not report hang-ups or errors. So for every pulsed bucket, the backend runs one [`poll()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/poll.html) with a zero timeout over just that bucket's fds. That `poll()` is the truth.
+
+The cost is small: about 18 fds per pulse, not thousands. And a stale or stray pulse costs one such `poll()` and reports nothing.
+
+This "poll only what pulsed" idea comes from the qnx-async-rust selector for mio and tokio ([PsychoPunkSage/qnx-async-rust](https://github.com/PsychoPunkSage/qnx-async-rust)). `ae_qnx.c` applies the same lesson to a C event loop.
+
+### Binding events to a server
+
+QNX docs call `_NTO_REGEVENT_ALLOW_ANY_SERVER` (register an event that any server may deliver) not recommended. So by default `ae_qnx.c` binds each event to one server through an **anchor**: a descriptor kept open only so an event can be registered against its server.
+
+- An unconnected `AF_INET` socket. All bucket events are registered against it, and `io-sock`, which serves every socket, may then deliver them for any socket.
+- The read end of a pipe of its own. One shared pipe event, with its own pulse code, is registered against it.
+
+```c
+static int aeQnxOpenAnchors(aeApiState *state) {
+    int p[2];
+
+    state->sock_anchor = socket(AF_INET, SOCK_STREAM, 0);
+    if (state->sock_anchor == -1) return -1;
+    fcntl(state->sock_anchor, F_SETFD, FD_CLOEXEC);
+    if (pipe(p) == -1) return -1;
+    close(p[1]);
+    state->pipe_anchor = p[0];
+    fcntl(state->pipe_anchor, F_SETFD, FD_CLOEXEC);
+    return 0;
+}
+```
+
+Each fd is routed with `fstat()` when it gets its mask: a socket uses its bucket event, a FIFO uses the pipe event, and anything else is refused with `ENOTSUP`, the way `epoll` refuses regular files.
+
+```c
+    struct stat st;
+
+    if (fstat(fd, &st) == -1) return -1;
+    if (S_ISSOCK(st.st_mode)) return 0;
+    if (S_ISFIFO(st.st_mode)) return AE_QNX_PIPE;
+    errno = ENOTSUP;
+    return -1;
+```
+
+Probe P11 checks this design on the target. If it shows that binding does not work there, build with `-DAE_QNX_ANY_SERVER=1`. That registers every event with `_NTO_REGEVENT_ALLOW_ANY_SERVER`, and because a pulse is only a hint, a forged pulse then costs one extra `poll()` and nothing else.
+
+Checkpoint: you know why fds share events, how an fd maps to its bucket, why every pulse is followed by a `poll()`, and how events are bound to `io-sock` and the pipe server.
+
+## Write the backend
+Duration: 15:00
+
+Open `src/ae_qnx.c`. It follows four rules, written at the top of the file:
+
+1. A pulse is a hint; a zero-timeout `poll()` of the pulsed bucket is the truth.
+2. Registered events are scarce, so fds share them in buckets.
+3. Each registered event is bound to one server through an anchor.
+4. QNX `poll()` cancels the arms on the fds it checks, so those fds are armed again next round.
+
+### Add and delete: record, do not arm
+
+`aeApiAddEvent()` only records the mask and queues the fd. Arming is lazy: if handlers change an fd's mask several times in one loop iteration, that collapses into a single `ionotify()` call.
+
+```c
+static int aeApiAddEvent(aeApiState *state, int fd, int curr_mask, int add_mask) {
+    if (fd >= state->setsize) {
+        errno = ERANGE;
+        return -1;
+    }
+    /* A descriptor is routed when it first gets a mask; aeApiDelEvent()
+     * clears the mask before the fd can be closed and its number reused. */
+    if (state->mask[fd] == 0) {
+        int route = aeQnxRoute(fd);
+        if (route == -1) return -1;
+        state->flags[fd] = (state->flags[fd] & ~AE_QNX_PIPE) | route;
+    }
+    state->mask[fd] = (curr_mask | add_mask) & (AE_READABLE | AE_WRITABLE);
+    /* An arm in flight that already covers the new mask is enough. */
+    if (state->mask[fd] & ~state->armed[fd]) aeQnxQueueRearm(state, fd);
+    return 0;
+}
+```
+
+`aeApiDelEvent()` clears bits and does not disarm. If an old arm fires later, its pulse costs one `poll()` of the bucket and reports nothing.
+
+### Poll, part 1: arm what is queued
+
+At the start of `aeApiPoll()`, every queued fd is armed. If POLLARM says the condition already holds, or the arm fails, the fd goes straight to the check list.
+
+```c
+static void aeQnxArmQueued(aeApiState *state) {
+    for (int i = 0; i < state->nrearm; i++) {
+        int fd = state->rearm[i];
+        state->flags[fd] &= ~AE_QNX_QUEUED;
+        int mask = state->mask[fd];
+        if (mask == 0) continue;
+
+        int conds = aeQnxConditions(mask);
+        int met = ionotify(fd, _NOTIFY_ACTION_POLLARM, conds, aeQnxEventOf(state, fd));
+        if (met == -1 || (met & conds)) {
+            state->armed[fd] = 0;
+            aeQnxQueueCheck(state, fd);
+        } else {
+            state->armed[fd] = mask;
+        }
+    }
+    state->nrearm = 0;
+}
+```
+
+### Poll, part 2: wait and drain
+
+If some fd is already on the check list, the loop does not sleep. Otherwise it waits up to the timeout `ae.c` passed in. The wait is `TimerTimeout()` on `CLOCK_MONOTONIC` followed by `MsgReceivePulse()`:
+
+```c
+static int aeQnxReceive(aeApiState *state, const uint64_t *ns) {
+    struct _pulse pulse;
+
+    if (ns != NULL) {
+        /* A NULL time makes the next receive fail with ETIMEDOUT at once
+         * when nothing is queued. */
+        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, *ns ? ns : NULL, NULL) == -1)
+            panic("aeApiPoll: TimerTimeout, %s", strerror(errno));
+    }
+    if (MsgReceivePulse(state->chid, &pulse, sizeof(pulse), NULL) == -1) {
+        if (errno == ETIMEDOUT || errno == EINTR) return 0;
+        panic("aeApiPoll: MsgReceivePulse, %s", strerror(errno));
+    }
+    aeQnxMarkHit(state, &pulse);
+    return 1;
+}
+```
+
+Passing `ns == NULL` blocks with no timeout. A pointer to 0 becomes a NULL time, which means "do not block" (probe P9). After one pulse arrives, the loop drains any others already queued, without blocking. `aeQnxMarkHit()` records each pulsed bucket once.
+
+### Poll, part 3: collect and verify
+
+Every fd of a pulsed bucket that has an arm in flight goes on the check list:
+
+```c
+    for (int h = 0; h < state->nhits; h++) {
+        int b = state->hits[h];
+        state->bucket_hit[b] = 0;
+        for (int fd = b; fd <= maxfd; fd += state->nbuckets)
+            if (state->mask[fd] && state->armed[fd] && !(state->flags[fd] & AE_QNX_PIPE))
+                aeQnxQueueCheck(state, fd);
+    }
+    state->nhits = 0;
+```
+
+Then one zero-timeout `poll()` runs over the check list, and the results become `ae` events:
+
+```c
+    for (int i = 0; i < state->ncheck; i++) {
+        int fd = state->check[i];
+        int re = state->pfds[i].revents;
+        int mask = 0;
+
+        state->flags[fd] &= ~AE_QNX_CHECKED;
+        /* poll() cancelled whatever was armed on this fd. */
+        state->armed[fd] = 0;
+        aeQnxQueueRearm(state, fd);
+
+        if (re & (POLLIN | POLLPRI)) mask |= AE_READABLE;
+        if (re & POLLOUT) mask |= AE_WRITABLE;
+        /* Same mapping as the epoll backend: a hang-up or error wakes both
+         * handlers, and the next read() or write() reports what happened. */
+        if (re & (POLLERR | POLLHUP | POLLNVAL)) mask |= AE_READABLE | AE_WRITABLE;
+        mask &= state->mask[fd];
+        if (mask) {
+            fired[numevents].fd = fd;
+            fired[numevents].mask = mask;
+            numevents++;
+        }
+    }
+```
+
+### Why this is level-triggered
+
+`ionotify()` arms are one-shot, but `ae` needs level-triggered behavior. The re-queue in the loop above provides it. Every checked fd is armed again at the start of the next round. If a handler left data unread, POLLARM returns the INPUT bit at once instead of arming (probe P2), the fd goes back on the check list, and the loop does not sleep. Nothing that became ready in between is lost.
+
+The last two functions are short. `aeApiGetPollFd()` returns -1, because no pollable descriptor stands for a QNX channel. `aeApiName()` returns `"qnx"`.
+
+### Hook it into `ae.c`
+
+Patch `0002-ae-qnx-backend.patch` adds the file and puts it ahead of the other backends in `src/ae.c`:
+
+```c
+#ifdef HAVE_QNX_IONOTIFY
+#include "ae_qnx.c"
+#else
+```
+
+`src/config.h` sets `HAVE_QNX_IONOTIFY` only when `__QNX__` is defined.
+
+One more porting note from patch 0001: `accept4()` has no QNX 8.0 library page, so the port leaves `HAVE_ACCEPT4` off. Valkey's `anet.c` then uses `accept()` followed by `fcntl()` to set the flags.
+
+Build the patched server for the target:
+
+```bash
+make qnx
+```
+
+Checkpoint: you can trace one fd from `aeApiAddEvent()` through arm, pulse, `poll()` and re-arm, and you have a patched `valkey-server` built for QNX.
+
+## Test it without a QNX target, then on one
+Duration: 8:00
+
+### On your laptop: `make test`
+
+`make test` runs on a Mac or Linux host. Among other checks, it builds `ae_qnx.c` against **qnxsim** (`tests/qnxsim/`), a small user-space model of the QNX calls the backend makes, built on the host's `poll()`. Then it runs the `ae` conformance suite and the unit tests from `patches/0000-ae-file-event-unit-tests.patch` over that model, and runs the probe over it too.
+
+```bash
+make test
+```
+
+What to look for: one `PASS` or `FAIL` line per check. Any `FAIL` names the check that broke.
+
+Be clear about what this proves. The model proves the bookkeeping: masks, buckets, queues, re-arming, and timeouts all line up. It does not prove QNX behavior. The model only does what the probe is meant to confirm, so the probe on a real target is what proves QNX behavior.
+
+> aside positive
+>
+> A lesson from building the model: one test was flaky because the model's clock had only microsecond resolution while Valkey's timer clock had nanosecond resolution. A timed wait could end up to 999 ns before the timer was due, so the loop woke, found no timer ready, and went around again. The fix was a nanosecond clock in the model. A simulated kernel's clock must be at least as fine as the program's.
+
+### On the target
+
+1. Build the target test programs and the bundle, copy it over, and unpack it as in the "See the problem" step:
+
+   ```bash
+   make qnx-tests
+   make bundle
+   ```
+
+2. On the target, from the unpacked `qnx-x86_64` folder, run the on-target checks:
+
+   ```bash
+   sh run_vm_tests.sh
+   ```
+
+   This runs the probe, the conformance suite and the unit tests against the real `ae_qnx.c`, checks that the stock select build fails at the default `maxclients`, and starts the patched server. Results land in `./evidence/`, with one PASS or FAIL line per check in `./evidence/summary.txt`.
+
+3. Start the patched server and confirm the backend:
+
+   ```bash
+   ./valkey-server --port 6379 &
+   ./valkey-cli -p 6379 info server | grep multiplexing_api
+   ```
+
+   What to look for: `multiplexing_api:qnx`, with the default `maxclients`.
+
+4. Run Valkey's own Tcl test suite from the host against the target, in external-server mode (the tests connect to a server that is already running instead of starting their own). From the Valkey source tree on the host:
+
+   ```bash
+   ./runtest --host <target-ip> --port 6379
+   ```
+
+   Some tests need to restart the server or read its log, and external mode skips them. For each failure, run the same test against a stock build on your host. A test that fails in both places is not a QNX problem.
+
+Checkpoint: the host gate passes over qnxsim, and on the target you have a probe log, `evidence/summary.txt`, and a Tcl pass count you can explain.
+
+## Measure it fairly
+Duration: 6:00
+
+A fair comparison changes one thing. Here the only difference is the event loop:
+
+- **QNX**: the patched `valkey-server`, using `ae_qnx.c`.
+- **SEL**: stock `select()` rebuilt with `FD_SETSIZE=4096` (`valkey-server-sel4096`), so it can also run with `maxclients 3900`.
+
+Both run on the same target, with the same flags, in the same run. `bench/run_ab.sh` runs them back to back for each setting and flips the order every repetition, so drift on the host hits both sides alike. Each run opens a number of quiet idle connections with `idlehold`, then drives `SET` and `GET` with `valkey-benchmark` and reads the server's own CPU time.
+
+On the target, from the bundle folder:
+
+```bash
+sh run_ab.sh
+```
+
+The defaults are 5 repetitions; 0, 100, 1000 and 3000 idle clients; 1, 50 and 500 active clients; and pipeline depths 1 and 16. The script writes the ratios, QNX divided by SEL for each setting, to `evidence/ab/ratios.csv`. It also keeps the raw rows and medians (`runs.csv`, `medians.csv`) for your own checks; those hold absolute numbers and are not published.
+
+### Why ratios only
+
+The target is a virtual machine. Its absolute numbers depend on the host CPU, the hypervisor and whatever else the host is doing, so they cannot be compared with anyone else's. A ratio between two builds measured on the same guest in the same run cancels most of that out. So this codelab reports only ratios, QNX divided by SEL.
+
+All numbers in this step come from a QNX 8.0 VMware guest. The results below are placeholders until the runs are done:
+
+| Setting | Metric | QNX / SEL |
+| --- | --- | --- |
+| 3000 idle, 1 active, pipeline 1 | p99 latency | `<ratio>` |
+| 3000 idle, 50 active, pipeline 1 | p99 latency | `<ratio>` |
+| 3000 idle, 50 active, pipeline 1 | throughput | `<ratio>` |
+| 0 idle, 500 active, pipeline 16 | throughput | `<ratio>` |
+| 3000 idle, 50 active, pipeline 1 | server CPU per 100k requests | `<ratio>` |
+
+For latency and CPU, a ratio below 1 favors the QNX backend; for throughput, a ratio above 1 does. Idle clients are where `ionotify()` is expected to help, because `select()` scans every idle fd on every call while the QNX backend checks only the buckets that pulsed. Busy runs with few idle clients are where it may not help: each round may pulse many buckets, and each pulse adds a `poll()`.
+
+> aside negative
+>
+> Do not compare these ratios with numbers from a different machine or operating system. They describe two event loops on one guest, nothing more.
+
+Checkpoint: you have `evidence/ab/ratios.csv` and can fill each `<ratio>` from the same run.
+
+## Wrap-up
+Duration: 2:00
+
+You ported a Linux event loop to QNX 8.0 without `select()`:
+
+- You saw stock Valkey stop at 127 clients because `FD_SETSIZE` is 256.
+- You used `ionotify()` and pulses to learn when sockets are ready, and the probe to check each QNX behavior you depend on.
+- You shared 223 registered events among thousands of fds, and treated every pulse as a hint checked by one small `poll()`.
+- You made one-shot arms behave as level-triggered by re-arming every fd that `poll()` checked.
+- You tested the bookkeeping on a laptop over qnxsim, then the real behavior on a QNX target, and compared the two backends by ratio on the same guest.
+
+### Where the work goes next
+
+The backend and its tests are proposed to [valkey-io/valkey](https://github.com/valkey-io/valkey), and the build support to [qnx-ports/build-files](https://github.com/qnx-ports/build-files).
+
+### Try it on another server
+
+Pick another Linux server that ships its own event loop with an `epoll` backend. Look for the file that wraps `epoll`, check which behavior its callers expect (level-triggered or one-shot), and apply the same four rules.
+
+Checkpoint: you know what the port does, how it was checked, and where to take the same approach next. For more on the server side of `ionotify()`, read [Handling ionotify() in a resource manager](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.resmgr/topic/messages_HANDLING_ionotify.html).
