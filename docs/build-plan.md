@@ -46,6 +46,18 @@ QNX-versus-Linux comparison. Every number comes from a VMware guest, and
 each published form says so once, next to its first number. `runs.csv`
 keeps the raw rows in `evidence/` for our own checks only.
 
+## Status (end of the Mac phase, 2026-11-29)
+
+- **Done:** tasks 1-13 (the Mac gate: 21 passed, 0 failed), plus 30 as a
+  draft. The conformance flake is fixed and its cause proven (see
+  design.md, "A flaky test that was the model's clock").
+- **Open:** 14 (owner), 15-28 (Windows), 29 and 31-33 (after the VM runs).
+  `docs/upstream-pr.md` is final except for the result placeholders, which
+  only the VM runs can fill.
+- **Next step (task 14):** team-lead shows the owner the PR text in
+  `docs/upstream-pr.md`; the owner opens PR 1 and the PR 2 design issue,
+  then Day 0 (tasks 15-21) boots the VM and runs probes P0-P11.
+
 ## Phase 1: Mac (2026-11-28 to 12-02)
 
 | # | Tag | Task | Acceptance check | Status |
