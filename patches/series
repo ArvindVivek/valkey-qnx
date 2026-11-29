@@ -1,0 +1,5 @@
+# Applied in this order to valkey-io/valkey 9.2.1 (d1a5517) by
+# scripts/fetch-and-build.sh prepare. Each must apply with no fuzz.
+0000-ae-file-event-unit-tests.patch
+0001-qnx-build-support.patch
+0002-ae-qnx-backend.patch
