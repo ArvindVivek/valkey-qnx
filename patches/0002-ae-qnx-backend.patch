@@ -26,10 +26,10 @@ index 5489407..e582785 100644
      if ((eventLoop)->flags & AE_PROTECT_POLL) {                    \
 diff --git a/src/ae_qnx.c b/src/ae_qnx.c
 new file mode 100644
-index 0000000..3bbf714
+index 0000000..c65fb43
 --- /dev/null
 +++ b/src/ae_qnx.c
-@@ -0,0 +1,412 @@
+@@ -0,0 +1,505 @@
 +/* ae_qnx.c: QNX Neutrino (8.0) backend for the ae event library.
 + *
 + * QNX has no epoll, kqueue or event ports. Its native readiness primitive
@@ -38,7 +38,7 @@ index 0000000..3bbf714
 + * condition holds. This backend asks for that sigevent as a pulse on a
 + * private channel and sleeps in MsgReceivePulse().
 + *
-+ * Three rules shape the code:
++ * Four rules shape the code:
 + *
 + * 1. A pulse is a hint, never the truth. Every pulse names a bucket, and
 + *    the fds of that bucket are checked with one zero-timeout poll(). That
@@ -48,12 +48,24 @@ index 0000000..3bbf714
 + *    that just pulsed.)
 + *
 + * 2. Registered events are scarce. MsgRegisterEvent() is capped per
-+ *    process by RLIMIT_SIGEVENT_NP, which defaults to 256, while Valkey
-+ *    wants maxclients + 128 descriptors. So fds share events: fd belongs to
-+ *    bucket (fd % nbuckets). When the limit allows one bucket per fd, each
-+ *    pulse names exactly one fd and the extra poll() covers one fd.
++ *    process by RLIMIT_SIGEVENT_NP, which defaults to 256. That is also the
++ *    hard limit, and raising it needs the PROCMGR_AID_RLIMIT ability, so
++ *    the backend takes the limit as it finds it. Valkey wants maxclients +
++ *    128 descriptors, so fds share events: fd belongs to bucket
++ *    (fd % nbuckets). When the limit allows one bucket per fd, each pulse
++ *    names exactly one fd and the extra poll() covers one fd.
 + *
-+ * 3. QNX poll() cancels the notifications armed on the fds it checks. Each
++ * 3. Each registered event is bound to one server. A bucket event is
++ *    registered against an unconnected socket that stays open for the life
++ *    of the loop, so io-sock, which serves every socket, may deliver it for
++ *    any socket in the bucket. Pipes are served by a different process, so
++ *    they share one more event, bound to the read end of a pipe of our own.
++ *    An fd that is neither a socket nor a FIFO is refused with ENOTSUP, the
++ *    way epoll refuses regular files. Build with -DAE_QNX_ANY_SERVER=1 to
++ *    register every event with _NTO_REGEVENT_ALLOW_ANY_SERVER instead; rule
++ *    1 then makes a forged pulse cost one poll() and nothing else.
++ *
++ * 4. QNX poll() cancels the notifications armed on the fds it checks. Each
 + *    fd that went through poll() is therefore armed again at the start of
 + *    the next aeApiPoll(). POLLARM returns the conditions that are already
 + *    true instead of arming, so nothing that became ready in between is
@@ -70,6 +82,7 @@ index 0000000..3bbf714
 + * Valkey.
 + */
 +
++#include <fcntl.h>
 +#include <limits.h>
 +#include <poll.h>
 +#include <signal.h>
@@ -77,12 +90,15 @@ index 0000000..3bbf714
 +#include <sys/iomsg.h>
 +#include <sys/neutrino.h>
 +#include <sys/resource.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
 +#include <unistd.h>
 +
-+/* Pulse code for readiness pulses. Codes from _PULSE_CODE_MINAVAIL up are
-+ * free for applications; the offset only makes the value easy to spot in
-+ * a kernel trace. */
-+#define AE_QNX_PULSE_CODE (_PULSE_CODE_MINAVAIL + 5)
++/* Pulse codes. Codes from _PULSE_CODE_MINAVAIL up are free for
++ * applications; the offset only makes the values easy to spot in a kernel
++ * trace. */
++#define AE_QNX_PULSE_CODE (_PULSE_CODE_MINAVAIL + 5) /* value: bucket number */
++#define AE_QNX_PIPE_CODE (_PULSE_CODE_MINAVAIL + 6)  /* the shared pipe event */
 +
 +/* Registered events left free for the rest of the process (libc, timers,
 + * modules, other event loops). 32 matches the descriptors Valkey keeps in
@@ -91,6 +107,13 @@ index 0000000..3bbf714
 +
 +/* Documented default of RLIMIT_SIGEVENT_NP, used if getrlimit() fails. */
 +#define AE_QNX_SIGEVENT_DEFAULT 256
++
++/* Rule 3. 0: events bound to io-sock and the pipe manager through anchor
++ * descriptors. 1: _NTO_REGEVENT_ALLOW_ANY_SERVER, for a system where probe
++ * P11 shows that binding does not work. */
++#ifndef AE_QNX_ANY_SERVER
++#define AE_QNX_ANY_SERVER 0
++#endif
 +
 +/* Optional hang-up sweep: every AE_QNX_SWEEP_MS milliseconds, poll() all
 + * registered fds once. Off by default. Turn it on only if probe P3 shows
@@ -102,21 +125,28 @@ index 0000000..3bbf714
 +/* Per-fd flags. */
 +#define AE_QNX_QUEUED 1  /* on the rearm list */
 +#define AE_QNX_CHECKED 2 /* on the check list for this round */
++#define AE_QNX_PIPE 4    /* a FIFO: armed with pipe_ev, not a bucket event */
 +
 +typedef struct aeApiState {
 +    int chid; /* private channel that receives the pulses */
 +    int coid; /* side-channel connection the pulses are sent through */
 +    int setsize;
 +
++    int sock_anchor; /* unconnected socket the bucket events are bound to */
++    int pipe_anchor; /* pipe read end pipe_ev is bound to */
++
 +    int nbuckets;
 +    struct sigevent *bucket_ev;  /* registered events, one per bucket */
 +    unsigned char *bucket_hit;   /* bucket pulsed during this round */
 +    int *hits;                   /* buckets pulsed during this round */
 +    int nhits;
++    struct sigevent pipe_ev;     /* registered event shared by all FIFOs */
++    int has_pipe_ev;
++    int pipe_hit;                /* pipe_ev pulsed during this round */
 +
 +    unsigned char *mask;  /* AE_READABLE | AE_WRITABLE the caller wants */
 +    unsigned char *armed; /* mask covered by an ionotify() arm in flight */
-+    unsigned char *flags; /* AE_QNX_QUEUED | AE_QNX_CHECKED */
++    unsigned char *flags; /* AE_QNX_QUEUED | AE_QNX_CHECKED | AE_QNX_PIPE */
 +    int *rearm;           /* fds to arm at the start of the next round */
 +    int nrearm;
 +    int *check;           /* fds to verify with poll() this round */
@@ -137,12 +167,6 @@ index 0000000..3bbf714
 +    struct rlimit rl;
 +
 +    if (getrlimit(RLIMIT_SIGEVENT_NP, &rl) == -1) return AE_QNX_SIGEVENT_DEFAULT;
-+    /* Raising the soft limit up to the hard limit needs no privilege. */
-+    if (rl.rlim_cur < rl.rlim_max) {
-+        struct rlimit up = rl;
-+        up.rlim_cur = rl.rlim_max;
-+        if (setrlimit(RLIMIT_SIGEVENT_NP, &up) == 0) rl = up;
-+    }
 +    if (rl.rlim_cur == RLIM_INFINITY || rl.rlim_cur > INT_MAX) return INT_MAX;
 +    return (int)rl.rlim_cur;
 +}
@@ -183,9 +207,12 @@ index 0000000..3bbf714
 +static void aeApiFree(aeApiState *state) {
 +    if (state == NULL) return;
 +    for (int b = 0; b < state->nbuckets; b++) MsgUnregisterEvent(&state->bucket_ev[b]);
-+    __atomic_sub_fetch(&aeQnxEventsInUse, state->nbuckets, __ATOMIC_RELAXED);
++    if (state->has_pipe_ev) MsgUnregisterEvent(&state->pipe_ev);
++    __atomic_sub_fetch(&aeQnxEventsInUse, state->nbuckets + state->has_pipe_ev, __ATOMIC_RELAXED);
 +    if (state->coid != -1) ConnectDetach(state->coid);
 +    if (state->chid != -1) ChannelDestroy(state->chid);
++    if (state->sock_anchor != -1) close(state->sock_anchor);
++    if (state->pipe_anchor != -1) close(state->pipe_anchor);
 +    zfree(state->bucket_ev);
 +    zfree(state->bucket_hit);
 +    zfree(state->hits);
@@ -198,10 +225,28 @@ index 0000000..3bbf714
 +    zfree(state);
 +}
 +
++#if !AE_QNX_ANY_SERVER
++/* Open the two anchors: descriptors that are never armed or read, only
++ * kept open so the events bound to their servers stay valid. */
++static int aeQnxOpenAnchors(aeApiState *state) {
++    int p[2];
++
++    state->sock_anchor = socket(AF_INET, SOCK_STREAM, 0);
++    if (state->sock_anchor == -1) return -1;
++    fcntl(state->sock_anchor, F_SETFD, FD_CLOEXEC);
++    if (pipe(p) == -1) return -1;
++    close(p[1]);
++    state->pipe_anchor = p[0];
++    fcntl(state->pipe_anchor, F_SETFD, FD_CLOEXEC);
++    return 0;
++}
++#endif
++
 +static aeApiState *aeApiCreate(int setsize) {
 +    aeApiState *state = zcalloc(sizeof(aeApiState));
++    int bucket_server = _NTO_REGEVENT_ALLOW_ANY_SERVER;
 +
-+    state->chid = state->coid = -1;
++    state->chid = state->coid = state->sock_anchor = state->pipe_anchor = -1;
 +    /* FIXED_PRIORITY: a pulse must not change the priority of the thread
 +     * that runs the event loop. */
 +    state->chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);
@@ -209,6 +254,15 @@ index 0000000..3bbf714
 +    state->coid = ConnectAttach(0, 0, state->chid, _NTO_SIDE_CHANNEL, _NTO_COF_CLOEXEC);
 +    if (state->coid == -1) goto err;
 +    aeQnxSizeFds(state, setsize);
++
++#if !AE_QNX_ANY_SERVER
++    if (aeQnxOpenAnchors(state) == -1) goto err;
++    bucket_server = state->sock_anchor;
++    SIGEV_PULSE_INT_INIT(&state->pipe_ev, state->coid, SIGEV_PULSE_PRIO_INHERIT, AE_QNX_PIPE_CODE, 0);
++    if (MsgRegisterEvent(&state->pipe_ev, state->pipe_anchor) == -1) goto err;
++    state->has_pipe_ev = 1;
++    __atomic_add_fetch(&aeQnxEventsInUse, 1, __ATOMIC_RELAXED);
++#endif
 +
 +    int used = __atomic_load_n(&aeQnxEventsInUse, __ATOMIC_RELAXED);
 +    long want = (long)aeQnxEventBudget() - AE_QNX_SIGEVENT_RESERVE - used;
@@ -221,10 +275,7 @@ index 0000000..3bbf714
 +    for (long b = 0; b < want; b++) {
 +        struct sigevent *ev = &state->bucket_ev[b];
 +        SIGEV_PULSE_INT_INIT(ev, state->coid, SIGEV_PULSE_PRIO_INHERIT, AE_QNX_PULSE_CODE, (int)b);
-+        /* A bucket serves many fds over its life, each one a different
-+         * connection to io-sock, so the event cannot be tied to one coid.
-+         * Rule 1 makes a forged pulse harmless: it costs one poll(). */
-+        if (MsgRegisterEvent(ev, _NTO_REGEVENT_ALLOW_ANY_SERVER) == -1) break;
++        if (MsgRegisterEvent(ev, bucket_server) == -1) break;
 +        state->nbuckets++;
 +    }
 +    __atomic_add_fetch(&aeQnxEventsInUse, state->nbuckets, __ATOMIC_RELAXED);
@@ -239,6 +290,23 @@ index 0000000..3bbf714
 +static int aeApiResize(aeApiState *state, int setsize) {
 +    /* Buckets stay as they are: fd % nbuckets is valid for any fd. */
 +    return aeQnxSizeFds(state, setsize);
++}
++
++/* Rule 3: which registered event can serve fd. Returns AE_QNX_PIPE for a
++ * FIFO, 0 for a socket (a bucket event), or -1 with errno set. */
++static int aeQnxRoute(int fd) {
++#if AE_QNX_ANY_SERVER
++    AE_NOTUSED(fd);
++    return 0;
++#else
++    struct stat st;
++
++    if (fstat(fd, &st) == -1) return -1;
++    if (S_ISSOCK(st.st_mode)) return 0;
++    if (S_ISFIFO(st.st_mode)) return AE_QNX_PIPE;
++    errno = ENOTSUP;
++    return -1;
++#endif
 +}
 +
 +static void aeQnxQueueRearm(aeApiState *state, int fd) {
@@ -258,6 +326,13 @@ index 0000000..3bbf714
 +        errno = ERANGE;
 +        return -1;
 +    }
++    /* A descriptor is routed when it first gets a mask; aeApiDelEvent()
++     * clears the mask before the fd can be closed and its number reused. */
++    if (state->mask[fd] == 0) {
++        int route = aeQnxRoute(fd);
++        if (route == -1) return -1;
++        state->flags[fd] = (state->flags[fd] & ~AE_QNX_PIPE) | route;
++    }
 +    state->mask[fd] = (curr_mask | add_mask) & (AE_READABLE | AE_WRITABLE);
 +    /* An arm in flight that already covers the new mask is enough. */
 +    if (state->mask[fd] & ~state->armed[fd]) aeQnxQueueRearm(state, fd);
@@ -273,6 +348,11 @@ index 0000000..3bbf714
 +    if (state->mask[fd] == 0) state->armed[fd] = 0;
 +}
 +
++static const struct sigevent *aeQnxEventOf(aeApiState *state, int fd) {
++    if (state->flags[fd] & AE_QNX_PIPE) return &state->pipe_ev;
++    return &state->bucket_ev[fd % state->nbuckets];
++}
++
 +/* Arm every queued fd. An fd whose conditions already hold, or whose arm
 + * fails, goes straight to the check list: poll() reports the readiness, or
 + * POLLNVAL/POLLERR, which the caller then sees as readable and writable. */
@@ -284,7 +364,7 @@ index 0000000..3bbf714
 +        if (mask == 0) continue;
 +
 +        int conds = aeQnxConditions(mask);
-+        int met = ionotify(fd, _NOTIFY_ACTION_POLLARM, conds, &state->bucket_ev[fd % state->nbuckets]);
++        int met = ionotify(fd, _NOTIFY_ACTION_POLLARM, conds, aeQnxEventOf(state, fd));
 +        if (met == -1 || (met & conds)) {
 +            state->armed[fd] = 0;
 +            aeQnxQueueCheck(state, fd);
@@ -296,6 +376,10 @@ index 0000000..3bbf714
 +}
 +
 +static void aeQnxMarkHit(aeApiState *state, const struct _pulse *pulse) {
++    if (pulse->code == AE_QNX_PIPE_CODE) {
++        state->pipe_hit = 1;
++        return;
++    }
 +    if (pulse->code != AE_QNX_PULSE_CODE) return;
 +    int b = pulse->value.sival_int;
 +    if (b < 0 || b >= state->nbuckets || state->bucket_hit[b]) return;
@@ -366,8 +450,9 @@ index 0000000..3bbf714
 +
 +    if (aeQnxReceive(state, wait)) {
 +        /* Drain what else is queued without blocking. Identical pending
-+         * pulses are merged by the kernel, so there are at most nbuckets
-+         * of ours; the cap only guards against a flood of foreign ones. */
++         * pulses are merged by the kernel, so there are at most
++         * nbuckets + 1 of ours; the cap only guards against a flood of
++         * foreign ones. */
 +        uint64_t zero = 0;
 +        for (int n = 0; n < state->nbuckets + 16 && aeQnxReceive(state, &zero); n++);
 +    }
@@ -377,9 +462,17 @@ index 0000000..3bbf714
 +        int b = state->hits[h];
 +        state->bucket_hit[b] = 0;
 +        for (int fd = b; fd <= maxfd; fd += state->nbuckets)
-+            if (state->mask[fd] && state->armed[fd]) aeQnxQueueCheck(state, fd);
++            if (state->mask[fd] && state->armed[fd] && !(state->flags[fd] & AE_QNX_PIPE))
++                aeQnxQueueCheck(state, fd);
 +    }
 +    state->nhits = 0;
++    /* The pipe event is shared by every FIFO. Valkey keeps only a few
++     * pipes (module, RDB and slot-migration children), so a scan is fine. */
++    if (state->pipe_hit) {
++        state->pipe_hit = 0;
++        for (int fd = 0; fd <= maxfd; fd++)
++            if (state->mask[fd] && state->armed[fd] && (state->flags[fd] & AE_QNX_PIPE)) aeQnxQueueCheck(state, fd);
++    }
 +
 +#if AE_QNX_SWEEP_MS > 0
 +    now = aeQnxNow();
@@ -443,7 +536,7 @@ index 0000000..3bbf714
 +    return "qnx";
 +}
 diff --git a/src/config.h b/src/config.h
-index 3ae08d6..2f5bcad 100644
+index 54e12bb..c8d2a8c 100644
 --- a/src/config.h
 +++ b/src/config.h
 @@ -133,6 +133,11 @@

@@ -58,6 +58,7 @@ strict_one() { # name, then compiler args
     else cat "$BIN/strict.log"; bad "strict: $name"; fi
 }
 strict_one "src/ae_qnx.c (qnxsim headers)" "${SIM[@]}" -I "$P" "$ROOT/tests/ae_qnx_tu.c"
+strict_one "src/ae_qnx.c -DAE_QNX_ANY_SERVER=1 (qnxsim headers)" "${SIM[@]}" -DAE_QNX_ANY_SERVER=1 -I "$P" "$ROOT/tests/ae_qnx_tu.c"
 strict_one "tests/qnxsim/qnxsim.c" "${SIM[@]}" "$ROOT/tests/qnxsim/qnxsim.c"
 strict_one "probes/ionotify_probe.c (qnxsim headers)" -D_DARWIN_C_SOURCE -D_GNU_SOURCE "${SIM[@]}" "$ROOT/probes/ionotify_probe.c"
 strict_one "tests/ae_conformance.c" -D_DARWIN_C_SOURCE -D_GNU_SOURCE -I "$U" "$ROOT/tests/ae_conformance.c"
@@ -111,8 +112,8 @@ build_ae_objs() { # tag, src dir, extra flags...
         "$CC" -std=c11 -O1 -w -D_DARWIN_C_SOURCE -D_GNU_SOURCE "$@" -I "$src" -c "$src/$f.c" -o "$BIN/$tag-$f.o" || return 1
     done
     "$CC" -std=c11 -O1 -c "$ROOT/tests/ae_deps_shim.c" -o "$BIN/$tag-shim.o" || return 1
-    if [ "$tag" = sim ]; then
-        "$CC" -std=c11 -O1 "${SIM[@]}" -c "$ROOT/tests/qnxsim/qnxsim.c" -o "$BIN/sim-qnxsim.o" || return 1
+    if [ "$tag" != native ]; then
+        "$CC" -std=c11 -O1 "${SIM[@]}" -c "$ROOT/tests/qnxsim/qnxsim.c" -o "$BIN/$tag-qnxsim.o" || return 1
     fi
 }
 ae_objs() { ls "$BIN/$1"-*.o; }
@@ -134,6 +135,18 @@ rc=$?
 echo "$out" | grep -E '^(not ok|# )'
 if [ $rc -eq 0 ] && grep -q '^# backend: qnx' <<<"$out"; then ok "conformance ae_qnx over qnxsim: $(tap_counts "$out")"
 else bad "conformance ae_qnx over qnxsim"; fi
+
+# The fallback build, for a system where probe P11 shows that bound events
+# do not work: every event registered with _NTO_REGEVENT_ALLOW_ANY_SERVER.
+ANY=(-DAE_QNX_ANY_SERVER=1)
+build_ae_objs simany "$P" -DHAVE_QNX_IONOTIFY "${SIM[@]}" "${ANY[@]}" || bad "build ae objects (ALLOW_ANY_SERVER)"
+# shellcheck disable=SC2046
+"$CC" -std=c11 -O1 -D_DARWIN_C_SOURCE -D_GNU_SOURCE "${SIM[@]}" "${ANY[@]}" -I "$P" -o "$BIN/conf-simany" \
+    "$ROOT/tests/ae_conformance.c" $(ae_objs simany) -lpthread && out="$("$BIN/conf-simany" "$NPAIRS")"
+rc=$?
+echo "$out" | grep -E '^(not ok|# )'
+if [ $rc -eq 0 ] && grep -q '^# backend: qnx' <<<"$out"; then ok "conformance ae_qnx ALLOW_ANY_SERVER build over qnxsim: $(tap_counts "$out")"
+else bad "conformance ae_qnx ALLOW_ANY_SERVER build over qnxsim"; fi
 
 step "7. patches/0000 gtest file (gtest_lite runner)"
 for tag in native sim; do

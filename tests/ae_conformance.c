@@ -316,6 +316,26 @@ static void testManyFds(int npairs, const char *label) {
     aeDeleteEventLoop(el);
 }
 
+#ifdef QNXSIM
+/* ae_qnx.c binds each registered event to one server (io-sock or the pipe
+ * manager), so it refuses descriptors that neither serves, the way epoll
+ * refuses regular files. The ALLOW_ANY_SERVER build accepts them. */
+static void testRefusedKinds(void) {
+    aeEventLoop *el = aeCreateEventLoop(64);
+    FILE *f = tmpfile();
+    if (f == NULL) exit(100);
+    int rc = aeCreateFileEvent(el, fileno(f), AE_READABLE, onFile, NULL);
+#if AE_QNX_ANY_SERVER
+    check(rc == AE_OK, "ALLOW_ANY_SERVER build: a regular file is accepted");
+#else
+    check(rc == AE_ERR && errno == ENOTSUP, "a regular file is refused with ENOTSUP");
+#endif
+    if (rc == AE_OK) aeDeleteFileEvent(el, fileno(f), AE_READABLE);
+    fclose(f);
+    aeDeleteEventLoop(el);
+}
+#endif
+
 static void raiseFdLimit(int want) {
     struct rlimit rl;
     if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur < (rlim_t)want) {
@@ -344,10 +364,13 @@ int main(int argc, char **argv) {
     /* 40 registered events for 2,000+ fds: buckets are shared ~50 ways. */
     qnxsim_set_event_limit(40);
     testManyFds(npairs, "40 registered events");
+    testRefusedKinds();
     struct qnxsim_stats st;
     qnxsim_get_stats(&st);
-    printf("# qnxsim: ionotify=%ld arms=%ld pulses=%ld merged=%ld cancelled_by_poll=%ld\n", st.ionotify_calls,
-           st.arms, st.pulses, st.merged_pulses, st.cancelled_by_poll);
+    printf("# qnxsim: ionotify=%ld arms=%ld pulses=%ld merged=%ld cancelled_by_poll=%ld refused=%ld\n",
+           st.ionotify_calls, st.arms, st.pulses, st.merged_pulses, st.cancelled_by_poll, st.refused_deliveries);
+    /* Sockets and pipes each got an event their own server may deliver. */
+    check(st.refused_deliveries == 0, "every pulse came from the server its event is bound to");
 #endif
 
     printf("# %d/%d passed\n", checks - failures, checks);
