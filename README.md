@@ -3,12 +3,22 @@
 Valkey 9.2.1 on QNX 8.0, with a native event loop built on `ionotify()` and
 pulses instead of `select()`.
 
-**Status (2026-11-28):** the Mac phase is done. The patches apply to the
+**Status (2026-11-29):** the Mac phase is done. The patches apply to the
 pinned release, the backend passes the shared ae test suite against a model
-of the QNX calls, and the day-1 probe is ready (`make test`: 19 passed,
-0 failed, on macOS). Nothing has run on QNX yet;
-that happens on the QNX 8.0 x86_64 VMware guest (see
-[docs/windows-runbook.md](docs/windows-runbook.md)).
+of the QNX calls (`qnxsim`, written by the same author, so it shows the
+bookkeeping is consistent, not that QNX behaves this way), and the day-0
+probe is ready (`make test`: 21 passed, 0 failed, on macOS). Nothing has
+run on QNX yet; that happens on the QNX 8.0 x86_64 VMware guest (see
+[docs/windows-runbook.md](docs/windows-runbook.md)). Every number this
+project will publish comes from that guest, and benchmark results are
+published only as ratios between our two backends on it.
+
+**Registered events.** By default no event uses
+`_NTO_REGEVENT_ALLOW_ANY_SERVER`, which the QNX docs call not recommended:
+bucket events are bound to a socket the loop keeps open (rule 3 in
+[docs/design.md](docs/design.md)). If probe P11 shows that binding does
+not work on QNX, the fallback build (`-DAE_QNX_ANY_SERVER=1`) uses the
+flag, and there a forged pulse costs one extra `poll()` and nothing else.
 
 ## Why a new backend
 
@@ -24,8 +34,9 @@ startup. Details with file:line in [docs/research.md](docs/research.md).
 
 - Each fd is armed with `ionotify(_NOTIFY_ACTION_POLLARM, ...)` to send a
   pulse to a private channel; the loop sleeps in `MsgReceivePulse()`.
-- QNX caps registered events at 256 per process (`RLIMIT_SIGEVENT_NP`), so
-  fds share events in buckets (`fd % nbuckets`).
+- QNX caps registered events at 256 per process (`RLIMIT_SIGEVENT_NP`),
+  and the limit cannot be raised without `PROCMGR_AID_RLIMIT`, so fds
+  share events in buckets (`fd % nbuckets`, 223 buckets by default).
 - A pulse is only a hint. One zero-timeout `poll()` over the fds of the
   pulsed bucket gives the real state, including hang-ups, which `ionotify()`
   does not report.
@@ -36,6 +47,26 @@ hang-up through ionotify and polls only the fds that just pulsed. This port
 applies the same lesson to a C event loop with a 256-event budget. It makes
 no claim to be the first ionotify event loop.
 
+## Known issues and fallbacks
+
+- **Not run on QNX yet.** Every behavior above is from the QNX docs and
+  the model. The day-0 probe (P0-P11, [docs/day1-probes.md](docs/day1-probes.md))
+  checks each one on the guest before any benchmark.
+- **If one event cannot serve two fds** (probe P11d, or P6 for the
+  fallback build), buckets collapse to one fd each and the server runs
+  with `maxclients 200`, so every fd stays below the 223 events. That is
+  still above stock `select()`'s 127 (design.md section 4).
+- **Only sockets and pipes.** The backend refuses other descriptors with
+  `ENOTSUP`, as epoll refuses regular files. Valkey registers only those
+  two kinds.
+- **`accept4()` is not used.** It has no QNX 8.0 library page, so the port
+  uses Valkey's existing `accept()` plus `fcntl()` path: two extra calls
+  per new connection.
+- **A flaky model test, fixed.** The check "an idle wait lasts until the
+  timer" failed 2 times in 16,000 runs. The cause was the model's
+  microsecond clock against Valkey's nanosecond timers; after the fix it
+  passed 20,000 runs in a row (design.md section 6).
+
 ## Layout
 
 | Path | What |
@@ -45,7 +76,7 @@ no claim to be the first ionotify event loop.
 | `tests/ae_conformance.c` | One ae file-event suite for every backend (TAP output) |
 | `tests/qnxsim/` | A host model of the QNX calls the backend makes, for `make test` |
 | `tests/gtest_lite/` | A tiny GoogleTest stand-in to run patch 0000's tests without gtest |
-| `probes/ionotify_probe.c` | Day-1 checks of the kernel behavior the design assumes |
+| `probes/ionotify_probe.c` | Day-0 checks of the kernel behavior the design assumes |
 | `tools/idlehold.c` | Opens N idle clients and holds them, for the idle-client metrics |
 | `bench/` | `run_vm_tests.sh` (on-target checks) and `run_ab.sh` (select vs ionotify benchmark) |
 | `build/` | QNX toolchain names and `qnx.mk` for the test programs |
@@ -62,8 +93,10 @@ default; it must not contain spaces).
 - **QNX version:** QNX SDP 8.0 (QNX OS 8.0).
 - **Target:** QNX 8.0 x86_64 guest in VMware (no hardware). aarch64le
   cross-builds with `QNX_ARCH=aarch64le` but has not been run.
-- **Toolchain:** `qcc -Vgcc_ntox86_64` from SDP 8.0, on a Linux host
-  (WSL2 works). The host gate needs only `cc`, `c++`, `make` and `curl`;
+- **Toolchain:** `qcc -Vgcc_ntox86_64` from SDP 8.0. Either the Linux-host
+  SDP (WSL2 on Windows, which the runbook uses) or the Windows-host SDP
+  with Git Bash should work: the scripts need only POSIX `sh` and `make`
+  (Git Bash is inferred, not tried). The host gate needs only `cc`, `c++`, `make` and `curl`;
   Tcl is needed only to run upstream's test suite against the target.
 
 ```sh
@@ -76,7 +109,8 @@ make bundle                    # one tarball to copy to the target
 ```
 
 On the target, `./run_vm_tests.sh` runs the on-target checks and
-`./run_ab.sh` the benchmark. The full sequence, with expected output and
+`./run_ab.sh` the benchmark, which writes QNX-to-select ratios to
+`evidence/ab/ratios.csv`. The full sequence, with expected output and
 fallbacks, is in [docs/windows-runbook.md](docs/windows-runbook.md).
 
 ## Upstream
