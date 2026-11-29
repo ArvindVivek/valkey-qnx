@@ -1,0 +1,17 @@
+# Upstream Valkey source is fetched, never committed (Ports rule: reference upstream by URL).
+upstream/
+work/
+dl/
+
+# Build outputs
+out/
+*.o
+*.d
+*.a
+*.so
+probes/bin/
+tests/bin/
+
+# Local tooling
+.venv/
+.DS_Store
