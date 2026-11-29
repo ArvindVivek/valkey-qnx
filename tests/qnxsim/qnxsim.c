@@ -12,6 +12,12 @@
  *  - Identical queued pulses (same code and value) may merge.
  *  - MsgRegisterEvent() fails with EAGAIN past RLIMIT_SIGEVENT_NP.
  *  - TimerTimeout(..., NULL ntime, ...) makes the next receive time out at once.
+ *  - MsgRegisterEvent(event, coid) binds the event to the server behind coid,
+ *    unless coid is _NTO_REGEVENT_ALLOW_ANY_SERVER. A delivery by any other
+ *    server is refused, so the client never sees that pulse. The model takes
+ *    a descriptor's file type as its server: every socket is io-sock, every
+ *    FIFO is the pipe manager.
+ *  - A resource manager watches only the conditions it was asked for.
  *
  * Choices the docs leave open (each one is a day-1 probe item):
  *  - A peer close or EOF counts as "input" (P3, P5).
@@ -26,6 +32,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #define SIM_MAX_ARMS 16384
@@ -40,7 +47,11 @@ typedef struct {
     int chid;
     int code;
     int value;
+    int server; /* server of the fd: its file type */
+    int bound;  /* server the event is bound to, or SIM_ANY_SERVER */
 } simArm;
+
+#define SIM_ANY_SERVER (-1)
 
 typedef struct {
     int used;
@@ -108,6 +119,22 @@ static int simCondsOf(short revents) {
     return conds;
 }
 
+/* The model's notion of the server behind fd: its file type. -1 if fd is
+ * not open. */
+static int simServerOf(int fd) {
+    struct stat st;
+    if (fstat(fd, &st) == -1) return -1;
+    return (int)(st.st_mode & S_IFMT);
+}
+
+/* The host poll() events a resource manager watches for these conditions. */
+static short simEventsOf(int conds) {
+    short events = 0;
+    if (conds & _NOTIFY_COND_INPUT) events |= POLLIN;
+    if (conds & _NOTIFY_COND_OUTPUT) events |= POLLOUT;
+    return events;
+}
+
 /* Caller holds sim_lock. */
 static void simCompactArms(void) {
     int j = 0;
@@ -171,7 +198,14 @@ void qnxsim_set_event_limit(int limit) {
 }
 
 int MsgRegisterEvent(struct sigevent *event, int coid) {
-    (void)coid;
+    int server = SIM_ANY_SERVER;
+    if (coid != _NTO_REGEVENT_ALLOW_ANY_SERVER) {
+        server = simServerOf(coid);
+        if (server == -1) {
+            errno = EBADF;
+            return -1;
+        }
+    }
     pthread_mutex_lock(&sim_lock);
     if (sim_limit < 0) {
         const char *env = getenv("QNXSIM_SIGEVENT_LIMIT");
@@ -184,6 +218,7 @@ int MsgRegisterEvent(struct sigevent *event, int coid) {
     }
     sim_registered++;
     event->qnxsim_registered = 1;
+    event->qnxsim_server = server;
     pthread_mutex_unlock(&sim_lock);
     return 0;
 }
@@ -241,6 +276,8 @@ int ionotify(int fd, int action, int flags, const struct sigevent *event) {
     sim_arms[slot].chid = chid;
     sim_arms[slot].code = event->sigev_code;
     sim_arms[slot].value = event->sigev_value.sival_int;
+    sim_arms[slot].server = simServerOf(fd);
+    sim_arms[slot].bound = event->qnxsim_server;
     sim_stats.arms++;
     pthread_mutex_unlock(&sim_lock);
     return 0;
@@ -335,7 +372,7 @@ int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info)
         for (int i = 0; i < sim_narms; i++) {
             if (sim_arms[i].chid != chid) continue;
             pfds[n].fd = sim_arms[i].fd;
-            pfds[n].events = POLLIN | POLLOUT;
+            pfds[n].events = simEventsOf(sim_arms[i].conds);
             pfds[n].revents = 0;
             owner[n++] = i;
         }
@@ -361,8 +398,11 @@ int MsgReceivePulse(int chid, void *pulse, size_t bytes, struct _msg_info *info)
                 if (a->fd != pfds[k].fd) continue;
                 int met = simCondsOf(pfds[k].revents) & a->conds;
                 if (!met) continue;
-                simEnqueue(&sim_chans[chid - 1], a->code, a->value);
-                a->fd = -1; /* delivered, so disarmed */
+                if (a->bound != SIM_ANY_SERVER && a->bound != a->server)
+                    sim_stats.refused_deliveries++; /* lost: the pulse never arrives */
+                else
+                    simEnqueue(&sim_chans[chid - 1], a->code, a->value);
+                a->fd = -1; /* delivered or refused, so disarmed */
             }
             simCompactArms();
         }

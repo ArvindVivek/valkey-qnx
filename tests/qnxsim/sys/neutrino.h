@@ -24,7 +24,9 @@ struct sigevent {
     short sigev_priority;
     short sigev_code;
     union sigval sigev_value;
-    int qnxsim_registered; /* simulator bookkeeping; QNX keeps this in-kernel */
+    /* Simulator bookkeeping; QNX keeps both in the kernel. */
+    int qnxsim_registered;
+    int qnxsim_server; /* file type of the server that may deliver it, or -1 for any */
 };
 
 #define SIGEV_PULSE 4
@@ -32,7 +34,8 @@ struct sigevent {
 #define SIGEV_PULSE_INT_INIT(__e, __f, __p, __c, __v)                                \
     ((__e)->sigev_notify = SIGEV_PULSE, (__e)->sigev_coid = (__f),                 \
      (__e)->sigev_priority = (short)(__p), (__e)->sigev_code = (short)(__c),       \
-     (__e)->sigev_value.sival_int = (__v), (__e)->qnxsim_registered = 0)
+     (__e)->sigev_value.sival_int = (__v), (__e)->qnxsim_registered = 0,           \
+     (__e)->qnxsim_server = 0)
 
 #define _PULSE_CODE_MINAVAIL 0
 #define _PULSE_CODE_MAXAVAIL 127
@@ -81,6 +84,7 @@ struct qnxsim_stats {
     long pulses;
     long merged_pulses;
     long cancelled_by_poll;
+    long refused_deliveries; /* pulses dropped: the event is bound to another server */
 };
 void qnxsim_get_stats(struct qnxsim_stats *out);
 
