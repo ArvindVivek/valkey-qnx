@@ -129,7 +129,7 @@ of QNX on a virtual guest: kept for our own checks, never published or
 committed; `.gitignore` excludes them), and `meta.txt`.
 
 **The ratios in this repo are development numbers.** They were measured
-while four other QNX guests and their builds were running on the same
+while other QNX guests and their builds were running on the same
 24-thread PC. Before they are quoted anywhere final, run the benchmark
 once more on a quiet machine: stop every other guest (`qnx-guest.sh
 status`), close everything else, and run exactly this from WSL:
@@ -141,6 +141,13 @@ scp -P 2303 'root@127.0.0.1:/data/qnx-x86_64/evidence/ab/{ratios.csv,meta.txt}' 
 cp evidence/vm/ab/ratios.csv media/ab-ratios.csv
 CLIPS=5 video/make-clips.sh
 ```
+
+The numbers in the repo come from `REPS=3`. A first attempt with
+`REPS=5` stopped in repetition 1 when the guest stopped answering on the
+network; the cause was not found. If that happens again, note which cell
+was running (`tail /data/run_ab.out` before it dies, or keep an ssh
+session printing it), restart the guest, and report it: it has not been
+ruled out that the backend is involved.
 
 Then update the ratios quoted in the README, `docs/upstream-pr.md`,
 `docs/submission-form.md`, `docs/voiceover-script.md` and the codelab
