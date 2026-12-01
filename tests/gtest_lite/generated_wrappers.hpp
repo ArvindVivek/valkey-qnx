@@ -4,6 +4,10 @@
  * Supports TEST_F, ASSERT_/EXPECT_ EQ/NE/TRUE and GTEST_SKIP() << "why". */
 #pragma once
 
+/* First, as in upstream's generated_wrappers.hpp: g++ on Linux predefines
+ * _GNU_SOURCE, and fmacros.h must be read before <features.h> is. */
+#include "fmacros.h"
+
 #include <cstdio>
 #include <functional>
 #include <sstream>
@@ -50,6 +54,17 @@ inline Sink &fail(const char *file, int line, const char *text) {
     return sink;
 }
 
+inline Sink &skip() {
+    static Sink sink;
+    State::get().skipped = true;
+    return sink;
+}
+
+/* "return SkipHelper() = skip() << why;" has type void: << binds first. */
+struct SkipHelper {
+    void operator=(const Sink &) const {}
+};
+
 /* Runs every TEST_F; returns the number that failed. */
 inline int RunAll() {
     State &s = State::get();
@@ -92,12 +107,9 @@ inline int RunAll() {
         return (void)::testing::fail(__FILE__, __LINE__, #c)
 #define ASSERT_EQ(a, b) ASSERT_TRUE((a) == (b))
 #define ASSERT_NE(a, b) ASSERT_TRUE((a) != (b))
-#define GTEST_SKIP()                               \
-    GTL_BLOCK_                                     \
-    if ((::testing::State::get().skipped = true)) \
-        return;                                    \
-    else                                           \
-        ::testing::Sink()
+/* No if/else here, as in GoogleTest: "if (c) GTEST_SKIP() << why;" must not
+ * trip -Wdangling-else (gcc 15 warns through the switch trick). */
+#define GTEST_SKIP() return ::testing::SkipHelper() = ::testing::skip()
 
 #define TEST_F(fixture, name)                                                                                     \
     class fixture##_##name##_Test : public fixture {                                                              \

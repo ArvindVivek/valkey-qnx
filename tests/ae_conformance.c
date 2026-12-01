@@ -8,6 +8,8 @@
  *
  * Output is TAP: one "ok N - name" or "not ok N - name" line per check,
  * then a summary line. Exit status is the number of failures (capped). */
+#include "fmacros.h" /* first, as in every Valkey source file (glibc: no _XOPEN_SOURCE redefinition) */
+
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>
