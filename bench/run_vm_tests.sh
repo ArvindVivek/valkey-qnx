@@ -94,6 +94,15 @@ if start_server "$EV/t4-127.log" "$HERE/valkey-server-select" --save '' --maxcli
 else
     fail "T4 stock server at maxclients 127"
 fi
+# The boundary: 128 + 128 = 256 = FD_SETSIZE must fail again.
+if start_server "$EV/t4-128.log" "$HERE/valkey-server-select" --save '' --maxclients 128; then
+    stop_server
+    fail "T4 stock server started with maxclients 128 (expected the same startup failure)"
+else
+    wait "$SPID" 2>/dev/null
+    if grep -q "Failed creating the event loop" "$EV/t4-128.log"; then pass "T4 stock server refuses to start with maxclients 128"
+    else fail "T4 stock server at maxclients 128 failed for another reason (see evidence/t4-128.log)"; fi
+fi
 
 echo "== S patched server"
 if start_server "$EV/server.log" "$HERE/valkey-server" --save ''; then
@@ -152,11 +161,18 @@ bgsave_check() {
     fi
     cli DEBUG POPULATE 100000 >/dev/null
     cli SET qnx:bgsave "$label" >/dev/null
+    # A value long enough for lzf_compress(), whose 512 KB hash table on
+    # the stack killed the save before the main thread got an 8 MB stack.
+    cli SET qnx:compressible aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa >/dev/null
     cli BGSAVE >/dev/null
     i=0
     while [ "$(info_field persistence rdb_bgsave_in_progress)" = 1 ] && [ $i -lt 300 ]; do nap 0.1; i=$((i + 1)); done
     st=$(info_field persistence rdb_last_bgsave_status)
     if [ "$st" = ok ]; then pass "D4 $label: BGSAVE ok"; else fail "D4 $label: BGSAVE status '$st' (see evidence/d4/$label.log)"; fi
+    # A foreground SAVE runs the same compression on the server's own stack.
+    sv=$(cli SAVE)
+    if [ "$sv" = OK ] && [ "$(cli PING)" = PONG ]; then pass "D4 $label: SAVE ok, server still answers"
+    else fail "D4 $label: SAVE said '$sv' (see evidence/d4/$label.log)"; fi
     stop_server
 }
 bgsave_check fork --enable-debug-command yes

@@ -20,7 +20,7 @@
 #                     rps, worse for p99 and CPU.
 #   $OUT/runs.csv     raw rows, one per test per run, and
 #   $OUT/medians.csv  medians per backend. Both hold absolute numbers of
-#                     QNX on a VMware guest: kept as evidence for our own
+#                     QNX on a virtual guest: kept as evidence for our own
 #                     checks, never published.
 # runs.csv columns:
 #   rep,backend,idle,clients,pipeline,test,rps,p50_ms,p99_ms,cpu_ms_per_100k

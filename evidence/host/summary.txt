@@ -1,7 +1,7 @@
 Host-side results, Windows session, 2026-11-30
 ==============================================
 
-Nothing here ran on QNX. No QNX SDP and no VMware guest existed yet. These
+Nothing here ran on QNX. No QNX SDP and no QNX guest existed yet. These
 are the checks that need neither: the host gate (`make test`) on each host,
 and the patched Valkey tree on Linux. QNX results go to evidence/vm/.
 
