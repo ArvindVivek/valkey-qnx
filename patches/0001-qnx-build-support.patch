@@ -1,8 +1,8 @@
 diff --git a/src/Makefile b/src/Makefile
-index 92bf776..aee960b 100644
+index 92bf776..6ae90b5 100644
 --- a/src/Makefile
 +++ b/src/Makefile
-@@ -234,6 +234,13 @@ ifeq ($(uname_S),Haiku)
+@@ -234,6 +234,15 @@ ifeq ($(uname_S),Haiku)
  	FINAL_CFLAGS+= -DBSD_SOURCE
  	FINAL_LDFLAGS+= -lbsd -lnetwork
  	FINAL_LIBS+= -lpthread
@@ -10,13 +10,15 @@ index 92bf776..aee960b 100644
 +ifeq ($(uname_S),QNX)
 +	# QNX Neutrino. pthreads, dlopen() and the realtime calls live in libc;
 +	# sockets live in libsocket. -E exports the server's symbols to modules.
++	# The main thread's stack is 512 KB by default, which lzf_compress()
++	# alone fills with its hash table, so ask for the 8 MB Linux gives.
 +	FINAL_CFLAGS+= -D_QNX_SOURCE
-+	FINAL_LDFLAGS+= -Wl,-E
++	FINAL_LDFLAGS+= -Wl,-E -Wl,-z,stack-size=8388608
 +	FINAL_LIBS+= -lsocket
  else
  	# All the other OSes (notably Linux)
  	FINAL_LDFLAGS+= -rdynamic
-@@ -248,6 +255,7 @@ endif
+@@ -248,6 +257,7 @@ endif
  endif
  endif
  endif
