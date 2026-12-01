@@ -37,6 +37,8 @@ Line numbers are in the 9.2.1 tree.
    `adjustOpenFilesLimit()` (`src/server.c:2720`) lowers it to fit
    `RLIMIT_NOFILE`. QNX's default open-file limit is 1000 (**probe P8**),
    so `maxclients` becomes 1000 - 32 = 968 and the set size 1096.
+   (Measured 2026-11-30: a server started as root raises the limit itself
+   and keeps `maxclients 10000`, set size 10128; `evidence/vm/smoke.txt`.)
 5. `src/ae_select.c:44`: `aeApiCreate()` returns NULL when
    `setsize >= FD_SETSIZE`; `src/ae_select.c:57` refuses a resize the same
    way. `FD_SETSIZE` on QNX is 256

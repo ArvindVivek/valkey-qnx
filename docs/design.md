@@ -116,8 +116,12 @@ failing. Registration stops at the first `EAGAIN`; zero buckets means
 
 With defaults: budget 256 - 32 = 224 events, one of which is the pipe
 event, so 223 buckets (224 in the `AE_QNX_ANY_SERVER` build, which has no
-pipe event). Valkey's set size on QNX is 1096, so each bucket covers about
-5 fd slots. Only fds with a mask and an arm in flight are polled, so the
+pipe event). With QNX's default of 1000 open files Valkey's set size is
+1096, so each bucket covers about 5 fd slots. **Measured on the guest
+(2026-11-30):** started as root, Valkey raises its own open-file limit and
+keeps `maxclients 10000` (`evidence/vm/smoke.txt`), a set size of 10128,
+so a bucket covers up to 46 fd slots; the most clients held at once was
+3900 (`evidence/vm/m1.txt`), about 18 fds per bucket. Only fds with a mask and an arm in flight are polled, so the
 extra `poll()` cost per pulse is at most a handful of fds.
 
 | Connections | fds per bucket | `poll()` size per pulse |
@@ -138,6 +142,12 @@ the 223 buckets about two dozen fds for Valkey's own descriptors
 (standard streams, listeners, anchors, internal pipes). The two dozen is
 inferred, not counted; day 0 counts the fds of an idle server on the
 target and adjusts the number.
+
+**Outcome (2026-11-30): the fallback is not needed.** On QNX 8.0 one event
+armed on two sockets gives two pulses (P11d, P6), so buckets work. The
+count was taken anyway: an idle server holds 9 descriptors of its own,
+and with 200 clients the highest fd was 208, 14 below the last bucket
+(`evidence/vm/fds.txt`).
 
 ## 5. Why each choice
 
@@ -260,3 +270,39 @@ It is the first thing to cut. It needs its own resource manager thread,
 it does not help upstream acceptance, and no metric except M5 depends on
 it. It is built only if every [WIN] task through T1-T4 and M1-M4 is done
 by 2026-12-10.
+
+## What running on QNX showed (2026-11-30)
+
+Everything above was written before the backend had run on QNX. This is
+what the QNX 8.0 guest (QEMU/KVM under WSL2 on Windows 11) confirmed or
+changed. Logs: `evidence/vm/`.
+
+- **The backend itself needed no change.** `src/ae_qnx.c` is the file the
+  Mac phase produced. On the guest it passes the conformance suite (24 of
+  24 with the real kernel; the model run has 29 checks because five more
+  run only there, with the model's event limit lowered to 40) and the
+  unit-test file (8 of 8).
+- **One event on two sockets gives two pulses**, not one merged pulse as
+  in the model (P6, P11d). The design already treats a pulse as a hint,
+  so this costs at most one empty wake.
+- **No `POLLHUP` on QNX**, for sockets or pipes: a peer close and a writer
+  close both arrive as a pulse and `POLLIN` (P3, P5). Hang-ups reach
+  Valkey as a readable fd and a `read()` of 0.
+- **Arms and registered events survive a `fork()`** in the parent
+  (`probes/forkarm.c`), whether the child exits at once or closes its
+  copies of the descriptors first. BGSAVE and a replica's full sync fork
+  while client sockets are armed, and both work.
+- **Event prioritization is not implemented.** Valkey 9.2.1 logs "QoS
+  event prioritization not supported on qnx multiplexer, falling back to
+  standard event processing" at startup, as it does for any backend
+  without that hook.
+- **The practical client limit on the guest is io-sock's socket table**,
+  `kern.ipc.maxsockets`: 7408 with 2 GB of RAM and 9456 with 4 GB, not
+  settable at run time. With clients on the same guest each connection
+  takes two sockets. 3900 idle clients were held; more was not tried.
+- **What broke was outside the event loop**, and is fixed in patch 0001:
+  the first `qcc` build (feature macros, `IOV_MAX`, name clashes), a crash
+  in `gettimeofday(NULL, &tz)`, a hang in `--daemonize yes` (a mutex
+  locked before `fork()` cannot be unlocked by the child), and saves that
+  died because the main thread's stack is 512 KB. `patches/README.md` has
+  the table.
