@@ -1,0 +1,16 @@
+# checked 2026-12-01T05:52:37Z in ~/qnx800 (QNX SDP 8.0)
+find ~/qnx800 -name 'startup-qemu-virt*':
+(end of find output)
+find ~/qnx800 -name 'devb-virtio*':
+/home/arvind/qnx800/target/qnx/usr/help/eclipse/plugins/com.qnx.doc.neutrino.utilities/topic/d/devb-virtio.html
+(end of find output)
+aarch64le startup binaries present (find ~/qnx800/target/qnx/aarch64le -name 'startup-*'):
+(end of find output)
+mkqnximage definition (qemu/snippets/definitions.type_qemu):
+29:#define __STARTUP__ startup-qemu-virt
+31:#define __DEVB_NAME__ devb-virtio
+package list entries (~/.qnx/swupdate/package-list/www_qnx_com_80_swcenter):
+380:com.qnx.qnx800.target.qemuvirt/0.2.0.00882T202407151543L
+426:com.qnx.qnx800.target.driver.virtio.devb/0.1.0.00011T202411230104L
+428:com.qnx.qnx800.target.driver.virtio.startup/0.1.0.00021T202411230047L
+701:com.qnx.qnx800.target.qemuvirt/0.2.1.00087T202507241124L

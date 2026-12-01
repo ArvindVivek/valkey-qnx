@@ -1,0 +1,169 @@
++ mkqnximage --noprompt --type=qemu --arch=aarch64le --cpu=2 --ram=2G --secure-procfs=no --graphics=no --hostname=vq-a64 --ssh-ident=/home/arvind/.ssh/id_ed25519.pub --data-size=600 --data-inodes=20000
+Options changed
+Generating output/build/mount_fs.sh
+Generating output/build/expandfs.sh
+Generating output/build/post_startup.sh
+Generating output/build/start_net.sh
+Generating output/build/startup.sh
+Generating output/build/passwd
+Generating output/build/group
+Generating output/build/shadow
+Generating output/build/ifs.build
+Generating output/build/system.build
+Generating output/build/data.build
+Generating output/build/qemu_options
+Building disk
+Generating system partition . . .
+Generating data partition . . .
+Generating ifs . . .
+output/build/ifs.build:23 Host file 'startup-qemu-virt' not available
+Failed to create ifs boot image
+Target type: qemu
+Architecture: aarch64le
+Security: no
+Repositories:
+    
+    /home/arvind/qnx800/target/qnx
+
+Options with non-default values:
+
+--data-inodes='20000'
+--data-size='600'
+--ram='2G'
+--secure-procfs='no'
+
+For full list of options, run "mkqnximage --options"
+Failed
++ echo MKQNXIMAGE_RC=1
+MKQNXIMAGE_RC=1
++ set +x
+total 58600
+drwxrwxr-x 5 arvind arvind      4096 Nov 30 21:49 .
+drwxrwxr-x 4 arvind arvind      4096 Nov 30 21:49 ..
+drwxrwxr-x 2 arvind arvind      4096 Nov 30 21:49 build
+-rw-rw-r-- 1 arvind arvind 636448768 Nov 30 21:49 data.part
+drwxrwxr-x 2 arvind arvind      4096 Nov 30 21:49 inc
+drwxrwxr-x 2 arvind arvind      4096 Nov 30 21:49 option_files
+-rw-rw-r-- 1 arvind arvind      2573 Nov 30 21:49 options
+-rw-rw-r-- 1 arvind arvind  81047552 Nov 30 21:49 system.part
+OPT_AARCH64_VERSION='8'
+DEF_OPT_AARCH64_VERSION='8'
+OPT_ABLELOCK='yes'
+DEF_OPT_ABLELOCK='yes'
+OPT_ARCH='aarch64le'
+DEF_OPT_ARCH='x86_64'
+OPT_ASLR='yes'
+DEF_OPT_ASLR='yes'
+OPT_ASSUMED_IP='none'
+DEF_OPT_ASSUMED_IP='none'
+OPT_BOOT_MODE='default'
+DEF_OPT_BOOT_MODE='default'
+OPT_BOOT_SIZE='0'
+DEF_OPT_BOOT_SIZE='0'
+OPT_BUILD='all'
+DEF_OPT_BUILD='all'
+OPT_CERTICOM='no'
+DEF_OPT_CERTICOM='no'
+OPT_COPY='all'
+DEF_OPT_COPY='all'
+OPT_COPY_DEST='none'
+DEF_OPT_COPY_DEST='none'
+OPT_CPU='2'
+DEF_OPT_CPU='2'
+OPT_CRYPTODEV='no'
+DEF_OPT_CRYPTODEV='no'
+OPT_DATA_INODES='20000'
+DEF_OPT_DATA_INODES='3000'
+OPT_DATA_SIZE='600'
+DEF_OPT_DATA_SIZE='60'
+OPT_EXTRA_DIRS='none'
+DEF_OPT_EXTRA_DIRS='none'
+OPT_GRAPHICS='no'
+DEF_OPT_GRAPHICS='no'
+OPT_GUEST='none'
+DEF_OPT_GUEST='none'
+OPT_HOSTNAME='vq-a64'
+DEF_OPT_HOSTNAME='noname'
+OPT_IO_SOCK_DIAG='no'
+DEF_OPT_IO_SOCK_DIAG='no'
+OPT_IP='dhcp'
+DEF_OPT_IP='dhcp'
+OPT_MACADDR='52:54:00:36:54:2f'
+DEF_OPT_MACADDR='generate'
+OPT_NFS='no'
+DEF_OPT_NFS='no'
+OPT_PART_SIZES='full'
+DEF_OPT_PART_SIZES='full'
+OPT_PATHTRUST='no'
+DEF_OPT_PATHTRUST='no'
+OPT_PERL='no'
+DEF_OPT_PERL='no'
+OPT_PKCS11='no'
+DEF_OPT_PKCS11='no'
+OPT_POLICY='none'
+DEF_OPT_POLICY='none'
+OPT_PROC='no'
+DEF_OPT_PROC='no'
+OPT_PYTHON='no'
+DEF_OPT_PYTHON='no'
+OPT_QAUDIT='no'
+DEF_OPT_QAUDIT='no'
+OPT_QCFS='no'
+DEF_OPT_QCFS='no'
+OPT_QFIM='no'
+DEF_OPT_QFIM='no'
+OPT_QH_CONFIG='no'
+DEF_OPT_QH_CONFIG='no'
+OPT_QTD='no'
+DEF_OPT_QTD='no'
+OPT_QTSAFEFS='no'
+DEF_OPT_QTSAFEFS='no'
+OPT_QVM='no'
+DEF_OPT_QVM='no'
+OPT_RAM='2G'
+DEF_OPT_RAM='1G'
+OPT_REPOS='$QNX_STAGE_nto:$QNX_TARGET'
+DEF_OPT_REPOS='$QNX_STAGE_nto:$QNX_TARGET'
+OPT_ROOT='no'
+DEF_OPT_ROOT='no'
+OPT_SANITIZERS='no'
+DEF_OPT_SANITIZERS='no'
+OPT_SECPOL='no'
+DEF_OPT_SECPOL='no'
+OPT_SECURE_DATA='no'
+DEF_OPT_SECURE_DATA='no'
+OPT_SECURE_PROCFS='no'
+DEF_OPT_SECURE_PROCFS='yes'
+OPT_SLM='no'
+DEF_OPT_SLM='no'
+OPT_SSHD_PREGEN='yes'
+DEF_OPT_SSHD_PREGEN='yes'
+OPT_SSH_IDENT='/home/arvind/.ssh/id_ed25519.pub'
+DEF_OPT_SSH_IDENT='prompt'
+OPT_SYS_INODES='1000'
+DEF_OPT_SYS_INODES='1000'
+OPT_SYS_SIZE='20'
+DEF_OPT_SYS_SIZE='20'
+OPT_TCG='no'
+DEF_OPT_TCG='no'
+OPT_TIME_SERVERS='pool.ntp.org'
+DEF_OPT_TIME_SERVERS='pool.ntp.org'
+OPT_TOMCRYPT='no'
+DEF_OPT_TOMCRYPT='no'
+OPT_TYPE='qemu'
+DEF_OPT_TYPE='qemu'
+OPT_TZ='UTC0'
+DEF_OPT_TZ='UTC0'
+OPT_UNION='yes'
+DEF_OPT_UNION='yes'
+OPT_UPDATE='all'
+DEF_OPT_UPDATE='all'
+OPT_USB='yes'
+DEF_OPT_USB='yes'
+OPT_USERS='root:qnxuser:user1:user2:user3:user4:user5:user6'
+DEF_OPT_USERS='root:qnxuser:user1:user2:user3:user4:user5:user6'
+OPT_VALGRIND='no'
+DEF_OPT_VALGRIND='no'
+OPT_ZONEINFO='no'
+DEF_OPT_ZONEINFO='no'
+VERSION=3

@@ -1,0 +1,48 @@
+c568c31 build-plan: status at the end of the QNX phase
+bash scripts/fetch-and-build.sh qnx
+fetching https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+applied 0000-ae-file-event-unit-tests.patch
+applied 0001-qnx-build-support.patch
+applied 0002-ae-qnx-backend.patch
+patched tree ready: /home/arvind/scratch/valkey-qnx/agent-a64/work/patched
+QNX build ok: /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le
+bash scripts/fetch-and-build.sh qnx-baseline
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+baseline ok: /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-server-select
+baseline ok: /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-server-sel4096
+bash scripts/fetch-and-build.sh prepare
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+applied 0000-ae-file-event-unit-tests.patch
+applied 0001-qnx-build-support.patch
+applied 0002-ae-qnx-backend.patch
+patched tree ready: /home/arvind/scratch/valkey-qnx/agent-a64/work/patched
+make -f build/qnx.mk WORK=/home/arvind/scratch/valkey-qnx/agent-a64/work QNX_ARCH=aarch64le
+make[1]: Entering directory '/home/arvind/scratch/valkey-qnx/agent-a64/repo'
+qcc -Vgcc_ntoaarch64le -std=c11 -Wall -Wextra -Werror -D_QNX_SOURCE -O2 -o /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ionotify_probe probes/ionotify_probe.c -lsocket
+qcc -Vgcc_ntoaarch64le -std=c11 -D_QNX_SOURCE -O2 -I/home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src -o /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_conformance tests/ae_conformance.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/ae.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/anet.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/zmalloc.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/monotonic.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/serverassert.c tests/ae_deps_shim.c -lsocket
+qcc -Vgcc_ntoaarch64le -std=c11 -D_QNX_SOURCE -O2 -I/home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src -c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/ae.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/anet.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/zmalloc.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/monotonic.c /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/serverassert.c tests/ae_deps_shim.c
+q++ -Vgcc_ntoaarch64le_cxx -std=c++17 -D_QNX_SOURCE -O2 -Itests/gtest_lite -I/home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src -o /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_file_events /home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src/unit/test_ae_file_events.cpp \
+	tests/gtest_lite/main.cpp ae.o anet.o zmalloc.o monotonic.o serverassert.o ae_deps_shim.o -lsocket
+rm -f ae.o anet.o zmalloc.o monotonic.o serverassert.o ae_deps_shim.o
+qcc -Vgcc_ntoaarch64le -std=c11 -Wall -Wextra -Werror -D_QNX_SOURCE -I/home/arvind/scratch/valkey-qnx/agent-a64/work/patched/src -c -o /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_qnx_tu.o tests/ae_qnx_tu.c
+qcc -Vgcc_ntoaarch64le -std=c11 -Wall -Wextra -Werror -D_QNX_SOURCE -O2 -o /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/idlehold tools/idlehold.c -lsocket
+make[1]: Leaving directory '/home/arvind/scratch/valkey-qnx/agent-a64/repo'
+cp bench/run_ab.sh bench/run_vm_tests.sh bench/count_fds.sh /home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/
+tar -czf /home/arvind/scratch/valkey-qnx/agent-a64/work/valkey-qnx-vm.tgz -C /home/arvind/scratch/valkey-qnx/agent-a64/work/out qnx-aarch64le
+bundle: /home/arvind/scratch/valkey-qnx/agent-a64/work/valkey-qnx-vm.tgz
+BUILD_RC=0
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_conformance:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_file_events:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ae_qnx_tu.o:           ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/count_fds.sh:          POSIX shell script, ASCII text executable
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/idlehold:              ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/ionotify_probe:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/run_ab.sh:             POSIX shell script, ASCII text executable
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/run_vm_tests.sh:       POSIX shell script, ASCII text executable
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-benchmark:      ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-cli:            ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-server:         ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-server-sel4096: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+/home/arvind/scratch/valkey-qnx/agent-a64/work/out/qnx-aarch64le/valkey-server-select:  ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.
+-rw-rw-r-- 1 arvind arvind 18056653 Nov 30 21:52 /home/arvind/scratch/valkey-qnx/agent-a64/work/valkey-qnx-vm.tgz

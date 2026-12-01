@@ -1,0 +1,100 @@
+valkey-qnx on an emulated aarch64le QNX 8.0 guest: RESULT (2026-11-30)
+=====================================================================
+
+Outcome: NOT RUN. The aarch64le guest image could not be built, so no
+aarch64le binary was executed. Nothing on-target was tested; there are no
+pass/fail counts for aarch64le. The blocker needs Arvind's myQNX sign-in.
+
+What failed (verified by running)
+---------------------------------
+1. Image build, exactly as specified, in ~/qnx-vm/vq-a64:
+     mkqnximage --noprompt --type=qemu --arch=aarch64le --cpu=2 --ram=2G \
+       --secure-procfs=no --graphics=no --hostname=vq-a64 \
+       --ssh-ident=$HOME/.ssh/id_ed25519.pub --data-size=600 --data-inodes=20000
+   Output (evidence/mkqnximage.txt):
+     output/build/ifs.build:23 Host file 'startup-qemu-virt' not available
+     Failed to create ifs boot image
+   Exit code 1. system.part and data.part were made; ifs.bin and
+   disk-qemu.vmdk were not.
+
+2. Why: this SDP install (~/qnx800) has no aarch64le board startup at all
+   and no devb-virtio, both of which mkqnximage's aarch64le QEMU target
+   uses (qemu/snippets/definitions.type_qemu lines 29 and 31). They come
+   from the SDP package com.qnx.qnx800.target.qemuvirt (0.2.1), which is in
+   the license's package list but is not installed (evidence/sdp-missing-files.txt).
+
+3. Installing it with the Software Center command line, without passing
+   any credentials:
+     ~/qnx/qnxsoftwarecenter/qnxsoftwarecenter_clt \
+       -installPackage com.qnx.qnx800.target.qemuvirt -destination /home/arvind/qnx800
+   failed, exit code 13: "HttpUnauthorizedException: Request requires
+   authorization" on the package download (evidence/sdp-qemuvirt-install.txt).
+   Nothing was installed; the SDP still lists 231 packages. The download
+   needs a myQNX sign-in, which only Arvind can do.
+
+What did run (verified)
+-----------------------
+- aarch64le cross-build from a copy of the repo at commit c568c31:
+    WORK=<scratch>/work QNX_ARCH=aarch64le make qnx qnx-baseline qnx-tests bundle
+  finished (see BUILD_RC in evidence/build-aarch64le.txt). `file` reports
+  valkey-server, valkey-cli, valkey-server-select and valkey-server-sel4096
+  as "ELF 64-bit LSB pie executable, ARM aarch64 ... interpreter
+  /usr/lib/ldqnx-64.so.2". Bundle: $WORK/valkey-qnx-vm.tgz (18 MB).
+  This is a build result only.
+
+Not run (so nothing can be said about them on aarch64le)
+--------------------------------------------------------
+QEMU start, ssh, deploy, run_vm_tests.sh (probe, conformance, unit,
+select-build maxclients, smoke, M1, BGSAVE/SAVE), count_fds.sh, uname -a,
+pidin info. No difference from x86_64 was observed because nothing ran.
+
+To finish it (one manual step, then four commands)
+--------------------------------------------------
+Manual, Arvind: open the QNX Software Center (~/qnx/qnxsoftwarecenter/
+qnxsoftwarecenter), sign in, and install the package
+com.qnx.qnx800.target.qemuvirt into ~/qnx800 (it pulls its dependencies,
+devb-virtio among them). Check: find ~/qnx800 -name startup-qemu-virt
+
+Then, in WSL as arvind (tools/a64-guest.sh in this repo; only `image` has been
+run so far, the other subcommands are UNTESTED):
+    bash tools/a64-guest.sh image    # the mkqnximage line above
+    bash tools/a64-guest.sh start    # QEMU, ssh on 127.0.0.1:2320
+    bash tools/a64-guest.sh deploy   # scp bundle to /data, tar -xzf
+    bash tools/a64-guest.sh run      # uname, pidin info, run_vm_tests.sh, count_fds.sh
+    bash tools/a64-guest.sh stop
+
+The QEMU command `start` uses (inferred, not run: it is what the SDP's
+mkqnximage/qemu/runimage builds for aarch64le with OPT_AARCH64_VERSION=8,
+with its bridge network replaced by user-mode networking):
+    qemu-system-aarch64 -machine virt-4.2 -cpu cortex-a57 -smp 2 -m 2G \
+      -drive file=output/disk-qemu.vmdk,if=none,id=drv0 -device virtio-blk-device,drive=drv0 \
+      -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2320-:22 -device virtio-net-device,netdev=net0 \
+      -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 \
+      -kernel output/ifs.bin -display none -serial file:output/console.log \
+      -pidfile output/qemu.pid -daemonize
+
+Expected, not verified: with --ram=2G the M1 check at 3900 idle clients
+will probably FAIL for the same reason the runbook gives for x86_64
+(kern.ipc.maxsockets 7408 at 2 GB; 3900 clients need 7800 sockets). Use
+RAM=4G for both `image` and `start` to match the x86_64 guest.
+
+State left behind
+-----------------
+- No guest of mine is running; no qemu-system-aarch64 process was ever started.
+- ~/qnx-vm/vq-a64 holds the partial mkqnximage output (58 MB on disk).
+- ~/qnx800 is unchanged. The repo clone was not touched.
+- A route not taken: writing a substitute startup against libstartup.a
+  (the library is in the SDP, its headers and devb-virtio are not). It
+  would mean guessing a private ABI and a result on a home-made boot
+  path, so it was left.
+- Note: ~/.qnx/swupdate/qnxsoftwarecenter-*.log contain myQNX session
+  cookies in plain text. I saw a few lines of one while checking how the
+  SDP was installed; I did not use or copy them, and they are not in any
+  evidence file. Keep those logs out of any repo.
+
+Evidence (all in this directory)
+--------------------------------
+mkqnximage.txt             the failed image build, full output and options
+sdp-missing-files.txt      what the SDP lacks and the package that has it
+sdp-qemuvirt-install.txt   the failed package install (authorization)
+build-aarch64le.txt        the aarch64le cross-build log
