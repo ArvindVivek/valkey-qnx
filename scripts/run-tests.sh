@@ -191,7 +191,7 @@ if [ -x "$U/valkey-benchmark" ] && [ -x "$BIN/idlehold" ]; then
 else
     bad "bench dry run (no valkey-benchmark or idlehold)"
 fi
-if sh -n "$ROOT/bench/run_vm_tests.sh"; then ok "bench/run_vm_tests.sh parses"; else bad "bench/run_vm_tests.sh syntax"; fi
+if sh -n "$ROOT/bench/run_vm_tests.sh" && sh -n "$ROOT/bench/count_fds.sh"; then ok "bench/run_vm_tests.sh and count_fds.sh parse"; else bad "bench/run_vm_tests.sh or count_fds.sh syntax"; fi
 
 printf '\n== summary: %d passed, %d failed\n' "$passed" "$failed"
 for f in "${failures[@]+"${failures[@]}"}"; do echo "  failed: $f"; done

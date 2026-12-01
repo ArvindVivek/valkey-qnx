@@ -38,7 +38,7 @@ qnx-tests: prepare
 
 # One tarball to scp to the VM: binaries at the top, scripts beside them.
 bundle:
-	cp bench/run_ab.sh bench/run_vm_tests.sh $(WORK)/out/qnx-$(QNX_ARCH)/
+	cp bench/run_ab.sh bench/run_vm_tests.sh bench/count_fds.sh $(WORK)/out/qnx-$(QNX_ARCH)/
 	tar -czf $(WORK)/valkey-qnx-vm.tgz -C $(WORK)/out qnx-$(QNX_ARCH)
 	@echo "bundle: $(WORK)/valkey-qnx-vm.tgz"
 
