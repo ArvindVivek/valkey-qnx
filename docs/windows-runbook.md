@@ -17,13 +17,22 @@ Times are estimates. Budget two evenings: day 1 for tasks 15-22, day 2 for
   the Linux-host SDP or the Windows-host SDP with Git Bash should work:
   the build needs only POSIX `sh`, `make`, `curl` and the SDP's `qcc`.
   This runbook uses WSL2, the portfolio's shared setup; Git Bash is the
-  fallback (inferred, not tried; `make test` there says whether the host
-  side works).
+  fallback. Tried on 2026-11-30 without an SDP: Git for Windows has no
+  `make` and no C compiler, so only the fetch, the patch check and the
+  script parse run there (3 passed, 19 failed, every failure "cc: command
+  not found"; `evidence/host/`). The Git Bash route therefore needs
+  `make` from somewhere else, and the host gate needs WSL either way.
 - A QNX 8.0 x86_64 VMware guest. The SDP ships `mkqnximage` to build one;
   check `mkqnximage --help` for the exact options (we have not run it).
   Make sure the image has ssh, a writable `/tmp` or `/data` with about
   200 MB free, and networking that WSL can reach.
-- In WSL: `sudo apt install build-essential git tcl curl`.
+- In WSL: `sudo apt install build-essential git tcl curl`. For the
+  upstream checks of PR 1 and PR 2 also `pkg-config libgtest-dev
+  libgmock-dev clang-format-18` (upstream's unit Makefile finds GoogleTest
+  through `pkg-config`). Tried on 2026-11-30 on Ubuntu 26.04 with gcc 15.2.
+- Windows checkouts: `.gitattributes` keeps every file LF. Without it, Git
+  for Windows checks the scripts and patches out with CRLF and the gate
+  stops at step 2.
 
 ## 1. Host side, in WSL (task 16)
 
@@ -36,8 +45,9 @@ qcc -V 2>&1 | grep gcc_ntox86_64            # toolchain is there
 make -C ~/valkey-qnx test                   # host gate, epoll this time
 ```
 
-Expect `== summary: N passed, 0 failed`. On Linux the native backend line
-reads `backend: epoll`.
+Expect `== summary: 21 passed, 0 failed` (seen in WSL on 2026-11-30,
+before the SDP was installed; `evidence/host/summary.txt`). On Linux the
+native backend line reads `backend: epoll`.
 
 ## 2. Cross-build (tasks 17-19) **(first time on QNX)**
 
@@ -84,6 +94,27 @@ and the default build or `-DAE_QNX_ANY_SERVER=1` (P11a-c).
 If the probe changes `src/ae_qnx.c`: edit on the host, regenerate patch
 0002, `make test`, `make qnx qnx-tests bundle`, copy again, rerun.
 
+**The `maxclients 200` fallback, counted.** Run this the same evening,
+whatever P6 and P11d say, so the number is on file if the fallback is
+needed:
+
+```sh
+ssh root@$VM 'cd /tmp/qnx-x86_64 && ./count_fds.sh'
+```
+
+It starts the patched server with `maxclients 200`, reads the fd of the
+first client from `CLIENT LIST` (descriptors are handed out lowest-first,
+so that number is how many descriptors the idle server holds itself),
+then holds 199 idle clients and reads the highest client fd. It prints
+`PASS fds: ...` if that fd is below the 223 buckets, and otherwise how far
+to lower `maxclients`. Output: `evidence/fds.txt`. If `aeApiCreate` kept
+fewer than 223 buckets (P8), pass the real count: `NBUCKETS=n
+./count_fds.sh`. The script was dry-run on Linux against the host build
+(13 own descriptors there, highest fd 212); the QNX numbers will differ,
+because `ae_qnx.c` adds two anchors. It also appends `pidin -p PID fds`
+when `pidin` exists; that option has not been run by us, and the result
+does not depend on it.
+
 ## 5. Upstream Tcl suite (task 23) **(first time on QNX)**
 
 On the VM, start the patched server the way upstream's external-mode CI
@@ -113,11 +144,16 @@ Then the same run against a Linux server in WSL, for the baseline count:
 Count both, and keep this terminal for the video:
 
 ```sh
+count() { sed 's/\x1b\[[0-9;]*m//g' "$2" | grep -c "^\[$1\]"; }
 for f in ~/t1-linux.txt ~/t1-qnx.txt; do
-  printf '%s  ok=%s err=%s skip=%s\n' "$f" "$(grep -c '^\[ok\]' "$f")" \
-    "$(grep -c '^\[err\]' "$f")" "$(grep -c '^\[skip\]' "$f")"
+  printf '%s  ok=%s err=%s skip=%s\n' "$f" "$(count ok "$f")" \
+    "$(count err "$f")" "$(count skip "$f")"
 done
 ```
+
+The `sed` strips the color codes: `runtest` writes `[ok]` with colors even
+into a file, so a plain `grep -c '^\[ok\]'` counts 0 (seen in WSL on
+2026-11-30).
 
 Every `[err]` on QNX gets one line in the README: test name, cause, and
 whether it is ours, QNX's or the test's. Shut the VM server down with
@@ -168,6 +204,7 @@ Capture only. Editing happens on the Mac (build-plan task 32).
 
 - [ ] `evidence/vm/summary.txt` has no FAIL, or each FAIL is explained
 - [ ] `evidence/vm/probe.txt` and the filled day1-probes table
+- [ ] `evidence/vm/fds.txt` from `count_fds.sh`
 - [ ] `t1-qnx.txt` and `t1-linux.txt`
 - [ ] `evidence/vm/ab/ratios.csv` with 48 rows
 - [ ] four video clips

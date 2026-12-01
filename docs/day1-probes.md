@@ -60,6 +60,17 @@ These lines describe the model only. They have never run on QNX.
 | P10 | cancelled (0 pulses) |
 | P11 | `fstat` yes / yes; a, b, c: 1 pulse each; d: 1 (merged); e: 0 (binding enforced); f: 1 (bound to the server) |
 
+**The same run on Linux** (WSL2, Ubuntu 26.04, 2026-11-30; 30 observations,
+as on macOS) differs in three rows, all of them `poll()` bits that the
+model passes through from the host kernel: P3 reports `IN` without `HUP`
+for both the close and the `SHUT_WR`, P5 reports `HUP` without `IN` for
+the writer close, and P8 prints Linux's `RLIMIT_NOFILE` and `FD_SETSIZE`.
+Every pulse count is the same. So two host kernels already disagree on
+the hang-up bits, which is why the backend reports `POLLHUP` and
+`POLLERR` as readable (and writable) just like `POLLIN`
+(`src/ae_qnx.c:480-484`), and why P3 and P5 are day-0 questions. The
+conformance suite passes on both hosts (29/29 over the model).
+
 ## What the probe does not check
 
 - Many-fd behavior and the drain cap: covered by T3 (`ae_conformance 1000`).
