@@ -1,8 +1,8 @@
 # The nine open items: final status (2026-12-01)
 
 The 2026-11-30 handoff listed nine open items. Each is closed below, as fixed
-with test evidence, as not ours with proof, or as blocked on one step that only
-the owner can do (item 8). Numbers were produced by running the commands named;
+with test evidence, as not ours with proof, or as not run by owner decision
+(item 8). Numbers were produced by running the commands named;
 anything that was inferred and not run says so. Timing numbers are from the quiet-machine run of 2026-12-01 (one guest, idle PC; `scripts/quiet-ab.sh`, then the
 probes and the M5 benchmark on the same guest).
 
@@ -129,16 +129,14 @@ epoll (`evidence/host/unstable-check.txt`), builds for QNX, and
 `run_vm_tests.sh` gives 13 PASS (`evidence/vm/unstable/`). No `patches/unstable/`
 was needed.
 
-## Item 8. aarch64le: blocked on one step for the owner
+## Item 8. aarch64le: cross-built, not run
 
-**Status: blocked, exact reason recorded.** The aarch64le cross-build works
-(`evidence/build/aarch64le-cross-build.txt`, rebuilt on the final patches). A
-guest needs the SDP package `com.qnx.qnx800.target.qemuvirt`
-(0.2.1.00087T202507241124L), which holds `startup-qemu-virt` and `devb-virtio`;
-downloading it needs the owner's myQNX sign-in (`HttpUnauthorizedException`,
-`evidence/aarch64le/sdp-qemuvirt-install.txt`). What to click, and the commands
-after it, are in [windows-runbook.md](windows-runbook.md) section 11. Not
-attempted: the sign-in. `tools/a64-guest.sh` has only run its `image` step.
+**Status: closed, by owner decision (2026-12-01): the aarch64le guest run is
+dropped.** The aarch64le build cross-compiles
+(`evidence/build/aarch64le-cross-build.txt`, rebuilt on the final patches). The
+recipe builds for x86_64 and aarch64le; the port is tested on x86_64 (QNX 8.0
+under QEMU). The aarch64le build is cross-compiled and was not run. The earlier
+guest attempt is recorded in `evidence/aarch64le/`.
 
 ## Item 9. Docs, clips, final push
 
@@ -162,6 +160,5 @@ Pushed; the Windows clone is pulled; the guests of this repo are stopped.
 
 ## Still for the owner
 
-1. aarch64le: the package install above, then `tools/a64-guest.sh`.
-2. Pull requests and issues (none opened), making the repo public, the video,
+1. Pull requests and issues (none opened), making the repo public, the video,
    the Devpost form.

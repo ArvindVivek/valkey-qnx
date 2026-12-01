@@ -1,9 +1,10 @@
 valkey-qnx on an emulated aarch64le QNX 8.0 guest: RESULT (2026-11-30)
 =====================================================================
 
-Outcome: NOT RUN. The aarch64le guest image could not be built, so no
-aarch64le binary was executed. Nothing on-target was tested; there are no
-pass/fail counts for aarch64le. The blocker needs Arvind's myQNX sign-in.
+Outcome: NOT RUN. The aarch64le build cross-compiles and is not run. The
+aarch64le guest image could not be built, so no aarch64le binary was executed.
+Nothing on-target was tested; there are no pass/fail counts for aarch64le.
+Owner decision (2026-12-01): the aarch64le guest run is dropped.
 
 What failed (verified by running)
 ---------------------------------
@@ -30,7 +31,7 @@ What failed (verified by running)
    failed, exit code 13: "HttpUnauthorizedException: Request requires
    authorization" on the package download (evidence/sdp-qemuvirt-install.txt).
    Nothing was installed; the SDP still lists 231 packages. The download
-   needs a myQNX sign-in, which only Arvind can do.
+   needs a myQNX sign-in.
 
 What did run (verified)
 -----------------------
@@ -48,35 +49,11 @@ QEMU start, ssh, deploy, run_vm_tests.sh (probe, conformance, unit,
 select-build maxclients, smoke, M1, BGSAVE/SAVE), count_fds.sh, uname -a,
 pidin info. No difference from x86_64 was observed because nothing ran.
 
-To finish it (one manual step, then four commands)
---------------------------------------------------
-Manual, Arvind: open the QNX Software Center (~/qnx/qnxsoftwarecenter/
-qnxsoftwarecenter), sign in, and install the package
-com.qnx.qnx800.target.qemuvirt into ~/qnx800 (it pulls its dependencies,
-devb-virtio among them). Check: find ~/qnx800 -name startup-qemu-virt
-
-Then, in WSL as arvind (tools/a64-guest.sh in this repo; only `image` has been
-run so far, the other subcommands are UNTESTED):
-    bash tools/a64-guest.sh image    # the mkqnximage line above
-    bash tools/a64-guest.sh start    # QEMU, ssh on 127.0.0.1:2320
-    bash tools/a64-guest.sh deploy   # scp bundle to /data, tar -xzf
-    bash tools/a64-guest.sh run      # uname, pidin info, run_vm_tests.sh, count_fds.sh
-    bash tools/a64-guest.sh stop
-
-The QEMU command `start` uses (inferred, not run: it is what the SDP's
-mkqnximage/qemu/runimage builds for aarch64le with OPT_AARCH64_VERSION=8,
-with its bridge network replaced by user-mode networking):
-    qemu-system-aarch64 -machine virt-4.2 -cpu cortex-a57 -smp 2 -m 2G \
-      -drive file=output/disk-qemu.vmdk,if=none,id=drv0 -device virtio-blk-device,drive=drv0 \
-      -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2320-:22 -device virtio-net-device,netdev=net0 \
-      -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0 \
-      -kernel output/ifs.bin -display none -serial file:output/console.log \
-      -pidfile output/qemu.pid -daemonize
-
-Expected, not verified: with --ram=2G the M1 check at 3900 idle clients
-will probably FAIL for the same reason the runbook gives for x86_64
-(kern.ipc.maxsockets 7408 at 2 GB; 3900 clients need 7800 sockets). Use
-RAM=4G for both `image` and `start` to match the x86_64 guest.
+Decision (2026-12-01)
+---------------------
+The aarch64le guest run is dropped. The aarch64le build cross-compiles and is
+not run. The subcommands of tools/a64-guest.sh after `image` (start, deploy,
+run, stop) were never executed and are not part of this record.
 
 State left behind
 -----------------

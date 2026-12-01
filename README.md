@@ -169,11 +169,10 @@ has the table. The ones that took a probe program to find:
 
 ## Measured limits and one thing that is not ours
 
-- **Not run on hardware.** aarch64le is cross-built only: the emulated guest
-  needs the SDP package `com.qnx.qnx800.target.qemuvirt`, which needs a myQNX
-  sign-in. What to click is in
-  [docs/handoff-open-items.md](docs/handoff-open-items.md) and the runbook,
-  section 11; nothing else is missing.
+- **Tested on x86_64 only.** The recipe builds for x86_64 and aarch64le; the
+  port is tested on x86_64 (QNX 8.0 under QEMU). The aarch64le build is
+  cross-compiled and was not run
+  ([docs/handoff-open-items.md](docs/handoff-open-items.md), item 8).
 - **Busy clients on top of many idle ones: slower than `select()`.** Measured
   and explained: one
   `ionotify()` costs 21 to 22 times what `select()` spends per fd, because each is a message to `io-sock`, and 43% of the loop's awake
@@ -219,7 +218,7 @@ has the table. The ones that took a probe program to find:
 | `scripts/` | Fetch, patch, build, the host gate, the Tcl run, `quiet-ab.sh` (the final benchmark), `check-unstable.sh` and the qnx-ports recipe run |
 | `qnx-ports/valkey/` | The recipe for qnx-ports/build-files |
 | `docs/` | Research, design, plan, runbook, probes, video, form, PR texts, codelab |
-| `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX). `aarch64le/`: the cross-build and why no guest ran |
+| `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX). `aarch64le/`: the cross-build, and the attempt at a guest (not run) |
 | `video/` | `make-clips.sh` and the recorded terminal clips |
 | `media/` | The ratio table as CSV, for charts |
 

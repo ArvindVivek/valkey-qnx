@@ -10,8 +10,8 @@ API (`valkeymodule.h` from Valkey 9.2.1) and the QNX C library.
 
 **Status (2026-12-01):** built for x86_64 and aarch64le; run on a QNX 8.0
 x86_64 guest under QEMU/KVM against the final backend. `test.sh`: 71 passed, 0 failed
-(`evidence/vm/m5/qnxmsg-test.txt`). Not run on hardware; the aarch64le build was
-compiled only.
+(`evidence/vm/m5/qnxmsg-test.txt`). The aarch64le build is cross-compiled and was
+not run.
 
 ## Files
 

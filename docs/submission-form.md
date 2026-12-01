@@ -159,9 +159,9 @@ upstream source.
 
 Open the pull requests: the unit tests and the
 QNX support to valkey-io/valkey, and the recipe to qnx-ports/build-files
-(the recipe already builds x86_64 and aarch64le). Run the guest on
-aarch64le once the QNX emulation package is installed, and then on
-hardware.
+(the recipe already builds x86_64 and aarch64le). The aarch64le build is
+cross-compiled and was not run; the port is tested on x86_64 (QNX 8.0 under
+QEMU).
 
 ### Evidence of QNX use
 

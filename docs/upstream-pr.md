@@ -196,7 +196,7 @@ after a maintainer replies.
 >   measures both). The table is `evidence/vm/ab/ratios.csv` in the
 >   repository below.
 >
-> Known gaps: aarch64le cross-builds but I have no hardware to run it; and
+> Known gaps: aarch64le cross-builds and was not run; and
 > I cannot offer a CI job, because building for QNX needs the licensed QNX
 > SDP on the runner. I can run the suites on a guest for each release and
 > post the logs. If you repeat this on QEMU with two virtual CPUs, set

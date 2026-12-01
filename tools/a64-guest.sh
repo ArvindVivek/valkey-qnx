@@ -8,10 +8,10 @@
 #   a64-guest.sh run       uname, pidin info, run_vm_tests.sh, count_fds.sh; copy evidence back
 #   a64-guest.sh stop      shut the guest down
 #
-# STATUS: only `image` has been run, and it failed (startup-qemu-virt is not
-# in this SDP install). start/deploy/run/stop are untested; the QEMU command
-# line is the one $QNX_HOST/../common/mkqnximage/qemu/runimage builds for
-# aarch64le, with the bridge network replaced by user-mode networking.
+# STATUS: not run. The aarch64le guest run is dropped (owner decision,
+# 2026-12-01); the aarch64le build is cross-compiled and was not run. The one
+# attempt, `image`, failed (startup-qemu-virt is not in this SDP install).
+# This script is kept as the record of that attempt.
 set -u
 A=$(cd "$(dirname "$0")/.." && pwd)/evidence/aarch64le   # evidence lands here
 VM=$HOME/qnx-vm/vq-a64

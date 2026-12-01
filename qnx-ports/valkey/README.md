@@ -59,4 +59,5 @@ Notes for QNX:
 - x86_64: built with this recipe and run on a QNX 8.0 guest under
   QEMU/KVM. The upstream Tcl test suite was run against the same sources
   built by the valkey-qnx repo; see its README for the counts.
-- aarch64le: builds with this recipe. **Not run**: no hardware.
+- aarch64le: builds with this recipe. The aarch64le build is cross-compiled and
+  was not run.

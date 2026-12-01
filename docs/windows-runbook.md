@@ -249,53 +249,12 @@ aarch64le binary has been run: there is no hardware.
 | M5, the MsgSend front door | `modules/qnxmsg/test.sh`, `bench.sh` on the guest (`SETUP="..." sh bench.sh /data/qnx-x86_64`) | `evidence/vm/m5/` |
 | Where the time goes in the server | stats builds of the patched tree: copy `$WORK/patched`, delete its `src/*.o`, `make` with `CFLAGS="-DAE_QNX_STATS=1 -DAE_QNX_PROMOTE_FIRES=N"` for N = 1, 2, 3; on the guest `AE_QNX_STATS=/data/statsN.txt A=valkey-server-sel4096 B=valkey-server-statsN IDLE=3000 CLIENTS="1 50 500" PIPE="1 16" REPS=2 OUT=/data/scN ./run_ab.sh` | `evidence/vm/slow-corner-promotion.txt` |
 
-## 11. aarch64le: the one step that needs the owner
+## 11. aarch64le: cross-built, not run
 
-The aarch64le server cross-builds (`make qnx qnx-baseline qnx-tests
-QNX_ARCH=aarch64le`; log: `evidence/build/`). Running it on an emulated
-aarch64le guest needs a boot image, and `mkqnximage --type=qemu
---arch=aarch64le` stops at "Host file 'startup-qemu-virt' not available":
-this SDP install does not have the package that holds `startup-qemu-virt` and
-`devb-virtio`. Everything is in `evidence/aarch64le/`.
-
-**What the owner does, once** (needs the myQNX sign-in, which nobody else can
-do; the sign-in is not stored anywhere in this repo and must not be):
-
-1. In WSL, start QNX Software Center: `~/qnx/qnxsoftwarecenter/qnxsoftwarecenter`
-   (it is a GUI; WSLg shows it).
-2. Sign in with the myQNX account (the account or log-in button of the window).
-3. Select the installation `~/qnx800` (QNX SDP 8.0).
-4. In the list of available packages search for `qemuvirt`, tick
-   **`com.qnx.qnx800.target.qemuvirt`** (version 0.2.1.00087T202507241124L is
-   the newest listed), and apply or install. Accept the dependencies it
-   pulls in; the first one that needs the sign-in is
-   `com.qnx.qnx800.osr.libyuv`.
-5. Check: `find ~/qnx800 -name startup-qemu-virt` prints a path.
-
-(The labels in steps 2 to 4 are from the tool's documentation, not clicked
-through here; the command line does the same and shows its progress:
-`~/qnx/qnxsoftwarecenter/qnxsoftwarecenter_clt -myqnx.user <email>
--myqnx.password <password> -installPackage
-com.qnx.qnx800.target.qemuvirt -destination ~/qnx800`. Do not paste
-credentials into a file, and keep `~/.qnx/swupdate/qnxsoftwarecenter-*.log`
-out of any repo: they hold session cookies.)
-
-**Then**, in WSL as arvind, from the repo (`tools/a64-guest.sh`; only `image`
-has been run so far, and it is the step that fails today):
-
-```sh
-QNX_ARCH=aarch64le make qnx qnx-baseline qnx-tests bundle
-RAM=4G bash tools/a64-guest.sh image
-RAM=4G bash tools/a64-guest.sh start      # QEMU on TCG, ssh on 127.0.0.1:2320
-bash tools/a64-guest.sh deploy
-bash tools/a64-guest.sh run               # uname, pidin info, run_vm_tests.sh, count_fds.sh
-bash tools/a64-guest.sh stop
-```
-
-and keep the output in `evidence/aarch64le/`. `start`, `deploy` and `run` have
-never been executed, so expect to fix the script on first use; the QEMU line
-in `start` is the one the SDP's own `runimage` builds, with user-mode
-networking in place of the bridge.
+The recipe builds for x86_64 and aarch64le; the port is tested on x86_64 (QNX
+8.0 under QEMU). The aarch64le build is cross-compiled and was not run. The
+cross-build (`make qnx qnx-baseline qnx-tests QNX_ARCH=aarch64le`) is logged in
+`evidence/build/`; the attempt at an aarch64le guest is in `evidence/aarch64le/`.
 
 ## 12. Before you leave
 
