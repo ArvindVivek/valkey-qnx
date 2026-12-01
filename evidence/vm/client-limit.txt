@@ -1,0 +1,11 @@
+# How many idle clients the patched server holds on the 4 GB guest (clients and server on the same guest, so each connection is two sockets). Verified by running, 2026-12-01.
+# idlehold opens N connections, each sends PING and waits for +PONG, then holds them for 25 seconds; the server is asked after 14.
+net.inet.tcp.per_cpu_timers: 0 -> 0
+kern.ipc.maxsockets: 9456
+maxclients 10000 
+asked 4000: idlehold says: held 4000; server says: connected_clients:4001; sockets in use: 8009
+asked 4600: idlehold says: held 4600; server says: connected_clients:4601; sockets in use: 9209
+asked 4700: idlehold says: held 4700; server says: connected_clients:4701; sockets in use: 9409
+Could not connect to Valkey at 127.0.0.1:6395: No buffer space available
+asked 4800: idlehold says: held 4686; server says: ; sockets in use: 0
+server still answers: PONG
