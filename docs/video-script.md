@@ -32,12 +32,12 @@ Chart data for a drawn version of clip 5 is `media/ab-ratios.csv`.
 
 | Scene (see the voiceover) | Picture |
 |---|---|
-| 1. The problem | A plain title card, then the first seconds of clip 1 with the failure line held on screen |
-| 2. The demo of the failure | Clip 1 to the end: the 127-client start |
-| 3. What is QNX-specific | The data-flow diagram from design.md section 3, then `src/ae_qnx.c` at `aeApiPoll` |
-| 4. The result | Clip 2, then clip 3 and clip 4 briefly |
-| 5. The numbers | Clip 5, or a chart drawn from `media/ab-ratios.csv`, with the words "QEMU guest, one guest on an idle PC" on screen |
-| 6. Close | Title card: the repo URL and the codelab title |
+| 1. The problem (0:00-0:26) | A plain title card, then the first seconds of clip 1 with the failure line held on screen |
+| 2. The demo of the failure (0:26-0:56) | Clip 1 to the end: the 127-client start |
+| 3. What is QNX-specific (0:56-1:26) | The data-flow diagram from design.md section 3, then `src/ae_qnx.c` at `aeApiPoll` |
+| 4. The result (1:26-2:03) | Clip 2, then clip 3 and clip 4 briefly |
+| 5. The numbers (2:03-2:42) | Clip 5, or a chart drawn from `media/ab-ratios.csv`, with the words "QEMU guest, one guest on an idle PC" on screen |
+| 6. Close (2:42-2:50) | Title card: the repo URL and the codelab title |
 
 ## Rules for the edit
 

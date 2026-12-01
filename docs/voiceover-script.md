@@ -1,7 +1,7 @@
 # Voiceover script
 
-The words for the video, written to be spoken by the owner in his own
-voice. 415 words, which is about 2:46 at 150 words a minute, a
+The words for the video, written in a formal, explanatory register for a
+single speaker. 413 words, which is about 2:50 at 145 words a minute, a
 natural speaking pace; the scene times below are worked out from the
 word counts and end under the three-minute limit. The pictures for each
 scene are in [video-script.md](video-script.md).
@@ -10,29 +10,54 @@ Every number spoken here is in `evidence/`; the table at the end says
 where. The ratios in scene 5 are from the quiet-machine run of 2026-12-01 (one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2;
 `scripts/quiet-ab.sh`, windows-runbook.md section 6).
 
-## Scene 1: the problem (0:00 to 0:21)
+## Scene 1: the problem (0:00 to 0:26)
 
-You know that sinking feeling when you carry a favorite tool to a new platform and the very first program you try refuses to start? That is what happened when I tried to run Valkey, the open-source in-memory database, on QNX, the real-time operating system inside so many cars and medical devices.
+A service that keeps thousands of client connections open is moved to a new platform,
+and the first test is simply to start it. This is the situation of Valkey, the open-
+source in-memory database, on QNX, the real-time operating system found in cars and
+medical devices. Valkey does not start there, and the reason lies in how a server waits
+for network activity.
 
-## Scene 2: live on QNX, the failure (0:21 to 0:49)
+## Scene 2: live on QNX, the failure (0:26 to 0:56)
 
-This is a real QNX 8.0 system. Valkey needed a patch before it would even compile here, and when I start it, it gives up because it cannot create its event loop. QNX has no epoll, so Valkey falls back to select, and on QNX select can only watch 256 descriptors. The server only comes up if I cap it at 127 clients, and with 128 it fails.
+This part uses a real QNX 8.0 system. Valkey needed a patch to compile, and once built
+it stops at startup because it cannot create its event loop, the part of a server that
+watches many sockets at once. QNX has no epoll, so Valkey falls back to select, and on
+QNX select can watch only 256 descriptors. The server therefore starts only when limited
+to 127 clients, and with 128 it fails.
 
-## Scene 3: what is specific to QNX (0:49 to 1:19)
+## Scene 3: what is specific to QNX (0:56 to 1:26)
 
-So I wrote Valkey a new event loop that works the way QNX likes to work. Every socket is armed with a QNX call named ionotify, and when data arrives, the kernel sends a message called a pulse to a channel where the server is sleeping. A process may only register 256 of those, so sockets share them in groups, and after each pulse the loop asks just the sockets in that group whether they are ready.
+The remedy is a new event loop designed for QNX. Every socket is armed with a QNX call
+named ionotify, and when data arrives, the kernel sends a small message, called a pulse,
+to a channel on which the server is waiting. A process may register only 256 of these,
+so sockets share them in groups, and after each pulse the loop asks only the sockets in
+that group whether they are ready.
 
-## Scene 4: the result (1:19 to 1:53)
+## Scene 4: the result (1:26 to 2:03)
 
-Here is the same server with that loop. It reports that its event loop is called qnx, and it keeps answering while three thousand idle clients hold their connections open. Then I ran Valkey's own test suite against it. The first run failed nine tests, and none of them was in the event loop: five were QNX printing long decimal numbers wrong, which I fixed, and four came from my test client and the QNX system being two separate machines. Now all three thousand two hundred and sixty-nine tests pass.
+With the new loop, the same server starts normally. It reports its event loop as qnx,
+and it keeps answering while three thousand idle clients hold their connections open.
+Valkey's own test suite was then run against it. The first run failed nine tests, none
+of them in the event loop. Five were caused by QNX printing long decimal numbers
+incorrectly, which was corrected, and four arose because the test client and the QNX
+system were two separate machines. All three thousand two hundred and sixty-nine tests
+now pass.
 
-## Scene 5: the numbers (1:53 to 2:34)
+## Scene 5: the numbers (2:03 to 2:42)
 
-I measured it against select, rebuilt for about four thousand sockets, and I want to be straight about the result, which comes from a QEMU guest on an otherwise idle PC, not from device hardware. When one client is active among three thousand idle ones, the new loop serves about ten times the requests. When five hundred clients are busy on top of those idle ones, it manages only about seven tenths of what select does. I measured why: every ionotify call is a message to the network stack, and it costs about twenty-one times what select spends on one socket.
+The new loop was then compared with select, rebuilt for about four thousand sockets. The
+results come from a QEMU guest on an otherwise idle PC, not from device hardware. With
+one client active among three thousand idle ones, the new loop serves about ten times
+the requests. With five hundred busy clients on top of the idle ones, it reaches only
+about seven tenths of what select achieves. The cause was measured: every ionotify call
+is a message to the network stack, and it costs about twenty-one times what select
+spends on one socket.
 
-## Scene 6: close (2:34 to 2:45)
+## Scene 6: close (2:42 to 2:50)
 
-Everything is in the repository, including the patches, the logs behind every number, and a codelab on porting an event loop to QNX yourself. Thanks for watching.
+The repository holds the patches, the logs behind every number, and a codelab on porting
+an event loop to QNX.
 
 ## Where each spoken number comes from
 
@@ -55,9 +80,9 @@ Everything is in the repository, including the patches, the logs behind every nu
 
 ## Notes for the recording
 
-- Speak the scenes as one piece; each one starts by picking up the last
-  sentence of the one before, so there is no need to pause between them.
+- Speak the scenes as one piece; each one leads on from the end of the
+  one before, so there is no need to pause between them.
 - Say "three thousand two hundred and sixty-nine" in full.
-- Not said, on purpose: any absolute speed, any claim to be first, any
+- Keep the register formal and in the third person. Not said, on purpose: any absolute speed, any claim to be first, any
   pull request (none is open), and the MsgSend module, which is a
   separate story.
