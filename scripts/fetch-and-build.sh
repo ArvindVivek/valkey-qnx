@@ -24,6 +24,10 @@ TARBALL="$WORK/dl/valkey-${VERSION}.tar.gz"
 
 die() { echo "fetch-and-build: $*" >&2; exit 1; }
 
+# Git for Windows sets core.autocrlf=true system-wide, and git apply then
+# writes every file it touches with CRLF. Patched files must stay LF.
+APPLY=(git -c core.autocrlf=false apply)
+
 case "$WORK" in *" "*) die "WORK must not contain spaces: '$WORK'" ;; esac
 
 sha256_of() {
@@ -64,9 +68,9 @@ do_prepare() {
         case "$p" in ''|'#'*) continue ;; esac
         # The work dir is not a git repo, so git apply acts like patch(1),
         # but refuses fuzz and offsets: "applies" means applies exactly.
-        (cd "$WORK/patched" && git apply --check -p1 "$ROOT/patches/$p") ||
+        (cd "$WORK/patched" && "${APPLY[@]}" --check -p1 "$ROOT/patches/$p") ||
             die "patch does not apply cleanly: $p"
-        (cd "$WORK/patched" && git apply -p1 "$ROOT/patches/$p")
+        (cd "$WORK/patched" && "${APPLY[@]}" -p1 "$ROOT/patches/$p")
         echo "applied $p"
     done < "$ROOT/patches/series"
     cmp -s "$ROOT/src/ae_qnx.c" "$WORK/patched/src/ae_qnx.c" ||
@@ -77,7 +81,10 @@ do_prepare() {
 do_host() {
     [ -d "$WORK/pristine/src" ] || do_prepare
     # BUILD_TLS=no keeps the host build free of an OpenSSL dependency.
-    make -C "$WORK/pristine" -j"$JOBS" BUILD_TLS=no valkey-server valkey-cli valkey-benchmark > "$WORK/host-build.log" 2>&1 ||
+    # One make, in src/. The top-level Makefile forwards each goal with its
+    # own "cd src && make", and with -j three of those run at once and race
+    # on the shared deps/ build (seen on Linux: jemalloc/jemalloc.h missing).
+    make -C "$WORK/pristine/src" -j"$JOBS" BUILD_TLS=no valkey-server valkey-cli valkey-benchmark > "$WORK/host-build.log" 2>&1 ||
         { tail -30 "$WORK/host-build.log"; die "host build failed (log: $WORK/host-build.log)"; }
     [ -x "$WORK/pristine/src/valkey-server" ] || die "host build produced no valkey-server"
     echo "host build ok: $WORK/pristine/src/valkey-server"
@@ -88,7 +95,8 @@ do_qnx() {
     [ -n "${QNX_TARGET:-}" ] || die "QNX_TARGET is not set: source qnxsdp-env.sh from the SDP 8.0 install first"
     # shellcheck source=../build/qnx-toolchain.env
     . "$ROOT/build/qnx-toolchain.env"
-    make -C "$WORK/patched" -j"$JOBS" \
+    # In src/, like the host build: one make, so no race on deps/.
+    make -C "$WORK/patched/src" -j"$JOBS" \
         uname_S=QNX CC="$QNX_CC" CXX="$QNX_CXX" AR="$QNX_AR" RANLIB="$QNX_RANLIB" \
         MALLOC=libc BUILD_TLS=no USE_SYSTEMD=no OPTIMIZATION=-O2 \
         valkey-server valkey-cli valkey-benchmark > "$WORK/qnx-build.log" 2>&1 ||
@@ -114,7 +122,7 @@ do_qnx_baseline() {
     for name in select sel4096; do
         extract "base-$name"
         for p in 0000-ae-file-event-unit-tests.patch 0001-qnx-build-support.patch; do
-            (cd "$WORK/base-$name" && git apply -p1 "$ROOT/patches/$p") || die "patch does not apply: $p"
+            (cd "$WORK/base-$name" && "${APPLY[@]}" -p1 "$ROOT/patches/$p") || die "patch does not apply: $p"
         done
         extra=""
         [ "$name" = sel4096 ] && extra="-DFD_SETSIZE=4096"
