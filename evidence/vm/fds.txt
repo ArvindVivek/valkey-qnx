@@ -1,0 +1,24 @@
+Tue Dec  1 03:10:22 UTC 2026
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+server: /data/qnx-x86_64/valkey-server  maxclients: 200  nbuckets assumed: 223
+multiplexing_api: qnx
+own descriptors of an idle server (fd of the first client): 9
+--- pidin -p 5705751 fds
+     pid name                         
+ 5705751 ata/qnx-x86_64/valkey-server 
+	   0       1 r-        0 /dev/null
+	   1   65544 -w      912 /data/qnx-x86_64/evidence/fds-server.log
+	   2   65544 -w      912 /data/qnx-x86_64/evidence/fds-server.log
+	   3  143370 r-        0 (pipe)
+	   4  143370 -w        0 (pipe)
+	   5  163853 rw        0 I4TCP  *.*                  *.*                  CLOSED
+	   6  143370 r-        0 (pipe)
+	   7  163853 rw        0 I4TCP  *.6391               *.*                  LISTEN
+	   8  163853 rw        0 I6TCP  *.6391                                              *.*                                                 LISTEN
+	   0s      1 <procnto>:1
+	   1s 5705751 <valkey-server>:1
+idlehold: held 199
+connected_clients: 200 (asked 200: 199 idle plus this valkey-cli)
+highest client fd: 208
+margin below bucket 222: 14
+largest maxclients with every client fd below nbuckets: 214

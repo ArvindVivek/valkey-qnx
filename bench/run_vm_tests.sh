@@ -33,6 +33,11 @@ ulimit -n 4200 2>/dev/null
     date
     uname -a
     echo "open files: $(ulimit -n)"
+    # io-sock caps sockets system-wide, and the cap follows the guest's RAM
+    # (7408 at 2 GB, 9456 at 4 GB; it cannot be raised at run time). M1
+    # holds client and server ends on one guest: 3900 clients need 7800.
+    echo "kern.ipc.maxsockets: $(sysctl -n kern.ipc.maxsockets 2>/dev/null || echo unknown)"
+    pidin info 2>/dev/null | head -1
 } >"$EV/env.txt"
 
 # start_server LOG BINARY ARGS...: returns 0 once PING answers.

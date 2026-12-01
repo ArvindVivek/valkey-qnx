@@ -1,0 +1,13 @@
+1175575:M 01 Dec 2026 03:09:48.431 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+1175575:M 01 Dec 2026 03:09:48.431 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=1175575, just started
+1175575:M 01 Dec 2026 03:09:48.431 * Configuration loaded
+1175575:M 01 Dec 2026 03:09:48.432 * monotonic clock: POSIX clock_gettime
+1175575:M 01 Dec 2026 03:09:48.432 * QoS event prioritization not supported on select multiplexer, falling back to standard event processing
+1175575:M 01 Dec 2026 03:09:48.432 * Running mode=standalone, port=6390.
+1175575:M 01 Dec 2026 03:09:48.432 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+1175575:M 01 Dec 2026 03:09:48.433 * Static Module 'lua' successfully loaded (version 1)
+1175575:M 01 Dec 2026 03:09:48.441 * Server initialized
+1175575:M 01 Dec 2026 03:09:48.441 * Ready to accept connections tcp
+1175575:M 01 Dec 2026 03:09:48.556 * User requested shutdown... (user request from 'id=5 addr=127.0.0.1:23795 laddr=127.0.0.1:6390 fd=7 name=*redacted* user=*redacted* lib-name= lib-ver=')
+1175575:M 01 Dec 2026 03:09:48.556 * Module lua unloaded
+1175575:M 01 Dec 2026 03:09:48.556 # Valkey is now ready to exit, bye bye...

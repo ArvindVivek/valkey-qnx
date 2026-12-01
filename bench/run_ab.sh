@@ -111,6 +111,11 @@ echo "# A=$A" >"$OUT/meta.txt"
 echo "# B=$B" >>"$OUT/meta.txt"
 echo "# reps=$REPS idle=$IDLE clients=$CLIENTS pipe=$PIPE requests=$REQUESTS maxclients=$MAXCLIENTS" >>"$OUT/meta.txt"
 uname -a >>"$OUT/meta.txt"
+# QNX only: the system-wide socket cap (each connection uses two sockets
+# here, because the clients run on the same guest) and the machine line.
+echo "# kern.ipc.maxsockets=$(sysctl -n kern.ipc.maxsockets 2>/dev/null || echo unknown)" >>"$OUT/meta.txt"
+pidin info 2>/dev/null | head -1 >>"$OUT/meta.txt"
+date >>"$OUT/meta.txt"
 
 rep=1
 while [ $rep -le "$REPS" ]; do

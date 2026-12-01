@@ -1,0 +1,11 @@
+valkey-server-select maxclients=127 asked=100 connected=100 ping=PONG
+valkey-server-select maxclients=127 asked=126 connected=126 ping=PONG
+valkey-server-select maxclients=127 asked=200 connected=-1 ping=ERR max number of clients reached
+valkey-server-sel4096 maxclients=3900 asked=1000 connected=1000 ping=PONG
+valkey-server-sel4096 maxclients=3900 asked=3000 connected=3000 ping=PONG
+valkey-server-sel4096 maxclients=3900 asked=3800 connected=3800 ping=PONG
+valkey-server maxclients=4000 asked=224 connected=224 ping=PONG
+valkey-server maxclients=4000 asked=225 connected=225 ping=PONG
+valkey-server maxclients=4000 asked=1000 connected=1000 ping=PONG
+valkey-server maxclients=4000 asked=3000 connected=3000 ping=PONG
+valkey-server maxclients=4000 asked=3900 connected=3900 ping=PONG

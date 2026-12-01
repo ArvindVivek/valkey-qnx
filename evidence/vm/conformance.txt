@@ -1,0 +1,26 @@
+# backend: qnx
+ok 1 - idle socket reports nothing
+ok 2 - readable fires after the peer writes
+ok 3 - unread data fires again (level-triggered)
+ok 4 - deleted read event stays quiet with data pending
+ok 5 - drain the pending byte
+ok 6 - writable fires at once on an empty socket
+ok 7 - adding write to a read event reports write only
+ok 8 - removing write keeps read working
+ok 9 - drain the second byte
+ok 10 - peer close wakes the reader
+ok 11 - read() then returns EOF
+ok 12 - pipe writer close wakes the reader
+ok 13 - an idle wait lasts until the timer
+ok 14 - a blocked wait wakes when data arrives
+ok 15 - reused fd number is armed again
+ok 16 - a handler can delete another fd's event in the same round
+ok 17 - fd past setsize is refused
+ok 18 - grow the set
+ok 19 - fd fits after growing
+ok 20 - events work after growing
+ok 21 - shrinking below maxfd is refused
+ok 22 - default limit: 1000 idle sockets report nothing
+ok 23 - default limit: one active among 1000 fires exactly once
+ok 24 - default limit: three active among 1000 all fire
+# 24/24 passed

@@ -1,0 +1,38 @@
+== D3 probe
+PASS D3 probe ran (30 observations)
+== T3 ae conformance
+PASS T3 conformance # 24/24 passed
+== T2 gtest file
+PASS T2 test_ae_file_events # gtest_lite: 8/8 passed, 0 skipped
+== T4 stock select backend
+PASS T4 stock server refuses to start: 1081367:M 01 Dec 2026 03:09:48.310 # Failed creating the event loop. Error message: 'No such process'
+PASS T4 stock server starts with maxclients 127 (select)
+== S patched server
+PASS S patched server: multiplexing_api:qnx SET:OK GET:world maxclients:10000
+== M1 idle clients held
+valkey-server-select maxclients=127 asked=100 connected=100 ping=PONG
+valkey-server-select maxclients=127 asked=126 connected=126 ping=PONG
+valkey-server-select maxclients=127 asked=200 connected=-1 ping=ERR max number of clients reached
+valkey-server-sel4096 maxclients=3900 asked=1000 connected=1000 ping=PONG
+valkey-server-sel4096 maxclients=3900 asked=3000 connected=3000 ping=PONG
+valkey-server-sel4096 maxclients=3900 asked=3800 connected=3800 ping=PONG
+valkey-server maxclients=4000 asked=224 connected=224 ping=PONG
+valkey-server maxclients=4000 asked=225 connected=225 ping=PONG
+valkey-server maxclients=4000 asked=1000 connected=1000 ping=PONG
+valkey-server maxclients=4000 asked=3000 connected=3000 ping=PONG
+valkey-server maxclients=4000 asked=3900 connected=3900 ping=PONG
+PASS M1 patched server holds 3900 idle clients and still answers
+== D4 BGSAVE
+PASS D4 fork: BGSAVE ok
+PASS D4 forkless: BGSAVE ok
+
+== summary
+PASS D3 probe ran (30 observations)
+PASS T3 conformance # 24/24 passed
+PASS T2 test_ae_file_events # gtest_lite: 8/8 passed, 0 skipped
+PASS T4 stock server refuses to start: 1081367:M 01 Dec 2026 03:09:48.310 # Failed creating the event loop. Error message: 'No such process'
+PASS T4 stock server starts with maxclients 127 (select)
+PASS S patched server: multiplexing_api:qnx SET:OK GET:world maxclients:10000
+PASS M1 patched server holds 3900 idle clients and still answers
+PASS D4 fork: BGSAVE ok
+PASS D4 forkless: BGSAVE ok

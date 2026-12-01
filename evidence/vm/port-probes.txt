@@ -1,0 +1,28 @@
+# probes/forkmutex.c and probes/iovmax.c on the QNX 8.0 guest, 2026-12-01
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+--- forkmutex
+parent lock: 0
+child unlock: 1 (Operation not permitted)
+child trylock after that: 16 (Resource busy)
+parent unlock: 0
+--- iovmax
+sysconf(_SC_IOV_MAX) = -1 (errno 0)
+IOV_MAX is not defined
+UIO_MAXIOV = 1024
+writev, socket,   16 entries: 16 
+writev, socket,   17 entries: 17 
+writev, socket,  256 entries: 256 
+writev, socket, 1024 entries: 1024 
+writev, socket, 1025 entries: -1 Invalid argument
+writev, socket, 4096 entries: -1 Invalid argument
+writev, pipe,   1024 entries: 1024 
+--- getconf IOV_MAX
+-1
+--- sysctl
+kern.ipc.maxsockets: 9456
+kern.ipc.somaxconn: 128
+--- forkmutex on the Linux host (WSL2), for comparison
+parent lock: 0
+child unlock: 0 (ok)
+child trylock after that: 0 (ok)
+parent unlock: 0
