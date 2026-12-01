@@ -1,37 +1,37 @@
 # ionotify / select(4096) on the same QNX 8.0 guest (QEMU/KVM), 49 lines incl. header
-# Development numbers. Measured 2026-12-01 on one QNX 8.0 x86_64 guest under
-# QEMU/KVM (2 vCPUs, 4 GB) inside WSL2 on Windows 11, while other QNX
-# guests and their builds were running on the same 24-thread PC.
+# Measured 2026-12-01 on a quiet machine: one QNX 8.0 x86_64 guest under
+# QEMU 10.2.1 with KVM (2 vCPUs, 4 GB) inside WSL2 on Windows 11 (nested under Hyper-V),
+# the only guest running, nothing else heavy on the PC (evidence/vm/ab/host-load.txt).
 # 5 repetitions (medians), net.inet.tcp.per_cpu_timers=0, the final backend
-# (AE_QNX_PROMOTE_FIRES 2). Command: scripts/quiet-ab.sh --allow-busy
-# To be repeated on a quiet machine with scripts/quiet-ab.sh: docs/windows-runbook.md section 6.
+# (AE_QNX_PROMOTE_FIRES 2). Command: scripts/quiet-ab.sh
+# A virtual machine, not device hardware. Ratios only: QNX backend divided by select(4096).
 
 # GET, pipeline 1
 idle  clients  pipeline  test  rps_qnx_over_sel  p99_qnx_over_sel  cpu_qnx_over_sel
-0     1        1         GET   0.90              1.10              0.87
-0     50       1         GET   0.86              1.07              1.37
-0     500      1         GET   1.13              0.99              1.71
-100   1        1         GET   0.92              1.05              0.94
-100   50       1         GET   0.68              1.09              1.58
-100   500      1         GET   0.84              1.26              1.89
-1000  1        1         GET   4.00              0.30              0.66
-1000  50       1         GET   0.70              0.73              1.81
-1000  500      1         GET   0.67              1.08              1.94
-3000  1        1         GET   10.50             0.11              0.43
+0     1        1         GET   0.88              1.11              0.85
+0     50       1         GET   0.87              0.93              1.35
+0     500      1         GET   1.11              1.07              1.70
+100   1        1         GET   0.93              1.00              0.88
+100   50       1         GET   0.68              1.15              1.57
+100   500      1         GET   0.84              1.20              1.91
+1000  1        1         GET   4.03              0.30              0.65
+1000  50       1         GET   0.71              0.68              1.82
+1000  500      1         GET   0.65              1.03              1.85
+3000  1        1         GET   10.60             0.11              0.43
 3000  50       1         GET   1.18              0.59              1.90
-3000  500      1         GET   0.69              0.96              1.90
+3000  500      1         GET   0.65              1.24              1.92
 
 # GET, pipeline 16
 idle  clients  pipeline  test  rps_qnx_over_sel  p99_qnx_over_sel  cpu_qnx_over_sel
-0     1        16        GET   0.99              1.00              0.92
-0     50       16        GET   0.98              0.97              1.14
-0     500      16        GET   0.97              0.94              1.19
-100   1        16        GET   0.96              1.09              0.94
-100   50       16        GET   0.86              1.13              1.18
-100   500      16        GET   0.88              1.02              1.25
-1000  1        16        GET   3.77              0.32              0.78
-1000  50       16        GET   1.16              0.67              1.21
-1000  500      16        GET   0.78              1.23              1.26
-3000  1        16        GET   10.01             0.11              0.59
-3000  50       16        GET   1.61              0.65              1.24
-3000  500      16        GET   0.78              1.17              1.26
+0     1        16        GET   0.98              0.95              0.93
+0     50       16        GET   0.96              1.37              1.16
+0     500      16        GET   1.02              1.10              1.16
+100   1        16        GET   0.97              0.91              0.94
+100   50       16        GET   0.84              1.20              1.15
+100   500      16        GET   0.77              1.01              1.27
+1000  1        16        GET   3.74              0.31              0.78
+1000  50       16        GET   1.14              0.70              1.20
+1000  500      16        GET   0.79              1.36              1.26
+3000  1        16        GET   9.92              0.12              0.59
+3000  50       16        GET   1.61              0.63              1.28
+3000  500      16        GET   0.77              1.22              1.29
