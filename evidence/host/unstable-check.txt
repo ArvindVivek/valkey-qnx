@@ -1,0 +1,26 @@
+# patches against valkey-io/valkey unstable, 2026-12-01T04:16Z
+unstable is at 5804dbf (2026-11-30)
+applies: 0000-ae-file-event-unit-tests.patch
+applies: 0001-qnx-build-support.patch
+applies: 0002-ae-qnx-backend.patch
+# clang-format-18 --dry-run --Werror on the files the patches add or touch
+clean: src/ae.c
+clean: src/config.h
+clean: src/endianconv.h
+clean: src/fmacros.h
+clean: src/module.c
+clean: src/module.h
+clean: src/modules/lua/script_lua.c
+clean: src/pqsort.c
+clean: src/server.c
+clean: src/server.h
+clean: src/util.c
+clean: src/ae_qnx.c
+clean: src/unit/test_ae_file_events.cpp
+
+# Linux build of that patched unstable tree: make -j8 BUILD_TLS=no (gcc 15)
+make rc=0
+warnings: 2
+valkey_version:255.255.255
+multiplexing_api:epoll
+PING: PONG  SET: OK  GET: v
