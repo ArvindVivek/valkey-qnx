@@ -1,0 +1,18 @@
+# Clip 1. Valkey 9.2.1 built for QNX with its own select() backend.
+uname -a
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+./valkey-server-select --port 6390 --save '' | tail -2
+7274518:M 01 Dec 2026 04:47:42.017 * monotonic clock: POSIX clock_gettime
+7274518:M 01 Dec 2026 04:47:42.017 # Failed creating the event loop. Error message: 'No such process'
+# It only starts when it is capped at 127 clients:
+./valkey-server-select --port 6390 --save '' --maxclients 127 --daemonize yes --logfile /dev/null
+sleep 1
+./valkey-cli -p 6390 info server | grep multiplexing_api
+multiplexing_api:select
+./valkey-cli -p 6390 config get maxclients
+maxclients
+127
+./valkey-cli -p 6390 shutdown nosave
+# One more client and it fails again:
+./valkey-server-select --port 6390 --save '' --maxclients 128 | tail -1
+7344150:M 01 Dec 2026 04:47:43.057 # Failed creating the event loop. Error message: 'No such process'

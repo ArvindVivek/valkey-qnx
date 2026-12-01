@@ -1,0 +1,27 @@
+# Clip 3. The event-loop tests, on QNX, against the real ae_qnx.c.
+ulimit -n 4200
+./ae_conformance 1000 | tail -6
+ok 20 - events work after growing
+ok 21 - shrinking below maxfd is refused
+ok 22 - default limit: 1000 idle sockets report nothing
+ok 23 - default limit: one active among 1000 fires exactly once
+ok 24 - default limit: three active among 1000 all fire
+# 24/24 passed
+./ae_file_events | tail -12
+[ OK      ] AeFileEventsTest.IdleSocketReportsNothing
+[ OK      ] AeFileEventsTest.ReadableIsLevelTriggered
+[ OK      ] AeFileEventsTest.DeletedEventStaysQuiet
+[ OK      ] AeFileEventsTest.WritableFiresAtOnce
+[ OK      ] AeFileEventsTest.PeerCloseWakesReader
+[ OK      ] AeFileEventsTest.PipeWriterCloseWakesReader
+[ OK      ] AeFileEventsTest.OneActiveAmongManyIdle
+[ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking
+# gtest_lite: 8/8 passed, 0 skipped
+# The same eight tests in upstream's own GoogleTest binary, if it is on
+# the guest (it is built outside this repo's Makefile):
+[ -x /data/valkey-unit-gtests ] && /data/valkey-unit-gtests --gtest_color=no --gtest_filter='AeFileEventsTest.*' 2>&1 | tail -5
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (27 ms total)
+[  PASSED  ] 8 tests.
+All UNIT TESTS PASSED!

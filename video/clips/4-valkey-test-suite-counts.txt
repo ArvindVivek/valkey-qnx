@@ -1,0 +1,17 @@
+# Valkey's own test suite, external-server mode, same tests on both sides
+t1-linux.txt   ok=3271 err=0 exception=0   \o/ All tests passed without errors!
+t1-qnx.txt     ok=3260 err=9 exception=0   
+# the tests that failed on QNX:
+[err]: INCRBYFLOAT over 32bit value
+[err]: INCRBYFLOAT over 32bit value with over 32bit increment
+[err]: INCREX reports the increment that was actually applied
+[err]: GETEX PXAT option
+[err]: MSETEX with PXAT option - set the specified Unix time at which the keys will expire, in milli
+[err]: HINCRBYFLOAT over 32bit value
+[err]: HINCRBYFLOAT over 32bit value with over 32bit increment
+[err]: Dumping an RDB - functions only: no
+[err]: Dumping an RDB - functions only: yes
+# server under test in t1-qnx.txt:
+valkey_version:9.2.1
+os:QNX 8.0.0 x86pc
+arch_bits:64

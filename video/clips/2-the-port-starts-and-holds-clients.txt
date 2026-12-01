@@ -1,0 +1,24 @@
+# Clip 2. The same Valkey with the ionotify backend, default settings.
+ulimit -n 4200
+./valkey-server --port 6390 --save '' --daemonize yes --logfile /dev/null
+sleep 1
+./valkey-cli -p 6390 info server | grep -E '^os:|multiplexing_api'
+os:QNX 8.0.0 x86pc
+multiplexing_api:qnx
+./valkey-cli -p 6390 config get maxclients
+maxclients
+10000
+# 3000 idle clients, held for 15 seconds:
+./idlehold 127.0.0.1 6390 3000 15 &
+sleep 8
+held 3000
+./valkey-cli -p 6390 info clients | grep connected_clients
+connected_clients:3001
+./valkey-cli -p 6390 ping
+PONG
+./valkey-cli -p 6390 set hello qnx
+OK
+./valkey-cli -p 6390 get hello
+qnx
+wait
+./valkey-cli -p 6390 shutdown nosave
