@@ -27,6 +27,91 @@ clang-format-18 --dry-run --Werror valkey/src/ae_qnx.c     # PR 2 only
 The patches are made against 9.2.1. If they do not apply to `unstable`,
 rebase them there (the files they touch rarely change).
 
+## Accuracy check, 2026-11-30 (Windows session, nothing run on QNX yet)
+
+The texts below were checked against the patches as they are now. The
+bodies are unchanged; the owner decides each wording. Run in WSL2 (Ubuntu
+26.04, gcc 15.2, GoogleTest 1.17, clang-format 18.1); logs in
+`evidence/host/`.
+
+**Verified by running:**
+
+- All three patches pass `git apply --check` on `unstable` at `5804dbf`
+  (2026-11-30) as well as on 9.2.1.
+- Linux builds of the fully patched tree: 9.2.1 and `unstable`, plain
+  `make BUILD_TLS=no`, no new warnings; the server answers PING/SET/GET
+  with `multiplexing_api:epoll`; `runtest --single unit/type/string`
+  passes (125 ok, 0 err) on patched 9.2.1.
+- PR 1's file on real GoogleTest, Linux (epoll):
+  `make -C src valkey-unit-gtests`, then
+  `--gtest_filter='AeFileEventsTest.*'`: 8 of 8 pass on 9.2.1 and on
+  `unstable`, and 200 repeats in a row pass on 9.2.1.
+- The rest of upstream's unit suite is unchanged by the patches: with
+  `CmdFlagsTest.*` filtered out, pristine 9.2.1 gives 937 passed, 16
+  failed, 4 skipped of 957, and the patched tree gives 945 passed, the
+  same 16 failed, 4 skipped of 965 (the 8 new tests are the difference).
+  The 16 failures and a segfault in `CmdFlagsTest.TestWriteFirstkeyOnly`
+  during a full run are upstream's own on this toolchain; they happen
+  without our patches.
+- `clang-format-18 --dry-run --Werror` is clean on `src/ae_qnx.c`,
+  `src/ae.c`, `src/config.h` and the test file. It was not before today:
+  six comment alignments in `ae_qnx.c` and one line in `config.h` were
+  reformatted and patches 0001 and 0002 regenerated.
+
+**Wrong or unproven in the texts; fix before posting:**
+
+1. PR 1, "no unit tests pin the file-event contract": upstream has
+   `src/unit/test_ae.cpp` (5 `AeTest` cases, all about the timer cache).
+   The sentence is true for file events, but a reviewer will ask why this
+   is a new file. Say that `test_ae.cpp` covers timers and this adds file
+   events, or offer to merge the cases into it.
+2. PR 1, "Tested on macOS (kqueue) and Linux (epoll)": Linux is verified
+   on real GoogleTest. macOS has only run on the gtest_lite stand-in (the
+   Mac gate), not on real GoogleTest. Run it there, or write "Tested on
+   Linux (epoll)".
+3. PR 1 refers to "issue `#<PR 2 issue>`", so the issue has to exist
+   first, or the sentence has to go. "They caught real mistakes there" is
+   the owner's statement to stand behind; this repo records one found
+   bug, and it was in the model's clock, not in the backend (design.md
+   section 6).
+4. PR 2 issue, "I have a working port" and "Valkey 9.2.1 builds for QNX
+   8.0 with a small Makefile change, but it does not start": **not
+   verified.** Nothing has been cross-built or run on QNX. Both become
+   true or false on Day 0 (tasks 17, 18 and 22: D1, T4, S). The same goes
+   for "QNX's `FD_SETSIZE` is 256", "only starts with `maxclients 127`"
+   and "QNX caps registered events at 256": these are from the QNX docs
+   and from Valkey's source (`ae_select.c:44`, `maxclients + 128` at
+   `server.c:3162`), not from a run. Do not post the issue with this
+   wording before those tasks pass, or reword it as a proposal ("I am
+   porting") without results.
+5. PR 2 issue, the results paragraph: every `<...>` is still a
+   placeholder (tasks 22, 23, 25).
+6. PR 2 issue, "Build support (about 50 lines)": patch 0001 is 12 added
+   lines and 1 removed, in two files. It also adds `-Wl,-E`, which the
+   text does not mention.
+7. PR 2 issue, "It keeps the level-triggered contract": shown only
+   against the qnxsim model (29/29 and 8/8), which the same author wrote.
+   T2 and T3 on the guest decide it.
+8. PR 2 issue, "I can provide a cross-build job": a CI job needs the QNX
+   SDP and its license on the runner. Check that this is possible before
+   offering it.
+9. PR 2 PR, "Linux and macOS builds unchanged (`make` and `make test`)":
+   the Linux `make` is verified; of `make test` only one Tcl file was
+   run, and nothing on macOS for the patched tree.
+10. PR 3: the recipe is a sketch that has never run. `QNX_CC` and the
+    install prefix are not checked against `ports/libuv`; the `make` line
+    differs from the one this repo uses (`scripts/fetch-and-build.sh`
+    passes `AR`, `RANLIB`, `USE_SYSTEMD=no` and builds in `src/`); "Built
+    and tested on a QNX 8.0 x86_64 VM" and "aarch64le cross-builds" are
+    both unproven (tasks 22 and 26); "run Valkey with the default
+    `maxclients`" holds only if probe P11d passes.
+11. All of them: the DCO wants a real name; commits must carry
+    `Signed-off-by: Arvind Vivekanandan <...>` (`git commit -s`). "I
+    reviewed and ran every one" must be true of the owner before he
+    posts it. Upstream also runs a spell check and a REUSE check on PRs;
+    the new files carry the SPDX header, the spell check has not been
+    run here.
+
 ---
 
 ## PR 1: valkey-io/valkey, unit tests for the file-event API
@@ -64,12 +149,13 @@ no QNX code. It goes first so it can be reviewed on its own.
 **Checks before opening:** `make -C src valkey-unit-gtests` (target at
 `src/Makefile:866` in 9.2.1) and
 `./src/unit/valkey-unit-gtests --gtest_filter='AeFileEventsTest.*'` on
-Linux and macOS; clang-format on the file. The Mac gate so far ran the
-file only on the gtest_lite stand-in (8/8 kqueue); the real-gtest run and
-the Linux (epoll) run still have to happen. Do both on the Mac before
-2026-12-02 (upstream finds GoogleTest through `pkg-config gtest gmock`,
-`src/unit/Makefile:109`, so `brew install googletest` first; Linux in any
-container), or open PR 1 as a draft until WSL runs it in task 16.
+Linux and macOS; clang-format on the file. Done on Linux (WSL2,
+2026-11-30): real GoogleTest, epoll, 8/8 on 9.2.1 and on `unstable`, and
+clang-format-18 clean. The Mac gate ran the file only on the gtest_lite
+stand-in (8/8 kqueue); the real-gtest run on macOS still has to happen
+(upstream finds GoogleTest through `pkg-config gtest gmock`,
+`src/unit/Makefile:109`, so `brew install googletest` first), or the body
+says Linux only.
 
 **Link:** (pending)
 
