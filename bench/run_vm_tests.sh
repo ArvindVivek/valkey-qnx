@@ -5,6 +5,7 @@
 #   D3   ionotify_probe        kernel facts the design depends on
 #   T3   ae_conformance        the ae suite against the real ae_qnx.c
 #   T2   ae_file_events        patches/0000's gtest file (gtest_lite runner)
+#   T5   ld_fixed17_test       patch 0001's exact "%.17Lf" against vectors made on the host
 #   T4   valkey-server-select  stock backend fails at default maxclients,
 #                              starts at maxclients 127
 #   S    valkey-server         patched build: multiplexing_api:qnx, SET/GET
@@ -27,6 +28,11 @@ fail() { echo "FAIL $1" | tee -a "$EV/summary.txt"; }
 cli() { "$CLI" -p "$PORT" "$@" 2>/dev/null | tr -d '\r'; }
 nap() { sleep "$1" 2>/dev/null || sleep 1; }
 info_field() { cli INFO "$1" | awk -F: -v k="$2" '$1 == k { print $2 }'; }
+
+# io-sock (the QNX network stack) can deadlock under sustained loopback load
+# on a multi-vCPU guest when TCP timers migrate between CPUs; this setting
+# avoids it (evidence/vm/hang/README.md). It is not persistent across boots.
+sysctl net.inet.tcp.per_cpu_timers=0 >/dev/null 2>&1 || echo "# note: could not set net.inet.tcp.per_cpu_timers=0"
 
 ulimit -n 4200 2>/dev/null
 {
@@ -75,6 +81,16 @@ echo "== T2 gtest file"
 rc=$?
 counts=$(grep '^# gtest_lite' "$EV/gtest.txt" | tail -1)
 if [ $rc -eq 0 ]; then pass "T2 test_ae_file_events $counts"; else fail "T2 test_ae_file_events $counts"; fi
+
+echo "== T5 exact long double formatting (patch 0001)"
+if [ -x "$HERE/ld_fixed17_test" ] && [ -f "$HERE/ld_vectors.txt" ]; then
+    "$HERE/ld_fixed17_test" check "$HERE/ld_vectors.txt" >"$EV/ld_fixed17.txt" 2>&1
+    rc=$?
+    line=$(grep '^ld_fixed17 vectors' "$EV/ld_fixed17.txt" | tail -1)
+    if [ $rc -eq 0 ]; then pass "T5 $line"; else fail "T5 $line"; fi
+else
+    fail "T5 ld_fixed17_test or ld_vectors.txt missing from the bundle"
+fi
 
 echo "== T4 stock select backend"
 if start_server "$EV/t4-default.log" "$HERE/valkey-server-select" --save ''; then

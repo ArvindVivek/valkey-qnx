@@ -11,6 +11,9 @@
 # $OUT/t1-linux.txt, and for QNX the server's own INFO lines in
 # $OUT/t1-qnx-server.txt.
 #
+# Two helpers for the QNX side only, both explained in docs/windows-runbook.md:
+# tools/clocksync.sh (server clock) and scripts/tcl-cli-proxy.sh (RDB dump).
+#
 # Left out on both sides (docs/windows-runbook.md section 5 says why):
 #   --tags -slow    as upstream's external-server CI job does
 #   --tags -ipv6    QEMU's user network forwards IPv4 only
@@ -40,11 +43,21 @@ cp -r "$WORK/pristine" "$WORK/tcl-$which"
 cd "$WORK/tcl-$which" || exit 1
 
 if [ "$which" = qnx ]; then
+    # "Dumping an RDB" writes a file with valkey-cli and reloads it in the
+    #    server: both must see one filesystem, so those cli calls run on the
+    #    guest (scripts/tcl-cli-proxy.sh).
+    mv src/valkey-cli src/valkey-cli.real
+    cp "$ROOT/scripts/tcl-cli-proxy.sh" src/valkey-cli
+    chmod +x src/valkey-cli
     $GUEST_SSH "cd $GUEST_DIR && { ./valkey-cli -p 6379 shutdown nosave 2>/dev/null; sleep 1; ulimit -n 4200; \
         ./valkey-server --port 6379 --dir /data --logfile /data/t1-server.log $SERVER_FLAGS; sleep 1; \
         ./valkey-cli -p 6379 info server | grep -E '^(os|multiplexing_api|valkey_version|arch_bits):'; }" \
         | tr -d '\r' > "$OUT/t1-qnx-server.txt"
     cat "$OUT/t1-qnx-server.txt"
+    # The suite computes absolute expiry times on this machine and the server
+    # checks them on the guest: put the guest clock within a millisecond or two
+    # of ours (tools/clocksync.sh; evidence/vm/clock-sync.txt).
+    "$ROOT/tools/clocksync.sh" 2 | tee "$OUT/clock-sync.txt"
     # --baseport: the helper servers the suite starts must not collide
     # with a second run on this host.
     ./runtest --host 127.0.0.1 --port "$QNX_PORT" --baseport 41000 "${SELECT[@]}" "$@" > "$OUT/t1-qnx.txt" 2>&1

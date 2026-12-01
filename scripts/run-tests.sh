@@ -163,6 +163,17 @@ for tag in native sim; do
     fi
 done
 
+step "7b. exact long double formatting (patch 0001, util.c)"
+mkdir -p "$BIN/ld"
+awk '/^#if defined\(__QNX__\) \|\| defined\(LD2STRING_EXACT_FIXED\)$/ && !done {on=1} on {print} on && /^#endif$/ {on=0; done=1}' "$P/util.c" >"$BIN/ld/ld_fixed17_gen.h"
+if "$CC" -O2 -Wall -Wextra -I "$BIN/ld" -o "$BIN/ld/ld_fixed17_test" "$ROOT/tests/ld_fixed17_test.c" -lm 2>"$BIN/strict.log"; then
+    out="$("$BIN/ld/ld_fixed17_test" 300000)"; rc=$?
+    echo "$out"
+    if [ $rc -eq 0 ]; then ok "ld2stringFixed17: $(sed 's/^ld_fixed17 against libc %.17Lf: //' <<<"$out")"; else bad "ld2stringFixed17 differs from libc"; fi
+else
+    cat "$BIN/strict.log"; bad "build ld_fixed17_test"
+fi
+
 step "8. day-1 probe over qnxsim"
 if "$CC" "${STRICT[@]}" -D_DARWIN_C_SOURCE -D_GNU_SOURCE "${SIM[@]}" -o "$BIN/probe-sim" "$ROOT/probes/ionotify_probe.c" \
     "$ROOT/tests/qnxsim/qnxsim.c" -lpthread; then

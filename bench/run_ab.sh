@@ -46,6 +46,11 @@ MAXCLIENTS=${MAXCLIENTS:-3900}
 OUT=${OUT:-$HERE/evidence/ab}
 
 mkdir -p "$OUT"
+# io-sock (the QNX network stack) can deadlock under sustained loopback load
+# on a multi-vCPU guest when TCP timers migrate between CPUs; this setting
+# avoids it (evidence/vm/hang/README.md). It is not persistent across boots.
+sysctl net.inet.tcp.per_cpu_timers=0 >/dev/null 2>&1 || echo "# note: could not set net.inet.tcp.per_cpu_timers=0"
+
 ulimit -n 4200 2>/dev/null || echo "# note: could not raise open-file limit; now $(ulimit -n)"
 for f in "$A" "$B" "$BENCH" "$CLI" "$IDLEHOLD"; do
     [ -x "$f" ] || { echo "missing: $f" >&2; exit 2; }

@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
         t1 = now();
         printf("select(), all fds in one call         %8.0f ns per fd\n", (t1 - t0) / rounds / n);
     } else {
-        printf("select(): fd %d does not fit FD_SETSIZE %d\n", srv[n - 1], (int)FD_SETSIZE);
+        printf("select(): fd %d does not fit FD_SETSIZE %d (use N <= 1500)\n", srv[n - 1], (int)FD_SETSIZE);
     }
 
     t0 = now();
