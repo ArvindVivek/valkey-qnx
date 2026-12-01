@@ -1,0 +1,7 @@
+# Development numbers. Measured 2026-11-30 on one QNX 8.0 x86_64 guest under
+# QEMU/KVM (2 vCPUs, 4 GB) inside WSL2 on Windows 11, while other QNX
+# guests and their builds were running on the same 24-thread PC.
+# 3 repetitions, not 5: an earlier 5-repetition attempt stopped when the
+# guest's network stopped answering in repetition 1 (cause not found; it
+# did not happen again in this run or in a targeted retry).
+# To be repeated on a quiet machine: docs/windows-runbook.md section 6.
