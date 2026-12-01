@@ -1,211 +1,189 @@
 # Windows runbook
 
-The Windows session should be "build, run, capture evidence" and nothing
-else. Everything below was dry-run on the Mac except the steps marked
-**(first time on QNX)**. Task numbers refer to [build-plan.md](build-plan.md).
+How the QNX phase was run on the Windows PC on 2026-11-30, written so the
+same steps can be repeated. Every command below was run as shown unless a
+line says otherwise. Task numbers refer to [build-plan.md](build-plan.md).
 
-Times are estimates. Budget two evenings: day 1 for tasks 15-22, day 2 for
-23-27.
+**The target is a QEMU/KVM guest under WSL2 on Windows 11**, not VMware
+and not hardware. VMware Workstation does not boot QNX on this PC while
+Hyper-V is on, so the guest runs under QEMU 10.2 with KVM inside WSL2
+(nested under Hyper-V). Every result in `evidence/vm/` comes from that
+guest.
 
 ## 0. What you need
 
-- Windows 11 with WSL2 (Ubuntu 22.04 or 24.04) and VMware Workstation.
+- Windows 11 with WSL2 (Ubuntu 26.04 here) and `qemu-system-x86_64` with
+  `/dev/kvm` usable inside WSL.
 - A myQNX account with a QNX SDP 8.0 license (the free non-commercial one
-  is enough), installed through QNX Software Center **inside WSL**. The
-  qnx-ports recipes say "QNX ports are only supported from a Linux host
-  operating system", and all of our scripts are bash. Either WSL2 with
-  the Linux-host SDP or the Windows-host SDP with Git Bash should work:
-  the build needs only POSIX `sh`, `make`, `curl` and the SDP's `qcc`.
-  This runbook uses WSL2, the portfolio's shared setup; Git Bash is the
-  fallback. Tried on 2026-11-30 without an SDP: Git for Windows has no
-  `make` and no C compiler, so only the fetch, the patch check and the
-  script parse run there (3 passed, 19 failed, every failure "cc: command
-  not found"; `evidence/host/`). The Git Bash route therefore needs
-  `make` from somewhere else, and the host gate needs WSL either way.
-- A QNX 8.0 x86_64 VMware guest. The SDP ships `mkqnximage` to build one;
-  check `mkqnximage --help` for the exact options (we have not run it).
-  Make sure the image has ssh, a writable `/tmp` or `/data` with about
-  200 MB free, and networking that WSL can reach.
-- In WSL: `sudo apt install build-essential git tcl curl`. For the
-  upstream checks of PR 1 and PR 2 also `pkg-config libgtest-dev
-  libgmock-dev clang-format-18` (upstream's unit Makefile finds GoogleTest
-  through `pkg-config`). Tried on 2026-11-30 on Ubuntu 26.04 with gcc 15.2.
-- Windows checkouts: `.gitattributes` keeps every file LF. Without it, Git
-  for Windows checks the scripts and patches out with CRLF and the gate
-  stops at step 2.
+  is enough), installed through QNX Software Center **inside WSL** at
+  `~/qnx800`.
+- In WSL: `sudo apt install build-essential git tcl curl asciinema`. For
+  the upstream checks also `pkg-config libgtest-dev libgmock-dev
+  clang-format-18`.
+- A work directory without spaces: `export WORK=~/work/valkey-qnx` (the
+  default is `/tmp/valkey-qnx-work`). Never build on `/mnt/c`.
+- Windows checkouts: `.gitattributes` keeps every file LF.
 
-## 1. Host side, in WSL (task 16)
+## 1. The guest (task 15)
 
-All paths must be free of spaces (upstream's Lua link breaks on them).
+The portfolio's launcher, `~/bin/qnx-guest.sh`, wraps `mkqnximage` and
+QEMU. This entry needs more than the default image:
 
 ```sh
-git clone <this repo> ~/valkey-qnx          # or copy it in from the Mac
-source ~/qnx800/qnxsdp-env.sh               # path from Software Center
-qcc -V 2>&1 | grep gcc_ntox86_64            # toolchain is there
-make -C ~/valkey-qnx test                   # host gate, epoll this time
+qnx-guest.sh build valkey-qnx --ram=4G --data-size=600 --data-inodes=20000
+qnx-guest.sh start valkey-qnx 2303 6379:6379,6380:6380
+qnx-guest.sh ssh valkey-qnx uname -a      # QNX valkey-qnx 8.0.0 ... x86pc x86_64
 ```
 
-Expect `== summary: 21 passed, 0 failed` (seen in WSL on 2026-11-30,
-before the SDP was installed; `evidence/host/summary.txt`). On Linux the
-native backend line reads `backend: epoll`.
+- **4 GB of RAM, because of sockets.** io-sock sizes `kern.ipc.maxsockets`
+  from the RAM: 7408 with 2 GB, 9456 with 4 GB, and `sysctl` cannot raise
+  it at run time (`EINVAL`). Our idle clients run on the guest too, so
+  every connection uses two sockets. With 2 GB the 3900-client check
+  stopped near 3600.
+- **`/data`, 600 MB.** The bundle, the logs and the RDB files go to
+  `/data`; `/tmp` on the image is too small.
+- **Ports.** ssh is forwarded from 127.0.0.1:2303, and 6379 for the Tcl
+  suite. QEMU's user network forwards IPv4 only, and the guest sees every
+  host client as 10.0.2.2. Both matter in section 5.
 
-## 2. Cross-build (tasks 17-19) **(first time on QNX)**
+## 2. Host gate and cross-build (tasks 16-19)
 
 ```sh
-make -C ~/valkey-qnx qnx                    # D1: Valkey with ae_qnx.c
-make -C ~/valkey-qnx qnx-baseline           # T4 and SEL baselines
-make -C ~/valkey-qnx qnx-tests              # probe, tests, idlehold
-make -C ~/valkey-qnx bundle                 # one tarball for the VM
-file /tmp/valkey-qnx-work/out/qnx-x86_64/valkey-server
+source ~/qnx800/qnxsdp-env.sh
+qcc -V 2>&1 | grep gcc_ntox86_64
+make test                                  # host gate: 21 passed, 0 failed
+make qnx qnx-baseline qnx-tests bundle     # into $WORK/out/qnx-x86_64
 ```
 
-If something fails, the log is in `/tmp/valkey-qnx-work/qnx-build.log`
-(or `qnx-base-select.log`, `qnx-base-sel4096.log`). Known fallbacks:
+`make qnx` always starts from a freshly patched tree. Logs:
+`$WORK/qnx-build.log`, `qnx-base-select.log`, `qnx-base-sel4096.log`.
+What the first `qcc` build needed is listed in
+[patches/README.md](../patches/README.md).
 
-| Symptom | Fix |
+## 3. Onto the guest (task 20)
+
+```sh
+scp -P 2303 $WORK/valkey-qnx-vm.tgz root@127.0.0.1:/data/
+ssh -p 2303 root@127.0.0.1 'cd /data && tar -xzf valkey-qnx-vm.tgz && ls qnx-x86_64'
+```
+
+## 4. Probe and on-target checks (tasks 21-22)
+
+```sh
+ssh -p 2303 root@127.0.0.1 'cd /data/qnx-x86_64 && ./run_vm_tests.sh && ./count_fds.sh'
+```
+
+`run_vm_tests.sh` runs D3 (probe), T3, T2, T4, the patched server smoke
+test, M1 and D4, and writes `evidence/summary.txt` on the guest; about 3
+minutes. The probe's answers and the decisions taken from them are in
+[day1-probes.md](day1-probes.md). `count_fds.sh` counts the server's own
+descriptors for the `maxclients 200` fallback, which turned out not to be
+needed.
+
+A note for scripts that run on the guest: QNX `grep` has no `\|`
+alternation in basic patterns. Use `grep -E 'a|b'`.
+
+## 5. Upstream Tcl suite (task 23)
+
+```sh
+scripts/tcl-external.sh qnx        # server on the guest, test client in WSL
+scripts/tcl-external.sh linux      # same tests against a Linux server in WSL
+```
+
+Both write to `$WORK/t1/`. The script starts the server the way
+upstream's external-server CI job does and runs the same selection on
+both sides, so the two counts can be compared. Four things are left out,
+each because of how the test client reaches the guest and not because of
+the server:
+
+| Left out | Why |
 |---|---|
-| `...-ar: not found` | `build/qnx-toolchain.env` tries the triple names, then the `nto*` names; if neither exists, `ls $QNX_HOST/usr/bin/*ar` and `export QNX_AR=... QNX_RANLIB=...` (set values win) |
-| warnings as errors in `ae_qnx_tu.o` | fix in `src/ae_qnx.c`, regenerate patch 0002, rerun `make test` |
-| jemalloc errors | check `MALLOC=libc` reached the sub-make (it is set in `fetch-and-build.sh`) |
+| `--tags -ipv6` (3 tests) | They connect to `::1`. QEMU's user network forwards IPv4 only, so the connection is refused and the whole run aborts |
+| `CONFIG SET rollback on apply error` | The test occupies a port on its own machine and expects the server to fail to bind it. The server is on another machine, binds it, moves there, and every later test loses the server |
+| `XADD/XTRIM strip redundant LIMIT when rewriting for propagation` and `... strip every repeated LIMIT ...` | They open the server's AOF file by its path, on the test client's own disk. The file is on the guest |
+| `unit/qos` | Its admission tests tell clients apart by source address (127.0.0.1 and 127.0.0.2). Through QEMU's NAT all of them arrive from 10.0.2.2 |
 
-## 3. Onto the VM (task 20)
+`--tags -slow` is upstream's own choice for external servers. Each of the
+four was found by a run that stopped there: they end the whole run with
+an exception instead of failing one test.
 
-```sh
-VM=192.168.x.y                              # from ifconfig on the VM
-scp /tmp/valkey-qnx-work/valkey-qnx-vm.tgz root@$VM:/tmp/
-ssh root@$VM 'cd /tmp && tar -xzf valkey-qnx-vm.tgz && ls qnx-x86_64'
-```
-
-## 4. Day-0 checks and the on-target suite (tasks 21-22) **(first time on QNX)**
+Count the results (the `sed` strips the color codes that `runtest` writes
+even into a file):
 
 ```sh
-ssh root@$VM 'cd /tmp/qnx-x86_64 && ./run_vm_tests.sh'
+video/tcl-counts.sh
 ```
-
-This runs D3 (probe), T3, T2, T4, the patched server smoke test, M1 and
-D4, and writes `evidence/summary.txt`. It takes about 3 minutes. Then fill
-in the "VM" column of the decisions table in
-[day1-probes.md](day1-probes.md) from `evidence/probe.txt` (P0-P11) and
-act on it **before** running the benchmarks: a wrong kernel assumption
-changes the code, and the code must be final before the numbers are. The
-two choices to make that evening: buckets or `maxclients 200` (P6, P11d),
-and the default build or `-DAE_QNX_ANY_SERVER=1` (P11a-c).
-
-If the probe changes `src/ae_qnx.c`: edit on the host, regenerate patch
-0002, `make test`, `make qnx qnx-tests bundle`, copy again, rerun.
-
-**The `maxclients 200` fallback, counted.** Run this the same evening,
-whatever P6 and P11d say, so the number is on file if the fallback is
-needed:
-
-```sh
-ssh root@$VM 'cd /tmp/qnx-x86_64 && ./count_fds.sh'
-```
-
-It starts the patched server with `maxclients 200`, reads the fd of the
-first client from `CLIENT LIST` (descriptors are handed out lowest-first,
-so that number is how many descriptors the idle server holds itself),
-then holds 199 idle clients and reads the highest client fd. It prints
-`PASS fds: ...` if that fd is below the 223 buckets, and otherwise how far
-to lower `maxclients`. Output: `evidence/fds.txt`. If `aeApiCreate` kept
-fewer than 223 buckets (P8), pass the real count: `NBUCKETS=n
-./count_fds.sh`. The script was dry-run on Linux against the host build
-(13 own descriptors there, highest fd 212); the QNX numbers will differ,
-because `ae_qnx.c` adds two anchors. It also appends `pidin -p PID fds`
-when `pidin` exists; that option has not been run by us, and the result
-does not depend on it.
-
-## 5. Upstream Tcl suite (task 23) **(first time on QNX)**
-
-On the VM, start the patched server the way upstream's external-mode CI
-does (`.github/workflows/external.yml` in the 9.2.1 tree):
-
-```sh
-ssh root@$VM 'cd /tmp/qnx-x86_64 && ./valkey-server --port 6379 --save "" \
-  --protected-mode no --daemonize yes --logfile /tmp/t1-server.log \
-  --enable-protected-configs yes --enable-debug-command yes --enable-module-command yes'
-```
-
-From WSL, in the unpatched host tree the gate already built:
-
-```sh
-cd /tmp/valkey-qnx-work/pristine
-./runtest --host $VM --port 6379 --verbose --tags -slow | tee ~/t1-qnx.txt
-```
-
-Then the same run against a Linux server in WSL, for the baseline count:
-
-```sh
-./src/valkey-server --port 6380 --save "" --daemonize yes --logfile /tmp/t1-linux.log \
-  --enable-protected-configs yes --enable-debug-command yes --enable-module-command yes
-./runtest --host 127.0.0.1 --port 6380 --verbose --tags -slow | tee ~/t1-linux.txt
-```
-
-Count both, and keep this terminal for the video:
-
-```sh
-count() { sed 's/\x1b\[[0-9;]*m//g' "$2" | grep -c "^\[$1\]"; }
-for f in ~/t1-linux.txt ~/t1-qnx.txt; do
-  printf '%s  ok=%s err=%s skip=%s\n' "$f" "$(count ok "$f")" \
-    "$(count err "$f")" "$(count skip "$f")"
-done
-```
-
-The `sed` strips the color codes: `runtest` writes `[ok]` with colors even
-into a file, so a plain `grep -c '^\[ok\]'` counts 0 (seen in WSL on
-2026-11-30).
-
-Every `[err]` on QNX gets one line in the README: test name, cause, and
-whether it is ours, QNX's or the test's. Shut the VM server down with
-`./valkey-cli -p 6379 shutdown nosave` before the benchmarks.
 
 ## 6. Benchmarks (task 25)
 
 ```sh
-ssh root@$VM 'cd /tmp/qnx-x86_64 && ./run_ab.sh'
+ssh -p 2303 root@127.0.0.1 'cd /data/qnx-x86_64 && ./run_ab.sh'
 ```
 
 Defaults: 5 repetitions x idle 0/100/1000/3000 x active 1/50/500 x
-pipeline 1/16 x both backends. Expect about 30-40 minutes. Close
-everything else on the PC; do not touch the VM while it runs. The client
-(valkey-benchmark) runs on the same VM, which costs both backends alike;
-say so when showing the ratios.
+pipeline 1/16 x both backends, 240 server runs. The client
+(valkey-benchmark) runs on the same guest, which costs both backends
+alike. Output on the guest: `evidence/ab/ratios.csv` (QNX / SEL, the only
+file that is published), `runs.csv` and `medians.csv` (absolute numbers
+of QNX on a virtual guest: kept for our own checks, never published or
+committed; `.gitignore` excludes them), and `meta.txt`.
 
-Output: `evidence/ab/ratios.csv` (QNX / SEL, the only file that is
-published), plus `evidence/ab/runs.csv` and `evidence/ab/medians.csv`
-(absolute numbers of QNX on a VMware guest: kept for our own checks,
-never published or committed; `.gitignore` excludes them), and
-`evidence/ab/meta.txt`.
+**The ratios in this repo are development numbers.** They were measured
+while four other QNX guests and their builds were running on the same
+24-thread PC. Before they are quoted anywhere final, run the benchmark
+once more on a quiet machine: stop every other guest (`qnx-guest.sh
+status`), close everything else, and run exactly this from WSL:
+
+```sh
+qnx-guest.sh start valkey-qnx 2303 6379:6379,6380:6380   # if it is not running
+ssh -p 2303 root@127.0.0.1 'cd /data/qnx-x86_64 && rm -rf evidence/ab && REPS=5 ./run_ab.sh'
+scp -P 2303 'root@127.0.0.1:/data/qnx-x86_64/evidence/ab/{ratios.csv,meta.txt}' evidence/vm/ab/
+cp evidence/vm/ab/ratios.csv media/ab-ratios.csv
+CLIPS=5 video/make-clips.sh
+```
+
+Then update the ratios quoted in the README, `docs/upstream-pr.md`,
+`docs/submission-form.md`, `docs/voiceover-script.md` and the codelab
+(`grep -rn 'development numbers' .` finds every place).
 
 ## 7. Bring the evidence home (task 27)
 
 ```sh
-mkdir -p ~/valkey-qnx/evidence              # evidence/vm must not exist yet
-scp -r root@$VM:/tmp/qnx-x86_64/evidence ~/valkey-qnx/evidence/vm
-cp ~/t1-qnx.txt ~/t1-linux.txt ~/valkey-qnx/evidence/vm/
+scp -r -P 2303 root@127.0.0.1:/data/qnx-x86_64/evidence /tmp/ev && cp -r /tmp/ev/. evidence/vm/
+cp $WORK/t1/t1-qnx.txt $WORK/t1/t1-linux.txt $WORK/t1/t1-qnx-server.txt evidence/vm/
 ```
 
-Commit `evidence/` (text only; no binaries, no QNX images, no SDP files).
+Commit `evidence/` (text only; no binaries, no QNX images, no SDP files;
+`runs.csv` and `medians.csv` are ignored by git).
 
-## 8. Video clips to record while you are here
+## 8. Clips for the video
 
-Record each as its own clip; [video-script.md](video-script.md) says what
-each must show.
+```sh
+video/make-clips.sh        # all five; CLIPS="1 2" for some
+```
 
-1. T4: stock server exits with "Failed creating the event loop".
-2. The patched server: `INFO server | grep multiplexing_api` shows `qnx`,
-   then `idlehold` with 3000 clients and a `PING` that still answers.
-3. T1 counts: the `ok/err/skip` loop output for Linux and QNX side by side.
-4. The A/B ratios (`ratios.csv`): idle rows and busy rows in one table.
+It records each clip with asciinema on the real guest and writes a
+`.cast` and a plain-text transcript to `video/clips/`. What each clip
+shows is in [video-script.md](video-script.md). Capture only; the video
+is edited elsewhere.
 
-Capture only. Editing happens on the Mac (build-plan task 32).
+## 9. The qnx-ports recipe and aarch64le (tasks 26, 31)
 
-## 9. Before you leave the Windows PC
+```sh
+scripts/run-ports-recipe.sh                      # x86_64 and aarch64le, into $WORK/ports/stage
+make qnx qnx-baseline qnx-tests QNX_ARCH=aarch64le
+```
 
-- [ ] `evidence/vm/summary.txt` has no FAIL, or each FAIL is explained
+Both were run; logs in `evidence/build/`. The x86_64 server the recipe
+installs was started on the guest (`evidence/vm/recipe-smoke.txt`). No
+aarch64le binary has been run: there is no hardware.
+
+## 10. Before you leave
+
+- [ ] `evidence/vm/summary.txt` has no FAIL
 - [ ] `evidence/vm/probe.txt` and the filled day1-probes table
-- [ ] `evidence/vm/fds.txt` from `count_fds.sh`
-- [ ] `t1-qnx.txt` and `t1-linux.txt`
-- [ ] `evidence/vm/ab/ratios.csv` with 48 rows
-- [ ] four video clips
-- [ ] repo pushed or copied back (the owner decides where it is hosted)
+- [ ] `evidence/vm/t1-qnx.txt` and `t1-linux.txt`
+- [ ] `evidence/vm/ab/ratios.csv` with 48 rows, and `media/ab-ratios.csv`
+- [ ] `video/clips/` has five `.cast` files and five `.txt` files
+- [ ] `qnx-guest.sh stop valkey-qnx`
+- [ ] repo pushed
