@@ -181,18 +181,18 @@ after a maintainer replies.
 >   the guest's clock within a few milliseconds of the client's and runs
 >   those two cli calls on the guest.
 > - Against `select()` rebuilt with `FD_SETSIZE=4096` on the same guest,
->   as ratios only, medians of 5 repetitions, measured on a busy host (I
->   will repeat them on a quiet one): with one active client among 3000
->   idle ones, 9.71 to 10.50 times the throughput at 0.11 of the p99
->   latency, and 3.66 to 4.00 times among 1000 idle ones; with no idle
->   clients, 0.90 to 0.99 of select's throughput with one client and 0.86
->   to 1.15 with 500; with 500 busy clients
->   on top of 3000 idle ones it is slower, 0.67 to 0.78 of the
->   throughput at 1.26 to 1.90 times the server CPU per request. That
+>   as ratios only, medians of 5 repetitions, measured with one guest on an
+>   otherwise idle PC (QNX 8.0 under QEMU/KVM, not hardware): with one active client among 3000
+>   idle ones, 9.52 to 10.60 times the throughput at 0.11 to 0.12 of the p99
+>   latency, and 3.69 to 4.03 times among 1000 idle ones; with no idle
+>   clients, 0.88 to 0.98 of select's throughput with one client and 0.85
+>   to 1.17 with 500; with 500 busy clients
+>   on top of 3000 idle ones it is slower, 0.65 to 0.77 of the
+>   throughput at 1.29 to 1.92 times the server CPU per request. That
 >   last gap is the price of the mechanism, not a bug I could tune away:
->   `select()` asks about every fd in one call and costs 0.32
+>   `select()` asks about every fd in one call and costs 0.34
 >   microseconds per fd here, while one `ionotify()` is a message to
->   `io-sock` and costs about 8 microseconds (a probe in the repository
+>   `io-sock` and costs about 7 microseconds (a probe in the repository
 >   measures both). The table is `evidence/vm/ab/ratios.csv` in the
 >   repository below.
 >
@@ -396,7 +396,7 @@ under QEMU/KVM in WSL2 on Windows 11.
 | `BGSAVE` and `SAVE`, fork and forkless | `evidence/vm/summary.txt`, `d4/` |
 | The ratios | `evidence/vm/ab/ratios.csv` |
 | The "QoS event prioritization not supported" line is gone and the priority loop runs | `evidence/vm/qos-check.txt` (the old line: `evidence/vm/server.log`) |
-| `select()` costs 0.32 us per fd, `ionotify()` about 8 us | `evidence/vm/notify-cost.txt` |
+| `select()` costs 0.34 us per fd, `ionotify()` about 7 us | `evidence/vm/notify-cost.txt` |
 | The QNX network stack deadlocks with two vCPUs, reproduced without Valkey; the sysctl avoids it | `evidence/vm/hang/README.md` |
 | The recipe builds both architectures; its x86_64 server runs | `evidence/build/ports-recipe.txt`, `evidence/vm/recipe-smoke.txt` |
 | aarch64le cross-builds | `evidence/build/aarch64le-cross-build.txt` |
@@ -414,10 +414,10 @@ Not verified, and worded that way in the texts:
   these counts.
 - **The spell check and REUSE check** that upstream runs on PRs were not
   run here. The new files carry the SPDX header.
-- **The ratios are development numbers**, measured while other guests
-  were running on the same PC. The issue says so. Repeat them with
-  `scripts/quiet-ab.sh` (windows-runbook.md section 6) before quoting them
-  anywhere else, and then change the ratios in the issue text.
+- **The ratios are from the quiet-machine run of 2026-12-01** (one guest,
+  idle PC; `scripts/quiet-ab.sh`, windows-runbook.md section 6), and the
+  issue text quotes that run. Repeat them with the same command if the
+  code changes.
 
 What changed on 2026-12-01 (backend v2, the Tcl fixes, the measurements): the
 issue and PR bodies now describe `ionotify(POLLARM)` checks, busy and quiet

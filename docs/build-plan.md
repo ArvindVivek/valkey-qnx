@@ -79,7 +79,7 @@ session.
 | 22 | `summary.txt`: 13 PASS, 0 FAIL. T3 40/40, T2 8/8, T5 (20000 `%.17Lf` vectors) 0 mismatches, T4 (default fails, 127 starts, 128 fails), S, M1 3900, D4 fork and forkless, BGSAVE and SAVE | `evidence/vm/summary.txt` |
 | 23 T1 | QNX: 3269 ok, 0 err. Linux, same selection: 3271 ok, 0 err (two jemalloc-only tests). The first QNX run had 9 errors, all explained and fixed: 5 `long double` (patch 0001), 2 PXAT (clock sync), 2 RDB dump (cli proxy) | `evidence/vm/t1-qnx.txt`, `t1-linux.txt`, `clock-sync.txt` |
 | 24 D6 | upstream's `valkey-unit-gtests` links for QNX with `--wrap`: 942 passed, 16 failed (the same 16 that fail on pristine Linux), 6 skipped; the eight QoS tests pass; `CmdFlagsTest` crashes the binary on QNX and on Linux alike | `evidence/vm/gtest/gtest-qnx-v2.txt` |
-| 25 | `ratios.csv`, 48 rows, **5 repetitions**, development numbers (other guests were running) | `evidence/vm/ab/` |
+| 25 | `ratios.csv`, 48 rows, **5 repetitions**, quiet machine (one guest, idle PC, 2026-12-01) | `evidence/vm/ab/` |
 | 26 | aarch64le cross-builds (`make qnx qnx-baseline qnx-tests QNX_ARCH=aarch64le` and the recipe). Not run: see item 8 of the handoff | `evidence/build/`, `evidence/aarch64le/` |
 | 27 | five clips, each a `.cast` and a `.txt` | `video/clips/` |
 | 28 M5 | `modules/qnxmsg`: 71 of 71 checks on the guest against v2 | `evidence/vm/m5/` |
@@ -110,9 +110,7 @@ empty `libdl.a` and `librt.a` because `src/unit/Makefile` links `-lrt
 
 **For the owner and the coordinator** (everything else is closed):
 
-- **Quiet-machine A/B.** One command, `scripts/quiet-ab.sh`
-  ([windows-runbook.md](windows-runbook.md) section 6). Then update the ratios
-  wherever `grep -rn 'development numbers' .` finds them.
+
 - **aarch64le.** Needs the owner's myQNX sign-in once, to install the SDP
   package `com.qnx.qnx800.target.qemuvirt`
   ([windows-runbook.md](windows-runbook.md) section 11).
@@ -121,7 +119,7 @@ empty `libdl.a` and `librt.a` because `src/unit/Makefile` links `-lrt
 - **32 (owner).** The video is cut from `video/clips/` with
   `docs/voiceover-script.md`; the repo must be public before
   submission.
-- **33.** Tag the repo after the quiet-machine run.
+- **33.** Tag the repo (the quiet-machine run is done).
 
 ### Status at the end of the Mac phase (2026-11-29), kept for reference
 

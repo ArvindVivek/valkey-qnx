@@ -3,9 +3,8 @@
 The 2026-11-30 handoff listed nine open items. Each is closed below, as fixed
 with test evidence, as not ours with proof, or as blocked on one step that only
 the owner can do (item 8). Numbers were produced by running the commands named;
-anything that was inferred and not run says so. Timing numbers were measured
-while other guests ran on the same host: they are **development numbers**. The
-one command for the quiet-machine run is `scripts/quiet-ab.sh`.
+anything that was inferred and not run says so. Timing numbers are from the quiet-machine run of 2026-12-01 (one guest, idle PC; `scripts/quiet-ab.sh`, then the
+probes and the M5 benchmark on the same guest).
 
 ## Where things are
 
@@ -75,13 +74,14 @@ jemalloc-only tests). `evidence/vm/t1-qnx.txt`, `t1-linux.txt`.
 **Status: closed.**
 
 - M5, `modules/qnxmsg`, re-run on backend v2: 71 of 71
-  (`evidence/vm/m5/qnxmsg-test.txt`); SET and GET over `MsgSend()` are 10.24 and
-  11.03 times the throughput of `valkey-benchmark` over TCP loopback (8.21 and
-  8.43 against the same client loop over TCP), one client, 5 repetitions
+  (`evidence/vm/m5/qnxmsg-test.txt`); SET and GET over `MsgSend()` are 10.43 and
+  11.02 times the throughput of `valkey-benchmark` over TCP loopback (8.65 and
+  9.16 against the same client loop over TCP), one client, 5 repetitions
   (`evidence/vm/m5/qnxmsg-ratios.csv`).
-- The A/B at **REPS=5**, 48 ratio rows, development numbers, final backend:
-  `evidence/vm/ab/ratios.csv`, `meta.txt`; the table is in the README. It was
-  run with `scripts/quiet-ab.sh --allow-busy`, so that script is tested.
+- The A/B at **REPS=5**, 48 ratio rows, final backend, quiet machine (one guest, idle PC):
+  `evidence/vm/ab/ratios.csv`, `meta.txt`, `host-load.txt`; the table is in the README. It was
+  run with `scripts/quiet-ab.sh` (56 minutes); an earlier run with `--allow-busy` gave
+  results within a few hundredths of these.
 
 ## Item 5. The slow corner: one tuning that helped, the rest measured
 
@@ -89,8 +89,8 @@ jemalloc-only tests). `evidence/vm/t1-qnx.txt`, `t1-linux.txt`.
 `ionotify()` message per fd.**
 
 - `probes/notify_cost.c` now runs (`evidence/vm/notify-cost.txt`): per fd,
-  `select()` 322 ns, `poll()` 337 ns, `ionotify(POLL)` 7,659 ns,
-  `ionotify(POLLARM)` 8,338 ns (medians of three runs, 1500 sockets): 23 to 26
+  `select()` 338 ns, `poll()` 354 ns, `ionotify(POLL)` 7,075 ns,
+  `ionotify(POLLARM)` 7,283 ns (medians of three runs, 1500 sockets, quiet machine): 21 to 22
   times more per fd, because each `ionotify()` is a message to io-sock.
 - In the server (a stats build with timers, `evidence/vm/slow-corner-promotion.txt`):
   at pipeline 1, 2.85 `ionotify()` calls per event at 5.9 microseconds each;
@@ -100,10 +100,10 @@ jemalloc-only tests). `evidence/vm/t1-qnx.txt`, `t1-linux.txt`.
   (`AE_QNX_PROMOTE_FIRES` 2). The idle clients of the benchmark send one request
   each when they connect; they had all become busy and cost 96,000 wasted checks.
   At pipeline 16, 3000 idle and 500 active: 5.7 down to 2.6 calls per event,
-  throughput ratio against select 0.41 to 0.79 (GET) and 0.70 (SET); pipeline 1
-  unchanged; 1, 2 and 3 compared on the same guest (REPS=2, development numbers);
-  3 was no better than 2. The final A/B: 3000 idle with 500 active is 0.67 to
-  0.78 of select's throughput (it was 0.43 to 0.65 before), and 9.71 to 10.50
+  throughput ratio against select 0.41 to 0.80 (GET) and 0.45 to 0.63 (SET); pipeline 1
+  unchanged; 1, 2 and 3 compared on the same guest (REPS=2, quiet machine);
+  3 was no better than 2. The final A/B: 3000 idle with 500 active is 0.65 to
+  0.77 of select's throughput (it was 0.43 to 0.65 before), and 9.52 to 10.60
   times with one active client.
 - v1 against v2 and the counters: `evidence/vm/slow-corner-v1-v2-stats.txt`
   (v1 made 5.3 arm calls and polled 5.3 fds per event; v2 2.5 `ionotify()` calls
@@ -162,8 +162,6 @@ Pushed; the Windows clone is pulled; the guests of this repo are stopped.
 
 ## Still for the owner
 
-1. The quiet-machine A/B: `scripts/quiet-ab.sh`, then update the ratios
-   (`grep -rn 'development numbers' .`).
-2. aarch64le: the package install above, then `tools/a64-guest.sh`.
-3. Pull requests and issues (none opened), making the repo public, the video,
+1. aarch64le: the package install above, then `tools/a64-guest.sh`.
+2. Pull requests and issues (none opened), making the repo public, the video,
    the Devpost form.

@@ -14,7 +14,7 @@ guest under QEMU/KVM (inside WSL2 on Windows 11), not from hardware.
 |---|---|
 | Make the repository public | The rules ask for a public repo with a detectable license. It is private today |
 | Record and upload the video, paste its URL | `docs/voiceover-script.md` and `video/clips/` are ready; the video is not made |
-| Run the benchmark once on a quiet machine | The ratios below are development numbers (windows-runbook.md section 6) |
+
 | Decide about the pull requests | None is open. If one is opened, paste its URL; if not, leave the field as written below |
 | Publish the codelab or open its PR, paste the URL | Needed only for the codelab bonus |
 
@@ -114,13 +114,12 @@ credited in the README.
   expect.
 - A benchmark against `select()` rebuilt for 4096 sockets on the same
   guest, five repetitions, order flipped each time. Only ratios between the
-  two are reported, no absolute speeds, and they are development numbers
-  from a busy machine: with one active client
-  among 3000 idle ones the port serves 9.71 to 10.50 times the requests of
-  `select()`, at 0.11 of the p99 latency; with no idle
-  clients the two are close (0.90 to 0.99 for one client); with 500 busy clients on top
-  of 3000 idle ones the port is slower (0.67 to 0.78 of the throughput),
-  and a probe shows why: one `ionotify()` costs about 8 microseconds and
+  two are reported, no absolute speeds, measured on a quiet machine (one guest, idle PC, QNX 8.0 under QEMU/KVM inside WSL2, not hardware): with one active client
+  among 3000 idle ones the port serves 9.52 to 10.60 times the requests of
+  `select()`, at 0.11 to 0.12 of the p99 latency; with no idle
+  clients the two are close (0.88 to 0.98 for one client); with 500 busy clients on top
+  of 3000 idle ones the port is slower (0.65 to 0.77 of the throughput),
+  and a probe shows why: one `ionotify()` costs about 7 microseconds and
   `select()` about 0.3 per socket. The full table is
   `evidence/vm/ab/ratios.csv`.
 
@@ -158,8 +157,7 @@ upstream source.
 
 ### What's next
 
-Repeat the benchmark on a quiet machine with one command
-(`scripts/quiet-ab.sh`). Open the pull requests: the unit tests and the
+Open the pull requests: the unit tests and the
 QNX support to valkey-io/valkey, and the recipe to qnx-ports/build-files
 (the recipe already builds x86_64 and aarch64le). Run the guest on
 aarch64le once the QNX emulation package is installed, and then on

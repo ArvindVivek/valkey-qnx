@@ -564,28 +564,28 @@ The defaults are 5 repetitions; 0, 100, 1000 and 3000 idle clients; 1, 50 and 50
 
 The target is a virtual machine. Its absolute numbers depend on the host CPU, the hypervisor and whatever else the host is doing, so they cannot be compared with anyone else's. A ratio between two builds measured on the same guest in the same run cancels most of that out. So this codelab reports only ratios, QNX divided by SEL.
 
-All numbers in this step come from one QNX 8.0 x86_64 guest under QEMU/KVM, measured on 2026-12-01 with 5 repetitions while other guests were running on the same PC. Treat them as development numbers. Each cell is QNX divided by SEL, and each range covers `SET` and `GET` at pipeline depths 1 and 16:
+All numbers in this step come from one QNX 8.0 x86_64 guest under QEMU/KVM, measured on 2026-12-01 with 5 repetitions, with that one guest running on an otherwise idle PC (QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2; not hardware). Each cell is QNX divided by SEL, and each range covers `SET` and `GET` at pipeline depths 1 and 16:
 
 | Idle clients | Active clients | Throughput | p99 latency | Server CPU per request |
 |---|---|---|---|---|
-| 0 | 1 | 0.90 to 0.99 | 1.00 to 1.10 | 0.87 to 0.92 |
-| 0 | 50 | 0.79 to 0.98 | 0.97 to 1.19 | 1.14 to 1.37 |
-| 0 | 500 | 0.86 to 1.15 | 0.94 to 1.07 | 1.19 to 1.71 |
-| 100 | 1 | 0.92 to 0.98 | 0.96 to 1.09 | 0.94 |
-| 100 | 50 | 0.68 to 0.86 | 1.09 to 1.32 | 1.18 to 1.58 |
-| 100 | 500 | 0.70 to 0.88 | 1.02 to 1.60 | 1.25 to 1.89 |
-| 1000 | 1 | 3.66 to 4.00 | 0.30 to 0.33 | 0.66 to 0.78 |
-| 1000 | 50 | 0.70 to 1.16 | 0.67 to 1.61 | 1.21 to 1.81 |
-| 1000 | 500 | 0.66 to 0.78 | 1.08 to 1.50 | 1.26 to 1.94 |
-| 3000 | 1 | 9.71 to 10.50 | 0.11 | 0.43 to 0.59 |
-| 3000 | 50 | 1.18 to 1.61 | 0.59 to 4.23 | 1.24 to 1.90 |
-| 3000 | 500 | 0.67 to 0.78 | 0.96 to 2.48 | 1.26 to 1.90 |
+| 0 | 1 | 0.88 to 0.98 | 0.95 to 1.11 | 0.85 to 0.93 |
+| 0 | 50 | 0.79 to 0.96 | 0.93 to 1.37 | 1.16 to 1.35 |
+| 0 | 500 | 0.85 to 1.17 | 1.07 to 1.16 | 1.16 to 1.70 |
+| 100 | 1 | 0.93 to 0.97 | 0.91 to 1.00 | 0.88 to 0.94 |
+| 100 | 50 | 0.68 to 0.84 | 1.14 to 1.26 | 1.15 to 1.57 |
+| 100 | 500 | 0.71 to 0.84 | 1.01 to 1.73 | 1.27 to 1.91 |
+| 1000 | 1 | 3.69 to 4.03 | 0.29 to 0.31 | 0.65 to 0.78 |
+| 1000 | 50 | 0.71 to 1.14 | 0.68 to 1.75 | 1.20 to 1.82 |
+| 1000 | 500 | 0.65 to 0.79 | 1.03 to 1.54 | 1.26 to 1.85 |
+| 3000 | 1 | 9.52 to 10.60 | 0.11 to 0.12 | 0.43 to 0.59 |
+| 3000 | 50 | 1.18 to 1.61 | 0.59 to 4.38 | 1.28 to 1.90 |
+| 3000 | 500 | 0.65 to 0.77 | 1.22 to 2.23 | 1.29 to 1.92 |
 
 For latency and CPU, a ratio below 1 favors the QNX backend; for throughput, a ratio above 1 does.
 
-The table has two halves, and both are the lesson. With one active client among thousands of idle ones, the QNX backend serves 9.71 to 10.50 times the requests at 3000 idle (and 3.66 to 4.00 times at 1000): `select()` scans every idle fd on every call, while the QNX backend checks only the bucket that pulsed. With hundreds of busy clients on top of thousands of idle ones, it is slower, 0.67 to 0.78 of the throughput at 500 active and 3000 idle.
+The table has two halves, and both are the lesson. With one active client among thousands of idle ones, the QNX backend serves 9.52 to 10.60 times the requests at 3000 idle (and 3.69 to 4.03 times at 1000): `select()` scans every idle fd on every call, while the QNX backend checks only the bucket that pulsed. With hundreds of busy clients on top of thousands of idle ones, it is slower, 0.65 to 0.77 of the throughput at 500 active and 3000 idle.
 
-Why: this is measured, not guessed. `probes/notify_cost.c` times what one readiness question costs per fd on the guest: about 0.3 microseconds for `select()` and `poll()`, and 7.7 to 8.3 for one `ionotify()` call, because each `ionotify()` is a message to `io-sock`. A stats build of the backend (`-DAE_QNX_STATS=1`) then shows that at 500 busy clients and pipeline 1 the loop spends 43% of the time it is awake inside `ionotify()`. One tuning helped and is in the code: a quiet fd has to fire twice before it moves to a busy bucket, because the idle clients all send one request when they connect, and with promotion on the first fire they had all become busy and cost 96,000 wasted checks (at pipeline 16, in a comparison of the two builds on the same guest, `GET` went from 0.41 to 0.79 of `select()`). The rest of the gap is the price of asking the resource manager once per fd.
+Why: this is measured, not guessed. `probes/notify_cost.c` times what one readiness question costs per fd on the guest: about 0.3 microseconds for `select()` and `poll()`, and 7.1 to 7.3 for one `ionotify()` call, because each `ionotify()` is a message to `io-sock`. A stats build of the backend (`-DAE_QNX_STATS=1`) then shows that at 500 busy clients and pipeline 1 the loop spends 43% of the time it is awake inside `ionotify()`. One tuning helped and is in the code: a quiet fd has to fire twice before it moves to a busy bucket, because the idle clients all send one request when they connect, and with promotion on the first fire they had all become busy and cost 96,000 wasted checks (at pipeline 16, in a comparison of the two builds on the same guest, `GET` went from 0.41 to 0.80 of `select()`). The rest of the gap is the price of asking the resource manager once per fd.
 
 > aside negative
 >

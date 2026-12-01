@@ -7,9 +7,8 @@ word counts and end under the three-minute limit. The pictures for each
 scene are in [video-script.md](video-script.md).
 
 Every number spoken here is in `evidence/`; the table at the end says
-where. The ratios in scene 5 are development numbers. If the
-quiet-machine run (`scripts/quiet-ab.sh`, windows-runbook.md section 6)
-changes them, change the two spoken ratios to match before recording.
+where. The ratios in scene 5 are from the quiet-machine run of 2026-12-01 (one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2;
+`scripts/quiet-ab.sh`, windows-runbook.md section 6).
 
 ## Scene 1: the problem (0:00 to 0:21)
 
@@ -29,7 +28,7 @@ Here is the same server with that loop. It reports that its event loop is called
 
 ## Scene 5: the numbers (1:53 to 2:34)
 
-I measured it against select, rebuilt for about four thousand sockets, and I want to be straight about the result, which comes from a QEMU guest on a busy machine and will be measured again. When one client is active among three thousand idle ones, the new loop serves about ten times the requests. When five hundred clients are busy on top of those idle ones, it manages only about seven tenths of what select does. I measured why: every ionotify call is a message to the network stack, and it costs about twenty-five times what select spends on one socket.
+I measured it against select, rebuilt for about four thousand sockets, and I want to be straight about the result, which comes from a QEMU guest on an otherwise idle PC, not from device hardware. When one client is active among three thousand idle ones, the new loop serves about ten times the requests. When five hundred clients are busy on top of those idle ones, it manages only about seven tenths of what select does. I measured why: every ionotify call is a message to the network stack, and it costs about twenty-one times what select spends on one socket.
 
 ## Scene 6: close (2:34 to 2:45)
 
@@ -50,9 +49,9 @@ Everything is in the repository, including the patches, the logs behind every nu
 | four from two machines | `evidence/vm/clock-offset.txt`, `clock-sync.txt` and `scripts/tcl-cli-proxy.sh` |
 | 3,269 pass | `evidence/vm/t1-qnx.txt` (3269 ok, 0 err); clip 4 |
 | select rebuilt for about four thousand sockets | `bench/run_ab.sh` (`FD_SETSIZE=4096`), `evidence/vm/ab/meta.txt` |
-| about ten times | `evidence/vm/ab/ratios.csv`: 3000 idle, 1 active: 9.71 to 10.50 |
-| about seven tenths | `evidence/vm/ab/ratios.csv`: 3000 idle, 500 active: 0.67 to 0.78 |
-| twenty-five times | `evidence/vm/notify-cost.txt`: `ionotify()` 7,659 to 8,338 ns against 322 ns for `select()` per fd (23 to 26 times) |
+| about ten times | `evidence/vm/ab/ratios.csv`: 3000 idle, 1 active: 9.52 to 10.60 |
+| about seven tenths | `evidence/vm/ab/ratios.csv`: 3000 idle, 500 active: 0.65 to 0.77 |
+| twenty-one times | `evidence/vm/notify-cost.txt`: `ionotify()` 7,075 to 7,283 ns against 338 ns for `select()` per fd (21 to 22 times) |
 
 ## Notes for the recording
 

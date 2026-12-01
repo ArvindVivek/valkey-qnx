@@ -36,7 +36,7 @@ Chart data for a drawn version of clip 5 is `media/ab-ratios.csv`.
 | 2. The demo of the failure | Clip 1 to the end: the 127-client start |
 | 3. What is QNX-specific | The data-flow diagram from design.md section 3, then `src/ae_qnx.c` at `aeApiPoll` |
 | 4. The result | Clip 2, then clip 3 and clip 4 briefly |
-| 5. The numbers | Clip 5, or a chart drawn from `media/ab-ratios.csv`, with the words "QEMU guest, development numbers" on screen |
+| 5. The numbers | Clip 5, or a chart drawn from `media/ab-ratios.csv`, with the words "QEMU guest, one guest on an idle PC" on screen |
 | 6. Close | Title card: the repo URL and the codelab title |
 
 ## Rules for the edit
@@ -47,9 +47,8 @@ Chart data for a drawn version of clip 5 is `media/ab-ratios.csv`.
 - Say "about" for any ratio, and keep the ratio table visible while the
   ratios are spoken. Never show `runs.csv` or `medians.csv`: they hold
   absolute numbers.
-- Every number spoken or shown is in `evidence/`. If the quiet-machine
-  rerun (windows-runbook.md section 6) changes a ratio, change the words
-  and record clip 5 again.
+- Every number spoken or shown is in `evidence/`. The ratios are from the quiet-machine
+  run of 2026-12-01 (windows-runbook.md section 6); clip 5 was recorded from them.
 - Pull requests are mentioned only if they exist by then. As of
   2026-12-01 none has been opened.
 - M5 (`modules/qnxmsg`, the MsgSend front door) was built last and is left out of the video to stay under three minutes.

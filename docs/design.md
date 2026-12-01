@@ -166,13 +166,12 @@ calls, all `ionotify()`, for 210,128 fired events: 2.5 calls per event and
 no `poll()`.
 
 **What is left, measured.** Two measurements say where the time goes in the corner
-of 3000 idle and 500 active clients (development numbers).
+of 3000 idle and 500 active clients (quiet-machine run of 2026-12-01).
 
 1. *The price of one readiness question per fd*, from `probes/notify_cost.c`
    (`evidence/vm/notify-cost.txt`, medians of three runs, 1500 sockets):
-   `select()` over all fds in one call costs 322 ns per fd, `poll()` 337 ns,
-   `ionotify()` one call per fd 7,659 ns (ask only) and 8,338 ns (ask and
-   arm): 23 to 26 times more per fd, because every `ionotify()` is a message
+   `select()` over all fds in one call costs 338 ns per fd, `poll()` 354 ns, `ionotify()` one call per fd 7,075 ns (ask only) and 7,283 ns (ask and
+   arm): 21 to 22 times more per fd, because every `ionotify()` is a message
    to io-sock while `select()` and `poll()` are one message for any number of
    fds.
 2. *Where the server's own time goes*, from a stats build with clock reads

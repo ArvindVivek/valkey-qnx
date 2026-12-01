@@ -7,8 +7,8 @@ pulses instead of `select()`.
 below was run on a QNX 8.0 x86_64 guest under QEMU/KVM (inside WSL2 on
 Windows 11, 4 GB of RAM). It has not run on hardware. The logs are in
 `evidence/vm/`. Every number in this file was produced by running the command
-named next to it; the performance figures are development numbers (see
-below).
+named next to it; the performance figures are from the quiet-machine run of
+2026-12-01: one guest, idle PC (see below).
 
 | What | Result on the QNX guest | Log |
 |---|---|---|
@@ -25,7 +25,7 @@ below).
 | Valkey's own Tcl suite, server on QNX | 3269 passed, 0 failed | `t1-qnx.txt` |
 | The same tests, server on Linux | 3271 passed, 0 failed (two tests run only with jemalloc) | `t1-linux.txt` |
 | Patched `valkey-io/valkey` `unstable` (5804dbf) | the three patches apply unchanged; builds for QNX; the on-target checks pass | `unstable/` |
-| The MsgSend front door (`modules/qnxmsg`) | 71 of 71 checks; SET and GET over `MsgSend()` serve 10.2 and 11.0 times the requests of `valkey-benchmark` over TCP loopback (ratios, one client, development numbers) | `m5/` |
+| The MsgSend front door (`modules/qnxmsg`) | 71 of 71 checks; SET and GET over `MsgSend()` serve 10.4 and 11.0 times the requests of `valkey-benchmark` over TCP loopback (ratios, one client, quiet-machine run) | `m5/` |
 | qnx-ports recipe | builds x86_64 and aarch64le; the x86_64 server runs | `../build/ports-recipe.txt`, `recipe-smoke.txt` |
 
 `make test` on Linux, the host gate: 22 passed, 0 failed
@@ -62,10 +62,11 @@ each repetition. Only ratios between the two are published
 (`evidence/vm/ab/ratios.csv`, a copy in `media/ab-ratios.csv`); no
 absolute speed of QNX.
 
-**These are development numbers**, measured while other QNX guests and
-their builds were running on the same PC. They will be measured again on a quiet
-machine with one command, `scripts/quiet-ab.sh`
-([docs/windows-runbook.md](docs/windows-runbook.md) section 6).
+**Measured on 2026-12-01 on a quiet machine**: one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 vCPUs, 4 GB; no other guest and no build
+running (host load in [evidence/vm/ab/host-load.txt](evidence/vm/ab/host-load.txt)). One command,
+`scripts/quiet-ab.sh`, which refuses to start while another guest is up
+([docs/windows-runbook.md](docs/windows-runbook.md) section 6). It is a virtual machine, not device
+hardware.
 
 Each cell is ionotify divided by select: above 1 is higher. Higher is
 better for throughput and worse for latency and CPU. Each range covers
@@ -73,36 +74,36 @@ better for throughput and worse for latency and CPU. Each range covers
 
 | Idle clients | Active clients | Throughput | p99 latency | Server CPU per request |
 |---|---|---|---|---|
-| 0 | 1 | 0.90 to 0.99 | 1.00 to 1.10 | 0.87 to 0.92 |
-| 0 | 50 | 0.79 to 0.98 | 0.97 to 1.19 | 1.14 to 1.37 |
-| 0 | 500 | 0.86 to 1.15 | 0.94 to 1.07 | 1.19 to 1.71 |
-| 100 | 1 | 0.92 to 0.98 | 0.96 to 1.09 | 0.94 |
-| 100 | 50 | 0.68 to 0.86 | 1.09 to 1.32 | 1.18 to 1.58 |
-| 100 | 500 | 0.70 to 0.88 | 1.02 to 1.60 | 1.25 to 1.89 |
-| 1000 | 1 | 3.66 to 4.00 | 0.30 to 0.33 | 0.66 to 0.78 |
-| 1000 | 50 | 0.70 to 1.16 | 0.67 to 1.61 | 1.21 to 1.81 |
-| 1000 | 500 | 0.66 to 0.78 | 1.08 to 1.50 | 1.26 to 1.94 |
-| 3000 | 1 | 9.71 to 10.50 | 0.11 | 0.43 to 0.59 |
-| 3000 | 50 | 1.18 to 1.61 | 0.59 to 4.23 | 1.24 to 1.90 |
-| 3000 | 500 | 0.67 to 0.78 | 0.96 to 2.48 | 1.26 to 1.90 |
+| 0 | 1 | 0.88 to 0.98 | 0.95 to 1.11 | 0.85 to 0.93 |
+| 0 | 50 | 0.79 to 0.96 | 0.93 to 1.37 | 1.16 to 1.35 |
+| 0 | 500 | 0.85 to 1.17 | 1.07 to 1.16 | 1.16 to 1.70 |
+| 100 | 1 | 0.93 to 0.97 | 0.91 to 1.00 | 0.88 to 0.94 |
+| 100 | 50 | 0.68 to 0.84 | 1.14 to 1.26 | 1.15 to 1.57 |
+| 100 | 500 | 0.71 to 0.84 | 1.01 to 1.73 | 1.27 to 1.91 |
+| 1000 | 1 | 3.69 to 4.03 | 0.29 to 0.31 | 0.65 to 0.78 |
+| 1000 | 50 | 0.71 to 1.14 | 0.68 to 1.75 | 1.20 to 1.82 |
+| 1000 | 500 | 0.65 to 0.79 | 1.03 to 1.54 | 1.26 to 1.85 |
+| 3000 | 1 | 9.52 to 10.60 | 0.11 to 0.12 | 0.43 to 0.59 |
+| 3000 | 50 | 1.18 to 1.61 | 0.59 to 4.38 | 1.28 to 1.90 |
+| 3000 | 500 | 0.65 to 0.77 | 1.22 to 2.23 | 1.29 to 1.92 |
 
 Read it this way:
 
 - **One active client among many idle ones** is where the port wins: with
-  3000 idle connections it serves 9.71 to 10.50 times the requests at
-  0.11 of the p99 latency and 0.43 to 0.59 of the CPU per request;
-  with 1000 idle connections, 3.66 to 4.00 times the requests. `select()`
+  3000 idle connections it serves 9.52 to 10.60 times the requests at
+  0.11 to 0.12 of the p99 latency and 0.43 to 0.59 of the CPU per request;
+  with 1000 idle connections, 3.69 to 4.03 times the requests. `select()`
   scans every idle descriptor on every call; the port looks only at the
   bucket that pulsed.
-- **With no idle clients** the two are close: 0.90 to 0.99 of select's
-  throughput with one active client, 0.79 to 0.98 with 50 and 0.86 to 1.15
+- **With no idle clients** the two are close: 0.88 to 0.98 of select's
+  throughput with one active client, 0.79 to 0.96 with 50 and 0.85 to 1.17
   with 500.
 - **With hundreds of busy clients on top of thousands of idle ones the port is
-  slower**: at 500 active and 3000 idle, 0.67 to 0.78 of the throughput and
-  1.26 to 1.90 times the CPU per request (with 1000 idle the throughput is
-  0.66 to 0.78).
+  slower**: at 500 active and 3000 idle, 0.65 to 0.77 of the throughput and
+  1.29 to 1.92 times the CPU per request (with 1000 idle the throughput is
+  0.65 to 0.79).
   This is the price of the mechanism, and it is measured, not guessed: one
-  `ionotify()` costs 23 to 26 times what `select()` spends per fd, and in the
+  `ionotify()` costs 21 to 22 times what `select()` spends per fd, and in the
   server 43% of the time the loop is awake is spent inside `ionotify()`
   ([docs/design.md](docs/design.md) section 4). One tuning helped (a quiet fd
   must fire twice before it moves to a busy bucket) and is in the code; the
@@ -174,8 +175,8 @@ has the table. The ones that took a probe program to find:
   [docs/handoff-open-items.md](docs/handoff-open-items.md) and the runbook,
   section 11; nothing else is missing.
 - **Busy clients on top of many idle ones: slower than `select()`.** Measured
-  and explained: one `ionotify()` costs 23 to 26 times what `select()` spends
-  per fd, because each is a message to `io-sock`, and 43% of the loop's awake
+  and explained: one
+  `ionotify()` costs 21 to 22 times what `select()` spends per fd, because each is a message to `io-sock`, and 43% of the loop's awake
   time at 500 busy clients is spent inside it (`evidence/vm/notify-cost.txt`,
   `evidence/vm/slow-corner-promotion.txt`, [docs/design.md](docs/design.md)
   section 4). One tuning helped and is in the code.

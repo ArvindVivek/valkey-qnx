@@ -172,12 +172,12 @@ file that is published), `runs.csv` and `medians.csv` (absolute numbers
 of QNX on a virtual guest: kept for our own checks, never published or
 committed; `.gitignore` excludes them), and `meta.txt`.
 
-**The ratios in this repo are development numbers.** They were measured
-while other QNX guests and their builds were running on the same
-24-thread PC. Before they are quoted anywhere final, run the benchmark
-once more on a quiet machine. **The one command** (stop every other guest
-first, `qnx-guest.sh status`, and close everything else; the bundle must be
-built):
+**The ratios in this repo are from the quiet-machine run of 2026-12-01**
+(one guest, idle PC, 56 minutes; `evidence/vm/ab/host-load.txt`). The runs
+before it were development numbers, taken while other QNX guests and their
+builds were running on the same 24-thread PC, and were replaced. To repeat
+it, **the one command** (stop every other guest first, `qnx-guest.sh
+status`, and close everything else; the bundle must be built):
 
 ```sh
 scripts/quiet-ab.sh
@@ -191,15 +191,14 @@ exit code 3, guest left as it is), and copies `ratios.csv` and `meta.txt` to
 
 ```sh
 CLIPS=5 video/make-clips.sh
-grep -rn 'development numbers' .
 ```
 
 and change the ratios quoted in the README, `docs/design.md` (section 4),
 `docs/upstream-pr.md`, `docs/submission-form.md`, `docs/voiceover-script.md`
-and the codelab, and drop the words "development numbers" there.
+and the codelab.
 
-`scripts/quiet-ab.sh --allow-busy` runs it with other guests on; that is how
-the development numbers in the repo were made. With the sysctl set, one
+`scripts/quiet-ab.sh --allow-busy` runs it with other guests on; the numbers are then
+development numbers. With the sysctl set, one
 5-repetition run completed without the guest stopping
 ([evidence/vm/ab/meta.txt](../evidence/vm/ab/meta.txt)). The first attempt
 without it (2026-11-30) stopped in repetition 1 when `io-sock` deadlocked;
@@ -247,7 +246,8 @@ aarch64le binary has been run: there is no hardware.
 | Patched `unstable` | `BUILD=1 scripts/check-unstable.sh`, then `make -f build/qnx.mk` with `WORK` holding a `patched` symlink to that tree, bundle, `./run_vm_tests.sh` on the guest | `evidence/vm/unstable/` |
 | The hang | `probes/iosock_soak.c` and `evidence/vm/hang/scripts/` | `evidence/vm/hang/README.md` |
 | Where the time goes in the slow corner | `probes/notify_cost.c` (`./notify_cost 1500 30` on the guest) | `evidence/vm/notify-cost.txt` |
-| M5, the MsgSend front door | `modules/qnxmsg/test.sh`, `bench.sh` on the guest | `evidence/vm/m5/` |
+| M5, the MsgSend front door | `modules/qnxmsg/test.sh`, `bench.sh` on the guest (`SETUP="..." sh bench.sh /data/qnx-x86_64`) | `evidence/vm/m5/` |
+| Where the time goes in the server | stats builds of the patched tree: copy `$WORK/patched`, delete its `src/*.o`, `make` with `CFLAGS="-DAE_QNX_STATS=1 -DAE_QNX_PROMOTE_FIRES=N"` for N = 1, 2, 3; on the guest `AE_QNX_STATS=/data/statsN.txt A=valkey-server-sel4096 B=valkey-server-statsN IDLE=3000 CLIENTS="1 50 500" PIPE="1 16" REPS=2 OUT=/data/scN ./run_ab.sh` | `evidence/vm/slow-corner-promotion.txt` |
 
 ## 11. aarch64le: the one step that needs the owner
 

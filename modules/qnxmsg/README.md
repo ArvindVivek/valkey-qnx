@@ -163,23 +163,23 @@ off. Three clients:
 - **tcploop**: `qnxmsg-cli -T`, the same loop as msg but with `write()`
   and `read()` on a TCP socket to 127.0.0.1.
 
-**Development numbers**: measured on the QEMU/KVM guest while other QNX
-guests were running on the same PC. Only ratios are published; absolute
+**Quiet-machine numbers** (2026-12-01): measured on the QEMU/KVM guest, the
+only guest running, on an otherwise idle PC. Only ratios are published; absolute
 numbers from a virtual guest say nothing about QNX on hardware. Each cell
 is msg divided by the TCP client (`evidence/vm/m5/qnxmsg-ratios.csv`).
 
 | Command | Against | Throughput | p50 latency | p99 latency |
 |---|---|---|---|---|
-| SET | valkey-benchmark | 10.24 | 0.058 | 0.199 |
-| SET | same loop over TCP | 8.21 | 0.053 | 0.215 |
-| GET | valkey-benchmark | 11.03 | 0.051 | 0.168 |
-| GET | same loop over TCP | 8.43 | 0.046 | 0.187 |
+| SET | valkey-benchmark | 10.43 | 0.046 | 0.189 |
+| SET | same loop over TCP | 8.65 | 0.042 | 0.197 |
+| GET | valkey-benchmark | 11.02 | 0.037 | 0.172 |
+| GET | same loop over TCP | 9.16 | 0.034 | 0.178 |
 
 How to read it:
 
-- With one client and one request at a time, the door served about 8 times
+- With one client and one request at a time, the door served about 9 times
   the requests of a TCP loopback connection driven by the same
-  loop, at about a twentieth of the median latency and a fifth of the
+  loop, at about a twenty-fifth of the median latency and a fifth of the
   p99.
 - The rows against `valkey-benchmark` are larger because that tool does
   more per request than a bare loop. The "same loop" rows are the fair
