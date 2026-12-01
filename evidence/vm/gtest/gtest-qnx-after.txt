@@ -1,0 +1,418 @@
+# valkey-unit-gtests (upstream's GoogleTest binary) cross-built for QNX 8.0 x86_64 from Valkey 9.2.1 + patches 0000-0002
+# (valkey-qnx repo commit c568c318d0eb979871d80d26ac82b7fb16c77d95), run on a QNX 8.0 QEMU/KVM guest: QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+# Build workarounds outside the patches, as in docs/build-plan.md D6: GoogleTest/GoogleMock 1.17.0 built with q++,
+# CFLAGS "-D_QNX_SOURCE -include qnx_bzero.h", empty libdl.a/librt.a, GTEST_LIBS with -lsocket -lregex, MALLOC=libc.
+# AFTER fix-listpack-nextrandom.diff (the only change to the patched tree).
+
+$ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
+[==========] 964 tests from 57 test suites ran. (8051 ms total)
+[  PASSED  ] 934 tests.
+[  SKIPPED ] 6 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] EntryTest.entryUpdate
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 24 tests, listed below:
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0
+
+24 FAILED TESTS
+  YOU HAVE 25 DISABLED TESTS
+
+exit 1
+
+## each failing assertion
+[ RUN      ] ObjectTest.metadata_disabled
+test_object.cpp:198: Failure
+Expected equality of these values:
+  objectGetMetadata(obj_with_key)
+    Which is: 212b6f5150
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] ObjectTest.metadata_disabled (0 ms)
+[ RUN      ] ObjectTest.metadata_changes_embed_threshold
+test_object.cpp:286: Failure
+Expected: (max_with) < (max_without), actual: 75 vs 75
+
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold (0 ms)
+[ RUN      ] SocketPrioritizationTest.EventLoopDualInitialization
+test_socket_prioritization.cpp:159: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization (0 ms)
+[ RUN      ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop
+test_socket_prioritization.cpp:292: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 7
+  999
+
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop (0 ms)
+[ RUN      ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing
+test_socket_prioritization.cpp:411: Failure
+Expected equality of these values:
+  g_execution_count
+    Which is: 6
+  7
+
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing (4 ms)
+[ RUN      ] SocketPrioritizationTest.DualEventLoopResize
+test_socket_prioritization.cpp:551: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize (0 ms)
+[ RUN      ] SocketPrioritizationTest.QoSEventLoopStatsMetrics
+test_socket_prioritization.cpp:902: Failure
+Expected equality of these values:
+  aeActuateQoSEventLoopIfSupported(main_loop, 2000, qosMetricTestCb)
+    Which is: -1
+  0
+
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics (0 ms)
+[ RUN      ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag
+test_socket_prioritization.cpp:949: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 23
+  999
+
+test_socket_prioritization.cpp:950: Failure
+Expected equality of these values:
+  g_execution_order[1]
+    Which is: 999
+  normal_pipe[0]
+    Which is: 23
+
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (0 ms)
+[ RUN      ] ThrottleTest.criteriaMismatchPassesThrough
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough (0 ms)
+[ RUN      ] ThrottleTest.tokenAvailablePassesThrough
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough (0 ms)
+[ RUN      ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 2
+  cmds_throttled
+    Which is: 1
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 2
+  cmds_throttled
+    Which is: 1
+
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients (0 ms)
+[ RUN      ] ThrottleTest.strictestThrottlerNonThrottle
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle (0 ms)
+[ RUN      ] ThrottleTest.timeProcHappyCaseOneCall
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 4
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall (0 ms)
+[ RUN      ] ThrottleTest.timeProcHappyCaseMultipleCall
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 6
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 6
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall (0 ms)
+[ RUN      ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 7
+  cmds_throttled
+    Which is: 1
+
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain (0 ms)
+[ RUN      ] ThrottleTest.removeClient
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.removeClient (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateNoThrottleCases
+test_throttle_repl.cpp:142: Failure
+Value of: replica_steady->cob_trend != __null
+  Actual: false
+Expected: true
+
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+test_throttle_repl.cpp:177: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:178: Failure
+Value of: verifyThrottleEvent(1, 0, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:182: Failure
+Value of: verifyThrottleEvent(1, 1, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:186: Failure
+Value of: verifyThrottleEvent(1, 2, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:194: Failure
+Value of: verifyThrottleEvent(1, 2, 1)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:180: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:184: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:190: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 1.05))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:191: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(_))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:175: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+test_throttle_repl.cpp:205: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:206: Failure
+Value of: verifyThrottleEvent(1, 0, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:210: Failure
+Value of: verifyThrottleEvent(1, 1, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:214: Failure
+Value of: verifyThrottleEvent(1, 2, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:222: Failure
+Value of: verifyThrottleEvent(1, 2, 1)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:208: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:212: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:218: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 1.05))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:219: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(_))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:203: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+test_throttle_repl.cpp:237: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:235: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob (0 ms)
+[ RUN      ] ThrottleReplTest.throttlerRemovedAfterFailover
+test_throttle_repl.cpp:258: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:262: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(dummy_throttler))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:256: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover (0 ms)
+[ RUN      ] ThrottleReplTest.clientCobLimitsExempt
+test_throttle_repl.cpp:276: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:283: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:290: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:296: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:302: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:308: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:314: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:274: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt (0 ms)
+[ RUN      ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0
+test_socket_prioritization.cpp:232: Failure
+Expected: (events & 8) != (0), actual: 0 vs 0
+
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0 (0 ms)
+[ RUN      ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0
+test_socket_prioritization.cpp:354: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 23
+  999
+
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0 (0 ms)
+
+$ ./valkey-unit-gtests       (full run: upstream's CmdFlagsTest crash, see cmdflags-crash-*.txt)
+
+[----------] 1 test from CmdFlagsTest
+[ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+Memory fault (core dumped) 
+exit 139
+
+$ ./valkey-unit-gtests --gtest_list_tests | grep -c '^  '
+990
+# 990 listed = 965 runnable + 25 DISABLED_. Linux lists 991: EpollFairnessTest.KernelBehavior is inside #ifdef __linux__
+# (src/unit/test_socket_prioritization.cpp:646).

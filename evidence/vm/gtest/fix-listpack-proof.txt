@@ -1,0 +1,115 @@
+# fix-listpack-nextrandom.diff: ListpackTest.listpackLpNextRandomCC
+
+lpNextRandom(): return NULL when asked for 0 more elements. It picked one whenever rand() returned 0
+(0 <= 0); QNX's rand() returns 0 right after srand(0), so ListpackTest.listpackLpNextRandomCC failed there.
+
+--- a/src/listpack.c	2026-11-30 21:55:28.155758043 -0800
++++ b/src/listpack.c	2026-11-30 21:55:28.227758041 -0800
+@@ -1694,6 +1694,9 @@
+      * equally likely to be picked. */
+     unsigned int i = *index;
+     unsigned int total_size = lpLength(lp);
++    /* Nothing left to pick. Without this, an element is still picked whenever
++     * rand() returns 0, because 0 <= 0 below. */
++    if (remaining == 0) return NULL;
+     while (i < total_size && p != NULL) {
+         if (even_only && i % 2 != 0) {
+             p = lpNext(lp, p);
+
+## cause
+# probe_rand.c (in this directory): the first rand() after srand(0), QNX 8.0 guest and Linux
+$ uname -a; ./probe_rand   (QNX guest)
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+RAND_MAX = 32767
+srand(0): rand() = 0, 21468, 9988
+srand(1): rand() = 16838, 5758, 10113
+srand(2): rand() = 908, 22817, 10239
+after srand(0): randomDouble = 0, threshold = 0, (randomDouble <= threshold) = 1
+
+$ uname -sr; ./probe_rand   (Linux, WSL2, glibc)
+Linux 6.6.87.2-microsoft-standard-WSL2
+RAND_MAX = 2147483647
+srand(0): rand() = 1804289383, 846930886, 1681692777
+srand(1): rand() = 1804289383, 846930886, 1681692777
+srand(2): rand() = 1505335290, 1738766719, 190686788
+after srand(0): randomDouble = 0.840188, threshold = 0, (randomDouble <= threshold) = 0
+--- src/unit/test_listpack.cpp
+    void SetUp() override {
+        /* Seed random for tests that need it */
+        srand(0);
+    }
+    /* Pick zero elements returns NULL. */
+    i = 0;
+    ASSERT_EQ(lpNextRandom(lp, lpFirst(lp), &i, 0, 0), nullptr);
+--- src/listpack.c (before the fix)
+        unsigned int available = total_size - i;
+        if (even_only) available /= 2;
+        double randomDouble = ((double)rand()) / RAND_MAX;
+        double threshold = ((double)remaining) / available;
+        if (randomDouble <= threshold) {
+            *index = i;
+            return p;
+        }
+
+## QNX guest, before
+$ ./valkey-unit-gtests '--gtest_filter=ListpackTest.*'
+Note: Google Test filter = ListpackTest.*
+[==========] Running 50 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 50 tests from ListpackTest
+test_listpack.cpp:758: Failure
+Expected equality of these values:
+  lpNextRandom(lp, lpFirst(lp), &i, 0, 0)
+    Which is: 39595ec73e
+  nullptr
+    Which is: (nullptr)
+[  FAILED  ] ListpackTest.listpackLpNextRandomCC (0 ms)
+[ DISABLED ] ListpackTest.DISABLED_listpackStressWithRandom
+[ DISABLED ] ListpackTest.DISABLED_listpackSTressWithVariableSize
+[----------] 50 tests from ListpackTest (5 ms total)
+[----------] Global test environment tear-down
+[==========] 50 tests from 1 test suite ran. (5 ms total)
+[  PASSED  ] 49 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] ListpackTest.listpackLpNextRandomCC
+ 1 FAILED TEST
+  YOU HAVE 2 DISABLED TESTS
+
+## QNX guest, after
+$ ./valkey-unit-gtests '--gtest_filter=ListpackTest.*'
+Note: Google Test filter = ListpackTest.*
+[==========] Running 50 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 50 tests from ListpackTest
+[ DISABLED ] ListpackTest.DISABLED_listpackStressWithRandom
+[ DISABLED ] ListpackTest.DISABLED_listpackSTressWithVariableSize
+[----------] 50 tests from ListpackTest (5 ms total)
+[----------] Global test environment tear-down
+[==========] 50 tests from 1 test suite ran. (5 ms total)
+[  PASSED  ] 50 tests.
+  YOU HAVE 2 DISABLED TESTS
+All UNIT TESTS PASSED!
+$ ./valkey-unit-gtests '--gtest_filter=ListpackTest.listpackLpNextRandomCC' --gtest_repeat=200 | grep -c 'OK \]'
+200
+
+## Linux, patched tree + fix
+$ ./valkey-unit-gtests '--gtest_filter=ListpackTest.*'
+Note: Google Test filter = ListpackTest.*
+[==========] Running 50 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 50 tests from ListpackTest
+[ DISABLED ] ListpackTest.DISABLED_listpackStressWithRandom
+[ DISABLED ] ListpackTest.DISABLED_listpackSTressWithVariableSize
+[----------] 50 tests from ListpackTest (3 ms total)
+[----------] Global test environment tear-down
+[==========] 50 tests from 1 test suite ran. (3 ms total)
+[  PASSED  ] 50 tests.
+  YOU HAVE 2 DISABLED TESTS
+All UNIT TESTS PASSED!
+
+## callers of lpNextRandom() never pass remaining == 0 in their loops, so server behaviour is unchanged:
+450:        unsigned char *p = lpNextRandom(objectGetVal(set), lpFirst(objectGetVal(set)), &i, 1, 0);
+881:            p = lpNextRandom(lp, p, &index, count - i, 0);
+943:                p = lpNextRandom(lp, p, &index, remaining - i, 0);
+1163:            p = lpNextRandom(lp, p, &i, count--, 0);
+clang-format-18 --dry-run --Werror src/listpack.c (with the fix): exit 0

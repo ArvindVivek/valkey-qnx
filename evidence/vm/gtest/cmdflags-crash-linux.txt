@@ -1,0 +1,152 @@
+# CmdFlagsTest.TestWriteFirstkeyOnly on PRISTINE, unpatched Valkey 9.2.1 (tarball sha256 fec5d34a...8d71), Linux.
+# Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GoogleTest 1.17.0-1build1
+# built with: make -C src -j8 BUILD_TLS=no valkey-unit-gtests   (upstream defaults: jemalloc, -O3 -g)
+# Lines shown: gtest summary lines, CmdFlagsTest lines, and assertion reports.
+
+$ ./valkey-unit-gtests 
+/home/arvind/scratch/valkey-qnx/agent-gtest/a13.sh: line 7: 396552 Segmentation fault         ( $B --gtest_color=no "$@" ) > /tmp/ag-cf.out 2>&1
+  [==========] Running 958 tests from 58 test suites.
+  396558:C 01 Dec 2026 05:53:46.545 # === ASSERTION FAILED ===
+  396558:C 01 Dec 2026 05:53:46.545 # ==> throttle.c:227 't != NULL' is not true
+  396559:C 01 Dec 2026 05:53:46.546 # === ASSERTION FAILED ===
+  396559:C 01 Dec 2026 05:53:46.546 # ==> throttle.c:239 'ops_per_sec >= 0' is not true
+  396560:C 01 Dec 2026 05:53:46.547 # === ASSERTION FAILED ===
+  396560:C 01 Dec 2026 05:53:46.547 # ==> throttle.c:258 'multiplier >= 0.0 && multiplier <= 3.0' is not true
+  396564:C 01 Dec 2026 05:53:46.894 # === ASSERTION FAILED ===
+  396564:C 01 Dec 2026 05:53:46.894 # ==> cluster_legacy.c:2046 'connGetPrivateData(conn) == NULL' is not true
+  [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+  [exit 139] SIGSEGV
+
+$ ./valkey-unit-gtests --gtest_filter=CmdFlagsTest.*
+  [==========] Running 1 test from 1 test suite.
+  [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+  [       OK ] CmdFlagsTest.TestWriteFirstkeyOnly (0 ms)
+  [==========] 1 test from 1 test suite ran. (0 ms total)
+  [  PASSED  ] 1 test.
+  [exit 0]
+
+$ ./valkey-unit-gtests --gtest_filter=BgIterationTest.dbIsOK:CmdFlagsTest.*
+/home/arvind/scratch/valkey-qnx/agent-gtest/a13.sh: line 7: 396574 Aborted                    ( $B --gtest_color=no "$@" ) > /tmp/ag-cf.out 2>&1
+  [==========] Running 2 tests from 2 test suites.
+  [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+  396574:C 01 Dec 2026 05:53:46.936 # === ASSERTION FAILED ===
+  396574:C 01 Dec 2026 05:53:46.936 # ==> server.c:3536 'hashtableAdd(parent->subcommands_ht, subcommand)' is not true
+  [exit 134] SIGABRT
+
+$ ./valkey-unit-gtests --gtest_filter=BgIterationTest.dbIsOK:ClusterIOOffloadTest.*:CmdFlagsTest.*
+/home/arvind/scratch/valkey-qnx/agent-gtest/a13.sh: line 7: 396581 Segmentation fault         ( $B --gtest_color=no "$@" ) > /tmp/ag-cf.out 2>&1
+  [==========] Running 38 tests from 3 test suites.
+  396582:C 01 Dec 2026 05:53:46.976 # === ASSERTION FAILED ===
+  396582:C 01 Dec 2026 05:53:46.976 # ==> cluster_legacy.c:2046 'connGetPrivateData(conn) == NULL' is not true
+  [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+  [exit 139] SIGSEGV
+
+$ ./valkey-unit-gtests --gtest_filter=ClusterIOOffloadTest.*:CmdFlagsTest.*
+  [==========] Running 37 tests from 2 test suites.
+  396588:C 01 Dec 2026 05:53:47.014 # === ASSERTION FAILED ===
+  396588:C 01 Dec 2026 05:53:47.014 # ==> cluster_legacy.c:2046 'connGetPrivateData(conn) == NULL' is not true
+  [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+  [       OK ] CmdFlagsTest.TestWriteFirstkeyOnly (0 ms)
+  [==========] 37 tests from 2 test suites ran. (34 ms total)
+  [  PASSED  ] 37 tests.
+  [exit 0]
+
+$ gdb -q -batch -ex run -ex bt --args ./valkey-unit-gtests     (full run)
+Thread 1 "valkey-unit-gte" received signal SIGSEGV, Segmentation fault.
+0x00005555559f8f9e in serverLogRaw (level=3, level@entry=1027, msg=msg@entry=0x7fffffffdd60 "\n\n=== VALKEY BUG REPORT START: Cut & paste starting from here ===\n") at server.c:199
+199	    int log_to_stdout = server.logfile[0] == '\0';
+#0  0x00005555559f8f9e in serverLogRaw (level=3, level@entry=1027, msg=msg@entry=0x7fffffffdd60 "\n\n=== VALKEY BUG REPORT START: Cut & paste starting from here ===\n") at server.c:199
+#1  0x00005555559f96bb in _serverLog (level=level@entry=1027, fmt=fmt@entry=0x555555bd37f0 "\n\n=== %s BUG REPORT START: Cut & paste starting from here ===\n") at server.c:287
+#2  0x0000555555918d9b in bugReportStart () at debug.c:1350
+#3  bugReportStart () at debug.c:1347
+#4  _serverAssert (estr=0x555555beed40 "hashtableAdd(parent->subcommands_ht, subcommand)", file=0x555555bae5d5 "server.c", line=3536) at debug.c:1208
+#5  0x00005555559feba8 in commandAddSubcommand (parent=0x555555d969c0 <serverCommandTable+2752>, subcommand=<optimized out>) at server.c:3530
+#6  commandAddSubcommand (parent=0x555555d969c0 <serverCommandTable+2752>, subcommand=<optimized out>) at server.c:3530
+#7  populateCommandStructure (c=0x555555d969c0 <serverCommandTable+2752>) at server.c:3596
+#8  populateCommandStructure (c=0x555555d969c0 <serverCommandTable+2752>) at server.c:3564
+#9  0x00005555559febfd in populateCommandTable () at server.c:3619
+#10 0x00005555556915f3 in CmdFlagsTest::SetUp (this=<optimized out>) at test_cmdflags.cpp:21
+#11 0x0000555555b7f277 in void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) ()
+#12 0x0000555555b65971 in testing::Test::Run() ()
+#13 0x0000555555b65b75 in testing::TestInfo::Run() ()
+#14 0x0000555555b70987 in testing::TestSuite::Run() ()
+#15 0x0000555555b75afc in testing::internal::UnitTestImpl::RunAllTests() ()
+#16 0x0000555555b7f8d7 in bool testing::internal::HandleExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) ()
+#17 0x0000555555b65c0a in testing::UnitTest::Run() ()
+#18 0x0000555555631385 in RUN_ALL_TESTS () at /usr/include/gtest/gtest.h:2334
+#19 0x0000555555631317 in main (argc=1, argv=0x7fffffffea08) at main.cpp:90
+
+$ gdb -q -batch -ex run -ex bt --args ./valkey-unit-gtests --gtest_filter=BgIterationTest.dbIsOK:CmdFlagsTest.*
+396634:C 01 Dec 2026 05:53:47.805 # === ASSERTION FAILED ===
+396634:C 01 Dec 2026 05:53:47.805 # ==> server.c:3536 'hashtableAdd(parent->subcommands_ht, subcommand)' is not true
+=== VALKEY BUG REPORT END. Make sure to include from START to END. ===
+Program received signal SIGABRT, Aborted.
+__pthread_kill_implementation (threadid=<optimized out>, signo=6, no_tid=0) at ./nptl/pthread_kill.c:44
+warning: 44	./nptl/pthread_kill.c: No such file or directory
+#0  __pthread_kill_implementation (threadid=<optimized out>, signo=6, no_tid=0) at ./nptl/pthread_kill.c:44
+#1  __pthread_kill_internal (threadid=<optimized out>, signo=6) at ./nptl/pthread_kill.c:89
+#2  __GI___pthread_kill (threadid=<optimized out>, signo=signo@entry=6) at ./nptl/pthread_kill.c:100
+#3  0x00007ffff7845b7e in __GI_raise (sig=sig@entry=6) at ../sysdeps/posix/raise.c:26
+#4  0x00007ffff78288ec in __GI_abort () at ./stdlib/abort.c:77
+#5  0x0000555555611784 in bugReportEnd (killViaSignal=0, sig=0) at debug.c:2601
+#6  bugReportEnd (killViaSignal=0, sig=0) at debug.c:2579
+#7  0x00005555559feba8 in commandAddSubcommand (parent=0x555555d969c0 <serverCommandTable+2752>, subcommand=<optimized out>) at server.c:3530
+#8  commandAddSubcommand (parent=0x555555d969c0 <serverCommandTable+2752>, subcommand=<optimized out>) at server.c:3530
+#9  populateCommandStructure (c=0x555555d969c0 <serverCommandTable+2752>) at server.c:3596
+#10 populateCommandStructure (c=0x555555d969c0 <serverCommandTable+2752>) at server.c:3564
+#11 0x00005555559febfd in populateCommandTable () at server.c:3619
+#12 0x00005555556915f3 in CmdFlagsTest::SetUp (this=<optimized out>) at test_cmdflags.cpp:21
+#13 0x0000555555b7f277 in void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void>(testing::Test*, void (testing::Test::*)(), char const*) ()
+#14 0x0000555555b65971 in testing::Test::Run() ()
+#15 0x0000555555b65b75 in testing::TestInfo::Run() ()
+#16 0x0000555555b70987 in testing::TestSuite::Run() ()
+#17 0x0000555555b75afc in testing::internal::UnitTestImpl::RunAllTests() ()
+#18 0x0000555555b7f8d7 in bool testing::internal::HandleExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool>(testing::internal::UnitTestImpl*, bool (testing::internal::UnitTestImpl::*)(), char const*) ()
+#19 0x0000555555b65c0a in testing::UnitTest::Run() ()
+#20 0x0000555555631385 in RUN_ALL_TESTS () at /usr/include/gtest/gtest.h:2334
+#21 0x0000555555631317 in main (argc=1, argv=0x7fffffffe9d8) at main.cpp:90
+
+# the source lines (pristine tree)
+--- src/unit/test_bgiteration.cpp:215-228
+215 monotonicInit();
+216
+217 bzero(&server, sizeof(server));
+218 server.hz = 100;
+219 server.logfile = const_cast<char *>(logfile);
+220 createSharedObjects();
+221
+222 moduleInitModulesSystem();
+223
+224 server.commands = hashtableCreate(&commandSetType);
+225 server.orig_commands = hashtableCreate(&commandSetType);
+226 populateCommandTable();
+227 }
+228
+--- src/unit/test_cmdflags.cpp:18-22
+18 void SetUp() override {
+19 server.commands = hashtableCreate(&commandSetType);
+20 server.orig_commands = hashtableCreate(&originalCommandSetType);
+21 populateCommandTable();
+22 }
+--- src/server.c:3529-3537
+3529
+3530 void commandAddSubcommand(struct serverCommand *parent, struct serverCommand *subcommand) {
+3531 if (!parent->subcommands_ht) parent->subcommands_ht = hashtableCreate(&subcommandSetType);
+3532
+3533 subcommand->parent = parent; /* Assign the parent command */
+3534 subcommand->id = ACLGetCommandID(subcommand->fullname); /* Assign the ID used for ACL. */
+3535
+3536 serverAssert(hashtableAdd(parent->subcommands_ht, subcommand));
+3537 }
+--- src/unit/test_cluster_io_offload.cpp:69-73
+69 server.cluster = NULL;
+70 }
+71 zfree(server.logfile);
+72 server.logfile = NULL;
+73 /* Every test must leave the cluster pending-response count balanced.
+--- src/server.c:199-199
+199 int log_to_stdout = server.logfile[0] == '\0';
+--- src/debug.c:1207-1209
+1207 __attribute__((noinline, weak)) void _serverAssert(const char *estr, const char *file, int line) {
+1208 int new_report = bugReportStart();
+1209 serverLog(LL_WARNING, "=== %sASSERTION FAILED ===", new_report ? "" : "RECURSIVE ");

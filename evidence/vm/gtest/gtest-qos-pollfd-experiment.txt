@@ -1,0 +1,171 @@
+# Experiment: are the 8 event-prioritization (QoS) failures on QNX caused by aeApiGetPollFd() returning -1?
+# PRISTINE upstream 9.2.1 on Linux, epoll backend, with ONE change: aeApiGetPollFd() returns -1,
+# which is what src/ae_qnx.c (patch 0002) returns, and what upstream's ae_select.c and ae_evport.c return.
+
+--- pristine/src/ae_epoll.c	2026-11-25 21:58:21.000000000 -0800
++++ pristine-experiment/src/ae_epoll.c	2026-11-30 21:57:56.615752298 -0800
+@@ -136,5 +136,6 @@
+ }
+ 
+ static int aeApiGetPollFd(aeApiState *state) {
+-    return state ? state->epfd : -1;
++    AE_NOTUSED(state);
++    return -1; /* EXPERIMENT: what ae_qnx.c, ae_select.c and ae_evport.c return */
+ }
+
+$ ./valkey-unit-gtests '--gtest_filter=*SocketPrioritization*'    (Linux, pristine, unchanged: epoll with its poll fd)
+[==========] Running 18 tests from 2 test suites.
+[==========] 18 tests from 2 test suites ran. (33 ms total)
+[  PASSED  ] 18 tests.
+
+$ ./valkey-unit-gtests '--gtest_filter=*SocketPrioritization*'    (Linux, pristine + the change above)
+[==========] Running 18 tests from 2 test suites.
+test_socket_prioritization.cpp:159: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization (30 ms)
+test_socket_prioritization.cpp:292: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 4
+  999
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop (0 ms)
+test_socket_prioritization.cpp:411: Failure
+Expected equality of these values:
+  g_execution_count
+    Which is: 6
+  7
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing (2 ms)
+test_socket_prioritization.cpp:551: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize (0 ms)
+test_socket_prioritization.cpp:902: Failure
+Expected equality of these values:
+  aeActuateQoSEventLoopIfSupported(main_loop, 2000, qosMetricTestCb)
+    Which is: -1
+  0
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics (0 ms)
+test_socket_prioritization.cpp:949: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 21
+  999
+test_socket_prioritization.cpp:950: Failure
+Expected equality of these values:
+  g_execution_order[1]
+    Which is: 999
+  normal_pipe[0]
+    Which is: 21
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (0 ms)
+test_socket_prioritization.cpp:232: Failure
+Expected: (events & 8) != (0), actual: 0 vs 0
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0 (0 ms)
+[==========] 18 tests from 2 test suites ran. (33 ms total)
+[  PASSED  ] 11 tests.
+[  FAILED  ] 7 tests, listed below:
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0
+ 7 FAILED TESTS
+
+$ ./valkey-unit-gtests '--gtest_filter=*SocketPrioritization*'    (QNX 8.0 guest, patched tree, ae_qnx.c)
+[==========] Running 18 tests from 2 test suites.
+test_socket_prioritization.cpp:159: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization (0 ms)
+test_socket_prioritization.cpp:292: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 5
+  999
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop (0 ms)
+test_socket_prioritization.cpp:411: Failure
+Expected equality of these values:
+  g_execution_count
+    Which is: 6
+  7
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing (3 ms)
+test_socket_prioritization.cpp:551: Failure
+Expected: (server.el->priority_apidata) != ((aeApiState *)__null), actual: NULL vs NULL
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize (0 ms)
+test_socket_prioritization.cpp:902: Failure
+Expected equality of these values:
+  aeActuateQoSEventLoopIfSupported(main_loop, 2000, qosMetricTestCb)
+    Which is: -1
+  0
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics (0 ms)
+test_socket_prioritization.cpp:949: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 21
+  999
+test_socket_prioritization.cpp:950: Failure
+Expected equality of these values:
+  g_execution_order[1]
+    Which is: 999
+  normal_pipe[0]
+    Which is: 21
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (0 ms)
+test_socket_prioritization.cpp:232: Failure
+Expected: (events & 8) != (0), actual: 0 vs 0
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0 (0 ms)
+test_socket_prioritization.cpp:354: Failure
+Expected equality of these values:
+  g_execution_order[0]
+    Which is: 21
+  999
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0 (0 ms)
+[==========] 18 tests from 2 test suites ran. (17 ms total)
+[  PASSED  ] 10 tests.
+[  FAILED  ] 8 tests, listed below:
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0
+ 8 FAILED TESTS
+
+# failing test + assertion line, Linux experiment vs QNX:
+15a16,17
+> test_socket_prioritization.cpp:354: Failure
+> [  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0
+
+# the code path (patched tree)
+--- src/ae_qnx.c
+496:static int aeApiGetPollFd(aeApiState *state) {
+497-    /* No pollable descriptor stands for a QNX channel, so the
+498-     * high-priority (QoS) loop stays off, as with select and evport. */
+499-    AE_NOTUSED(state);
+500-    return -1;
+501-}
+--- src/ae.c
+738:int aeActuateQoSEventLoopIfSupported(aeEventLoop *eventLoop, uint64_t qosPreemptPollIntervalUs, aeQoSStatsProc *qosStatsCallback) {
+739-    assert(eventLoop != NULL);
+740-
+741-    /* Create high-priority polling state for internal connections (cluster bus, replication, and slot migration jobs) */
+742-    aeApiState *priority_apidata = aeApiCreate(eventLoop->setsize);
+743-    if (priority_apidata == NULL) return AE_ERR;
+744-
+745-    int priority_fd = aeApiGetPollFd(priority_apidata);
+746-    if (priority_fd == -1) {
+747-        aeApiFree(priority_apidata);
+748-        return AE_ERR;
+749-    }
+750-
+
+# The 8th test, ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, fails on QNX but still
+# passes in the Linux experiment above. Reason: with no QoS loop both fds are in the one multiplexer, and the
+# test passes only if the backend happens to report the writable fd before the readable one.
+$ ./probe_epoll_order    (Linux; probe_epoll_order.c)
+registered: normal read fd 3 first, then "QoS" write fd 6
+epoll_wait event 0: fd 6 (the write end, the test's 999)
+epoll_wait event 1: fd 3 (the normal read end)
+# epoll reports in became-ready order, so the write end comes first and the test passes without any QoS loop.
+# ae_qnx.c reports in the order the fds were armed (registration order): the normal read end first.
+# On QNX the failing assertion prints g_execution_order[0] = the normal pipe's fd, not 999 (see the QNX run above).

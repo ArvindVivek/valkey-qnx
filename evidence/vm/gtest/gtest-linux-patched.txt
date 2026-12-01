@@ -1,0 +1,86 @@
+# PATCHED Valkey 9.2.1 (patches 0000-0002, repo commit c568c318d0eb979871d80d26ac82b7fb16c77d95) on Linux, without and with fix-listpack-nextrandom.diff
+# Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GoogleTest 1.17.0-1build1. None of this is QNX.
+
+## without the fix
+$ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
+[==========] 965 tests from 58 test suites ran. (4742 ms total)
+[  PASSED  ] 945 tests.
+[  SKIPPED ] 4 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 16 tests, listed below:
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+
+16 FAILED TESTS
+  YOU HAVE 25 DISABLED TESTS
+
+exit 1
+$ ./valkey-unit-gtests       (full run)
+[----------] 1 test from CmdFlagsTest
+[ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+exit 139
+
+## with the fix
+$ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
+[==========] 965 tests from 58 test suites ran. (4514 ms total)
+[  PASSED  ] 945 tests.
+[  SKIPPED ] 4 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 16 tests, listed below:
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+
+16 FAILED TESTS
+  YOU HAVE 25 DISABLED TESTS
+
+exit 1
+$ ./valkey-unit-gtests       (full run)
+[----------] 1 test from CmdFlagsTest
+[ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+exit 139
+
+## failed + skipped lists: pristine vs patched vs patched+fix
+pristine == patched
+patched == patched+fix
+## failing assertion lines (test, file:line): pristine vs patched+fix
+identical
+
+## the fix on pristine upstream (it applies there too): same 16 failures, 937 passed
+[==========] 957 tests from 57 test suites ran. (4389 ms total)
+[  PASSED  ] 937 tests.
+[  SKIPPED ] 4 tests, listed below:
+[  FAILED  ] 16 tests, listed below:

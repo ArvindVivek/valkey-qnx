@@ -1,0 +1,381 @@
+# PRISTINE, unpatched Valkey 9.2.1 on Linux: valkey-unit-gtests
+# tarball https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz
+# sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+# Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GoogleTest 1.17.0-1build1. None of this is QNX.
+# built with: make -C src -j8 BUILD_TLS=no valkey-unit-gtests
+
+$ ./valkey-unit-gtests --gtest_list_tests | grep -c '^  '
+983
+
+$ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
+[==========] 957 tests from 57 test suites ran. (5645 ms total)
+[  PASSED  ] 937 tests.
+[  SKIPPED ] 4 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 16 tests, listed below:
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+
+16 FAILED TESTS
+  YOU HAVE 25 DISABLED TESTS
+
+exit 1
+
+## each failing assertion
+[ RUN      ] ObjectTest.metadata_disabled
+test_object.cpp:198: Failure
+Expected equality of these values:
+  objectGetMetadata(obj_with_key)
+    Which is: 0x797a266188a8
+  nullptr
+    Which is: (nullptr)
+
+[  FAILED  ] ObjectTest.metadata_disabled (0 ms)
+[ RUN      ] ObjectTest.metadata_changes_embed_threshold
+test_object.cpp:286: Failure
+Expected: (max_with) < (max_without), actual: 75 vs 75
+
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold (0 ms)
+[ RUN      ] ThrottleTest.criteriaMismatchPassesThrough
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough (0 ms)
+[ RUN      ] ThrottleTest.tokenAvailablePassesThrough
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough (0 ms)
+[ RUN      ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 2
+  cmds_throttled
+    Which is: 1
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 2
+  cmds_throttled
+    Which is: 1
+
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients (0 ms)
+[ RUN      ] ThrottleTest.strictestThrottlerNonThrottle
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 1
+  cmds_throttled
+    Which is: 0
+
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle (0 ms)
+[ RUN      ] ThrottleTest.timeProcHappyCaseOneCall
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 4
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall (0 ms)
+[ RUN      ] ThrottleTest.timeProcHappyCaseMultipleCall
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 6
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 6
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall (0 ms)
+[ RUN      ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 7
+  cmds_throttled
+    Which is: 1
+
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain (0 ms)
+[ RUN      ] ThrottleTest.removeClient
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+test_throttle.cpp:137: Failure
+Expected equality of these values:
+  m.num_commands_throttled
+    Which is: 9
+  cmds_throttled
+    Which is: 2
+
+[  FAILED  ] ThrottleTest.removeClient (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateNoThrottleCases
+test_throttle_repl.cpp:142: Failure
+Value of: replica_steady->cob_trend != __null
+  Actual: false
+Expected: true
+
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+test_throttle_repl.cpp:177: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:178: Failure
+Value of: verifyThrottleEvent(1, 0, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:182: Failure
+Value of: verifyThrottleEvent(1, 1, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:186: Failure
+Value of: verifyThrottleEvent(1, 2, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:194: Failure
+Value of: verifyThrottleEvent(1, 2, 1)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:180: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:184: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:190: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 1.05))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:191: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(_))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:175: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+test_throttle_repl.cpp:205: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:206: Failure
+Value of: verifyThrottleEvent(1, 0, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:210: Failure
+Value of: verifyThrottleEvent(1, 1, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:214: Failure
+Value of: verifyThrottleEvent(1, 2, 0)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:222: Failure
+Value of: verifyThrottleEvent(1, 2, 1)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:208: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:212: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 0.95))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:218: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_adjustRate(_, 1.05))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:219: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(_))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:203: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend (0 ms)
+[ RUN      ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+test_throttle_repl.cpp:237: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:235: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob (0 ms)
+[ RUN      ] ThrottleReplTest.throttlerRemovedAfterFailover
+test_throttle_repl.cpp:258: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:262: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_deregister(dummy_throttler))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+test_throttle_repl.cpp:256: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover (0 ms)
+[ RUN      ] ThrottleReplTest.clientCobLimitsExempt
+test_throttle_repl.cpp:276: Failure
+Value of: isReplThrottlerActive()
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:283: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:290: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:296: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:302: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:308: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:314: Failure
+Value of: throttleRepl_isClientExemptFromCobLimits(replica_steady)
+  Actual: false
+Expected: true
+
+test_throttle_repl.cpp:274: Failure
+Actual function call count doesn't match EXPECT_CALL(mock, throttle_register(_, _, _))...
+         Expected: to be called once
+           Actual: never called - unsatisfied and active
+
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt (0 ms)
+
+$ ./valkey-unit-gtests       (full run)
+
+[----------] 1 test from CmdFlagsTest
+[ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+exit 139
+(139 = SIGSEGV)
+
+## each of the 16, run alone with --gtest_filter=<name>: all pass, so each depends on state left by earlier tests
+ALONE ObjectTest.metadata_changes_embed_threshold exit 0 1 ok
+ALONE ObjectTest.metadata_disabled exit 0 1 ok
+ALONE ThrottleReplTest.clientCobLimitsExempt exit 0 1 ok
+ALONE ThrottleReplTest.steadyStateNoThrottleCases exit 0 1 ok
+ALONE ThrottleReplTest.steadyStateThrottleBasedOnLargestCob exit 0 1 ok
+ALONE ThrottleReplTest.steadyStateThrottleDecreasingTrend exit 0 1 ok
+ALONE ThrottleReplTest.steadyStateThrottleIncreasingTrend exit 0 1 ok
+ALONE ThrottleReplTest.throttlerRemovedAfterFailover exit 0 1 ok
+ALONE ThrottleTest.criteriaMismatchPassesThrough exit 0 1 ok
+ALONE ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients exit 0 1 ok
+ALONE ThrottleTest.removeClient exit 0 1 ok
+ALONE ThrottleTest.strictestThrottlerNonThrottle exit 0 1 ok
+ALONE ThrottleTest.timeProcCleanupThrottlerFreesOnDrain exit 0 1 ok
+ALONE ThrottleTest.timeProcHappyCaseMultipleCall exit 0 1 ok
+ALONE ThrottleTest.timeProcHappyCaseOneCall exit 0 1 ok
+ALONE ThrottleTest.tokenAvailablePassesThrough exit 0 1 ok
+
+## the same tree built with MALLOC=libc (what the QNX build uses): the two extra skips seen on QNX
+[==========] 957 tests from 57 test suites ran. (4584 ms total)
+[  PASSED  ] 935 tests.
+[  SKIPPED ] 6 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] EntryTest.entryUpdate
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 16 tests, listed below:
+Test requires jemalloc
+
+[  SKIPPED ] EntryTest.entryUpdate (0 ms)
+--
+Node size-class check is jemalloc-specific
+
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes (0 ms)
