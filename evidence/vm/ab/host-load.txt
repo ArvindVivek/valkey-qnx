@@ -1,0 +1,7 @@
+Host state around the quiet-machine A/B run of 2026-12-01 (scripts/quiet-ab.sh, REPS=5)
+Setup: one guest (valkey-qnx), idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs, 4 GB.
+Other QEMU guests running: 0 (qnx-guest.sh status and pgrep qemu, before the run).
+Host load average (1, 5, 15 minutes) from /proc/loadavg:
+  before the run (right after the cross-build that made the bundle): 4.50 2.97 2.34
+  after the run:                                                      2.33 2.38 2.45
+The run started at 04:38 PST and ended at 05:34 PST (56 minutes). The first figure is high because the cross-build had just finished; the run itself is one QEMU process with two vCPUs plus the benchmark client inside the guest, which is what a load average of about 2 is.
