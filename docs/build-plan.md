@@ -3,8 +3,8 @@
 Deadline: **2026-12-15, 2:00 pm ET**. Every task is tagged:
 
 - **[MAC]**: runs on the Mac (or any Linux/macOS host). No QNX needed.
-- **[WIN]**: needs the Windows PC: VMware with the QNX 8.0 x86_64 guest,
-  and the QNX SDP 8.0 toolchain. The runbook uses the Linux-host SDP in
+- **[WIN]**: needs the Windows PC: the QNX 8.0 x86_64 guest (QEMU/KVM
+  under WSL2; the plan first said VMware) and the QNX SDP 8.0 toolchain. The runbook uses the Linux-host SDP in
   WSL2, the portfolio's shared setup. The Windows-host SDP with Git Bash
   is the fallback; the build is plain POSIX `make` and `sh`, so it should
   work there too (inferred, not tried).
@@ -42,66 +42,94 @@ reported (`bench/run_ab.sh`).
 **Publishing rule for M1-M4.** Only ratios between our two backends on the
 same guest in the same run are published (for example QNX p99 / SEL p99).
 No absolute requests per second, latency or CPU numbers of QNX, and no
-QNX-versus-Linux comparison. Every number comes from a VMware guest, and
+QNX-versus-Linux comparison. Every number comes from a QEMU/KVM guest, and
 each published form says so once, next to its first number. `runs.csv`
 keeps the raw rows in `evidence/` for our own checks only.
 
-## Status (Windows session, first pass, 2026-11-30)
+## Status (QNX phase done, 2026-11-30)
 
 A fresh session resumes from this section. "Verified" means run in this
-session; logs are in `evidence/host/`.
+session; every log is under `evidence/`.
 
-**Machine state.** Windows 11 with WSL2 Ubuntu 26.04 (gcc 15.2, no Linux
-user yet, so everything ran as root). **No QNX SDP and no VMware yet**, so
-nothing below touched `qcc` or a QNX guest. This repo lives at
+**Machine state.** Windows 11, WSL2 Ubuntu 26.04 (user `arvind`), QNX SDP
+8.0 at `~/qnx800`, QEMU 10.2 with KVM inside WSL2. **The target is a
+QEMU/KVM guest, not VMware**: VMware does not boot QNX on this PC while
+Hyper-V is on. The repo is cloned at `~/qnx/valkey-qnx` in WSL (work
+there) and at
 `C:\Users\arvin\Documents\Hackathons\QNX Global Hackathon 2026\valkey-qnx`
-(a path with spaces: clone it into WSL before building, for example to
-`/srv/qnx/valkey-qnx`; never build on `/mnt/c`). WSL packages added for
-this repo: `pkg-config libgtest-dev libgmock-dev tcl clang-format
-clang-format-18`.
+(kept in step with `git pull`). The guest: `qnx-guest.sh build valkey-qnx
+--ram=4G --data-size=600 --data-inodes=20000`, then `qnx-guest.sh start
+valkey-qnx 2303 6379:6379,6380:6380`. It is stopped at the end of each
+session.
 
-**Done and verified in WSL (no QNX needed):**
+**Tasks 15-27: done and verified on the guest.** Task 28 (M5) is cut.
 
-- The host half of task 16: `make test` on Linux gives **21 passed, 0
-  failed** (epoll native), from a fresh clone, 4 runs in a row. It did not
-  pass as it came from the Mac (9 passed, 13 failed): the gate had never
-  run on Linux. Fixed in the test harness and the build script, not in the
-  backend (commits `6a59ab4`, `d515cbb`). The `qcc -V` half of task 16
-  still needs the SDP.
-- Windows native (Git Bash, no `make`, no compiler): 3 passed, 19 failed,
-  every failure "cc: command not found". As first cloned it was 1 passed,
-  1 failed, because of CRLF checkouts; `.gitattributes` fixes that.
-- Upstream checks for task 14: the three patches apply to 9.2.1 and to
-  `unstable` (`5804dbf`); the patched tree builds on Linux with no new
-  warnings; patch 0000's tests pass 8/8 on real GoogleTest (epoll);
-  upstream's other unit tests give the same result with and without the
-  patches; clang-format-18 is clean after patches 0001 and 0002 were
-  reformatted (whitespace only) and regenerated.
-- The codelab author is set. `bench/count_fds.sh` is ready for the Day 0
-  item "count Valkey's own fds" (runbook section 4); it has run only on
-  Linux.
+| # | Result | Log |
+|---|---|---|
+| 15 | QNX 8.0.0 x86_64 guest under QEMU/KVM, ssh on port 2303 | `evidence/vm/env.txt` |
+| 16 | `qcc -V` lists `gcc_ntox86_64`; `make test`: 21 passed, 0 failed | `evidence/host/` |
+| 17 D1 | `make qnx` builds, after patch 0001 grew from 2 files to 11 (65 lines): the first `qcc` build failed on feature macros, `IOV_MAX`, `MIN`/`MAX` and four name clashes | `patches/README.md` |
+| 18 | both baselines build; the `FD_SETSIZE=4096` override works | `evidence/vm/m1.txt` |
+| 19 | all five test outputs; `ae_qnx_tu.o` builds with `-Werror` on real QNX headers. The two things flagged in the last status (one `make` in `src/`, `fmacros.h` first) both work with `qcc` | |
+| 20 | bundle unpacked in `/data/qnx-x86_64` | |
+| 21 D3 | probe: 30 observations, table filled, decisions taken: buckets stay, the default build ships, no sweep. `count_fds.sh`: 9 own descriptors, margin 14 | `evidence/vm/probe.txt`, `fds.txt`, `docs/day1-probes.md` |
+| 22 | `summary.txt`: 12 PASS, 0 FAIL. T3 24/24, T2 8/8, T4 (default fails, 127 starts, 128 fails), S, M1 3900, D4 fork and forkless, BGSAVE and SAVE | `evidence/vm/summary.txt` |
+| 23 T1 | QNX: 3260 ok, 9 err. Linux, same selection: 3271 ok, 0 err. The 9 are explained in the README (5 libc `long double` formatting, 2 clock offset, 2 client-side path) | `evidence/vm/t1-qnx.txt`, `t1-linux.txt` |
+| 24 D6 | **partly.** Upstream's `valkey-unit-gtests` links for QNX with `--wrap` and `AeFileEventsTest.*` passes 8 of 8 on the guest. It needed workarounds outside the patches (below). The whole binary does not run clean | `evidence/vm/gtest-real.txt`, `gtest-upstream-all.txt` |
+| 25 | `ratios.csv`, 48 rows. **Development numbers**: other guests were running on the PC. 3 repetitions, not 5: the first attempt with 5 stopped in repetition 1 when the guest's network stopped answering (cause not found, not seen again) | `evidence/vm/ab/` |
+| 26 | aarch64le cross-builds (`make qnx qnx-baseline qnx-tests QNX_ARCH=aarch64le` and the recipe). Not run: no hardware | `evidence/build/` |
+| 27 | five clips, each a `.cast` and a `.txt` | `video/clips/` |
+| 28 M5 | **cut**, as planned. Not built | |
+| 31 | the qnx-ports recipe runs for both architectures; the x86_64 server it installs was started on the guest | `evidence/build/ports-recipe.txt`, `evidence/vm/recipe-smoke.txt` |
+
+**What running on QNX changed** (all in patch 0001; `src/ae_qnx.c` did
+not change):
+
+- the build fixes of task 17;
+- `gettimeofday(NULL, &tz)` crashes on QNX: the server died at startup;
+- a mutex locked before `fork()` cannot be unlocked by the child:
+  `--daemonize yes` hung;
+- the main thread's stack is 512 KB: `SAVE` of a compressible value
+  killed the server and BGSAVE children died with signal 32. Found by
+  the Tcl suite; fixed by linking with `-Wl,-z,stack-size=8388608`;
+- the guest needs 4 GB: io-sock sizes its socket table from the RAM.
+
+**D6 workarounds** (none of this is in the patches, so D6 is not a
+`make` target here): GoogleTest and GoogleMock cross-built from
+`/usr/src/googletest` with `q++`; `CFLAGS="-D_QNX_SOURCE -include
+qnx_bzero.h"` because upstream's `test_bgiteration.cpp` calls `bzero`;
+empty `libdl.a` and `librt.a` because `src/unit/Makefile` links `-lrt
+-ldl`; `-lsocket -lregex` added to `GTEST_LIBS`; the 8 MB stack flag.
+The whole binary on QNX: with `CmdFlagsTest.*` left out, 933 of 964
+pass, 25 fail, 6 are skipped; with it, the run crashes in that test. On
+Linux the same binary has 16 failures and the same crash without our
+patches (`evidence/host/linux-patched.txt`). The QNX-only failures were
+not investigated; six are the event-prioritization tests, which
+`ae_qnx.c` does not implement.
 
 **Open:**
 
-- **14 (owner).** The PR texts are checked; `docs/upstream-pr.md` has an
-  "Accuracy check" section with 11 points. The main one: the PR 2 issue
-  says "I have a working port", which is not true until Day 0 passes. PR 1
-  can go first; the issue should wait for tasks 17-22 or be reworded.
-  Nobody but the owner opens anything.
-- **15-28 (Windows).** All blocked on the SDP and the VMware guest. First
-  commands once they exist: `source ~/qnx800/qnxsdp-env.sh`, `qcc -V`,
-  then `make qnx qnx-baseline qnx-tests bundle` (runbook section 2).
-- **Not yet tried, to watch on Day 0:** `scripts/fetch-and-build.sh qnx`
-  now builds in `src/` with one `make` (the fix for a parallel-build race
-  seen on Linux); the same change is untested with `qcc`.
-  `tests/ae_conformance.c` and gtest_lite now include `fmacros.h` first,
-  which is how Valkey's own files compile, but is new for the `qnx-tests`
-  build. If `make qnx-tests` fails there, look at these two first.
-- 29 and 31-33 wait for the VM runs.
-
-**Next step:** the owner reads the accuracy check and decides about PR 1
-(task 14); in parallel he installs VMware and the SDP (handoff Part 1),
-and then Day 0 starts at task 15.
+- **Quiet-machine A/B.** The exact command is in windows-runbook.md
+  section 6. Then update the ratios wherever
+  `grep -rn 'development numbers' .` finds them.
+- **The slow corner of the A/B.** With 500 active clients on top of
+  3000 idle ones the port has 0.57 to 0.65 of select's throughput. The
+  likely cost (one `poll()` and one re-arm per fd of a bucket on every
+  pulse) is a reading, not a measurement.
+- **The guest hang in the first A/B attempt.** Repetition 1, just after
+  the QNX-backend server for idle 3000, clients 50, pipeline 1 had
+  started: no ssh, no answer on 6379, QEMU at 200% CPU for 14 minutes,
+  then the guest was restarted. Not reproduced by a retry of that cell
+  or by the 3-repetition run. Cause unknown; it could be the backend.
+- **14 and 31 (owner).** No PR or issue has been opened.
+  `docs/upstream-pr.md` has the four final texts and the order.
+- **The five `long double` Tcl failures.** A QNX libc limit in
+  `printf("%.17Lf")`; not worked around.
+- **Event prioritization** on the qnx backend: not implemented.
+- **32 (owner).** The video is cut from `video/clips/` with
+  `docs/voiceover-script.md`; the repo must be public before
+  submission.
+- **33.** Tag the repo after the quiet-machine run.
 
 ### Status at the end of the Mac phase (2026-11-29), kept for reference
 
@@ -131,7 +159,7 @@ and then Day 0 starts at task 15.
 | 13 | [MAC] | Codelab outline in qnx/codelabs format | `docs/codelab-outline.md` header matches `markdown-template.md` | done |
 | 14 | [MAC] | Owner opens PR 1 and the PR 2 design issue (about 2026-12-02) | links pasted into `docs/upstream-pr.md` | owner |
 
-## Phase 2: Windows PC (2026-12-03 to 12-10)
+## Phase 2: Windows PC (planned 2026-12-03 to 12-10; done 2026-11-30, results in the Status section)
 
 **Day 0, once** (the portfolio's shared probe day: one install and one base
 image for every entry). Tasks 15 and 16, then the build and the probe
@@ -144,7 +172,7 @@ fallback column says what to do before moving on.
 
 | # | Tag | Task | Acceptance check | Fallback |
 |---|---|---|---|---|
-| 15 | [WIN] Day 0 | Boot the QNX 8.0 x86_64 VMware image; networking and ssh from WSL | `ssh root@$VM uname -a` prints `QNX ... 8.0.0 ... x86_64` | QEMU image from the SDP |
+| 15 | [WIN] Day 0 | Boot the QNX 8.0 x86_64 image; networking and ssh from WSL. Done with the fallback: the QEMU image from the SDP | `ssh -p 2303 root@127.0.0.1 uname -a` prints `QNX ... 8.0.0 ... x86_64` | QEMU image from the SDP |
 | 16 | [WIN] Day 0 | SDP 8.0 in WSL2; repo cloned to a path without spaces | `qcc -V` lists `gcc_ntox86_64`; `make test` in WSL: 0 failed (epoll native; this half done 2026-11-30, 21 passed) | Windows-host SDP plus Git Bash |
 | 17 | [WIN] | **D1** `make qnx` | `out/qnx-x86_64/valkey-server`, `valkey-cli`, `valkey-benchmark` exist; `file` says QNX x86-64 | AR not found: set `QNX_AR` |
 | 18 | [WIN] | `make qnx-baseline` | `valkey-server-select` and `valkey-server-sel4096` exist | if `FD_SETSIZE` override is ignored, SEL is dropped and M2-M4 compare against stock select at `maxclients 127` |
@@ -172,7 +200,7 @@ fallback column says what to do before moving on.
 ## Counts
 
 - **[MAC]: 19 tasks** (1-14, 29-33). 14 are done (30 as a draft), 1 is the owner's.
-- **[WIN]: 14 tasks** (15-28), 2 of them on Day 0. One (28, M5) is the first cut.
+- **[WIN]: 14 tasks** (15-28). 13 are done; 28 (M5) was cut.
 
 ## Cut order if time runs short
 
