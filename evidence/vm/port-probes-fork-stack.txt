@@ -1,5 +1,13 @@
 --- mainstack (default link)
 ./mainstack: 256 KB of stack in the main thread of a forked child: ok
+./mainstack: 448 KB of stack in the main thread of a forked child: ok
+./mainstack: 480 KB of stack in the main thread of a forked child: ok
+./mainstack: 496 KB of stack in the main thread of a forked child: ok
+./mainstack: 504 KB of stack in the main thread of a forked child: ok
+./mainstack: 512 KB of stack in the main thread of a forked child: killed
+  (signal 11)
+./mainstack: 640 KB of stack in the main thread of a forked child: killed
+  (signal 11)
 ./mainstack: 1024 KB of stack in the main thread of a forked child: killed
   (signal 11)
 ./mainstack: 4096 KB of stack in the main thread of a forked child: killed
@@ -8,6 +16,12 @@
   (signal 11)
 --- mainstack-8m (-Wl,-z,stack-size=8388608)
 ./mainstack-8m: 256 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 448 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 480 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 496 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 504 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 512 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 640 KB of stack in the main thread of a forked child: ok
 ./mainstack-8m: 1024 KB of stack in the main thread of a forked child: ok
 ./mainstack-8m: 4096 KB of stack in the main thread of a forked child: ok
 ./mainstack-8m: 7168 KB of stack in the main thread of a forked child: ok

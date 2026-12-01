@@ -9,8 +9,8 @@
 #include <sys/wait.h>
 static int use(size_t n) { volatile char b[n]; memset((char *)b, 1, n); return b[n - 1]; }
 int main(int argc, char **argv) {
-    size_t mb[] = {256, 1024, 4096, 7168};
-    for (int i = 0; i < 4; i++) {
+    size_t mb[] = {256, 448, 480, 496, 504, 512, 640, 1024, 4096, 7168};
+    for (int i = 0; i < 10; i++) {
         pid_t p = fork();
         if (p == 0) { use(mb[i] * 1024); _exit(0); }
         int st; waitpid(p, &st, 0);
