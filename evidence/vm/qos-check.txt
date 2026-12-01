@@ -1,0 +1,15 @@
+# QoS check on the QNX guest, 9.2.1 + patches (backend v2)
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+valkey_version:9.2.1
+multiplexing_api:qnx
+-- config
+priority-subnets
+127.0.0.0/8
+-- clients before load
+id=5 addr=127.0.0.1:18352 laddr=127.0.0.1:6392 fd=11 name= age=0 idle=0 flags=H capa= db=0 sub=0 psub=0 ssub=0 multi=-1 watch=0 qbuf=0 qbuf-free=0 argv-mem=10 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll
+-- stats after 20000 SET and GET from 20 priority clients
+rejected_priority_connections:0
+eventloop_priority_cycles:17588
+eventloop_priority_duration_sum:476523
+eventloop_priority_duration_cmd_sum:18898
+-- server log lines about QoS/priority (none expected): 0

@@ -1,0 +1,69 @@
+# probes/notify_cost.c on a QNX 8.0.0 QEMU/KVM guest (2 vCPUs, 4 GB), run while other guests were running on the same host: DEVELOPMENT NUMBERS.
+# These are costs of single calls on a virtual guest, not published throughput. Verified by running.
+# Question: what does one readiness question cost per fd? select() and poll() answer for all fds in one call;
+# ionotify() is one kernel message per fd.
+# (select() only appears for N=1500: with N=3000 the server-side fds reach 6003, beyond FD_SETSIZE 4096.)
+
+$ ./notify_cost 1500 30      (three runs)
+notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                337 ns per fd
+select(), all fds in one call              321 ns per fd
+ionotify(POLL), one call per fd           8416 ns per fd
+ionotify(POLLARM), one call per fd        8338 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             599 ns per fd
+write() then read() of one byte          37756 ns per pair of calls
+arm, write, receive the pulse, read      54023 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      361 ns per pair of calls
+
+notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                335 ns per fd
+select(), all fds in one call              322 ns per fd
+ionotify(POLL), one call per fd           7611 ns per fd
+ionotify(POLLARM), one call per fd        7441 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             521 ns per fd
+write() then read() of one byte          40832 ns per pair of calls
+arm, write, receive the pulse, read      51167 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      357 ns per pair of calls
+
+notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                363 ns per fd
+select(), all fds in one call              334 ns per fd
+ionotify(POLL), one call per fd           7659 ns per fd
+ionotify(POLLARM), one call per fd        8513 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             411 ns per fd
+write() then read() of one byte          40442 ns per pair of calls
+arm, write, receive the pulse, read      51026 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      358 ns per pair of calls
+
+
+$ ./notify_cost 3000 30      (three runs; the first run's two outliers coincide with load on the host)
+notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                500 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096
+ionotify(POLL), one call per fd           8401 ns per fd
+ionotify(POLLARM), one call per fd       22952 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed            6898 ns per fd
+write() then read() of one byte         231702 ns per pair of calls
+arm, write, receive the pulse, read     379710 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      519 ns per pair of calls
+
+notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                421 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096
+ionotify(POLL), one call per fd           8198 ns per fd
+ionotify(POLLARM), one call per fd        8148 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             419 ns per fd
+write() then read() of one byte          40508 ns per pair of calls
+arm, write, receive the pulse, read      51816 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      357 ns per pair of calls
+
+notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                376 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096
+ionotify(POLL), one call per fd           9298 ns per fd
+ionotify(POLLARM), one call per fd        8078 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             491 ns per fd
+write() then read() of one byte          36641 ns per pair of calls
+arm, write, receive the pulse, read      52543 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      360 ns per pair of calls
+

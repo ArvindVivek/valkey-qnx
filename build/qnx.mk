@@ -67,4 +67,4 @@ $(OUT)/ld_fixed17_test: tests/ld_fixed17_test.c $(OUT)/ld_fixed17_gen.h | $(OUT)
 	rm -f $(OUT)/ld_fixed17_test.host
 
 $(OUT)/guest-clock: tools/guest-clock.c | $(OUT)
-	$(QCC) $(STRICT) $(DEFS) -O2 -o $@ $<
+	$(QCC) $(STRICT) $(DEFS) -O2 -o $@ $< -lsocket

@@ -1,0 +1,9 @@
+[ OK      ] AeFileEventsTest.IdleSocketReportsNothing
+[ OK      ] AeFileEventsTest.ReadableIsLevelTriggered
+[ OK      ] AeFileEventsTest.DeletedEventStaysQuiet
+[ OK      ] AeFileEventsTest.WritableFiresAtOnce
+[ OK      ] AeFileEventsTest.PeerCloseWakesReader
+[ OK      ] AeFileEventsTest.PipeWriterCloseWakesReader
+[ OK      ] AeFileEventsTest.OneActiveAmongManyIdle
+[ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking
+# gtest_lite: 8/8 passed, 0 skipped

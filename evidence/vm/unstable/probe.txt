@@ -1,0 +1,32 @@
+# ionotify_probe on QNX
+P0 channel 1, side connection 1073741825, ALLOW_ANY_SERVER event registered
+P1 arm idle TCP socket for input: ionotify returned 0 (armed)
+P1 pulse after peer write: yes, 38 us after the write, code=5 value=0x7
+P4 pulse value as sent: unchanged (sent 0x7, got 0x7)
+P2 POLLARM when already readable+writable: returned 0x30000000 (INPUT bit set, OUTPUT bit set)
+P2 pulses within 200 ms after that (expect 0, nothing armed): 0
+P3 TCP peer close while armed for input: pulse yes; poll() revents: IN 
+P3 read() after peer close returns 0
+P3 TCP peer half-close (SHUT_WR): pulse yes; poll() revents: IN 
+P5 arm pipe read end: returned 0 (ok)
+P5 pipe data: pulse yes
+P5 pipe writer close: pulse yes; poll() revents: IN 
+P6 one ALLOW_ANY_SERVER event armed on two sockets: 0 / 0 (both accepted)
+P6 pulses after both peers write (1 = merged, 2 = separate): 2
+P6 event bound to fd a, armed on fd b: ionotify 0; pulses delivered: 1
+P7 same fd armed twice, one write: 1 pulse(s)
+P10 arm, then poll() the same fd, then peer writes: 0 pulse(s) (0 = poll() cancelled the arm)
+P11 fstat: socket is S_IFSOCK yes, pipe is S_IFIFO yes
+P11 events registered against a socket anchor (fd 3) and a pipe anchor (fd 4)
+P11a socket-bound event armed on a TCP socket: ionotify 0; pulses after a peer write: 1 (1 = works)
+P11b socket-bound event armed on an AF_UNIX socket: ionotify 0; pulses after a peer write: 1 (1 = works)
+P11c pipe-bound event armed on another pipe: ionotify 0; pulses after a write: 1 (1 = works)
+P11d socket-bound event armed on two sockets: 0 / 0; pulses after both write: 2 (1 = merged, 2 = separate)
+P11e socket-bound event armed on a pipe (wrong server): ionotify 0 (accepted); pulses after a write: 0 (0 = binding enforced)
+P11f socket anchor closed, event armed on a TCP socket: ionotify 0; pulses: 1 (1 = bound to the server, 0 = bound to the anchor)
+P9 TimerTimeout(NULL time) then receive on empty channel: Connection timed out after 3 us
+P9 TimerTimeout(time 0) then receive on empty channel: Connection timed out after 1 us (time 0 is immediate)
+P8 RLIMIT_SIGEVENT_NP: soft 256, hard 256
+P8 MsgRegisterEvent until failure: 255 registered, then Resource temporarily unavailable
+P8 RLIMIT_NOFILE: soft 4200, hard 4200; FD_SETSIZE 256
+# done

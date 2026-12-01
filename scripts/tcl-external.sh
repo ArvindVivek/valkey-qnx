@@ -55,13 +55,21 @@ if [ "$which" = qnx ]; then
         | tr -d '\r' > "$OUT/t1-qnx-server.txt"
     cat "$OUT/t1-qnx-server.txt"
     # The suite computes absolute expiry times on this machine and the server
-    # checks them on the guest: put the guest clock within a millisecond or two
-    # of ours (tools/clocksync.sh; evidence/vm/clock-sync.txt).
+    # checks them on the guest, so the guest clock must stay within a few ms
+    # of ours. It drifts by about 4 ms in 20 minutes, so a time server runs on
+    # the guest (it needs the 6380 port forward) and tools/clocksync.sh
+    # corrects the clock every 20 seconds while the suite runs
+    # (evidence/vm/clock-sync.txt).
+    $GUEST_SSH "cd $GUEST_DIR && { slay -f guest-clock 2>/dev/null; (nohup ./guest-clock serve 6380 >/dev/null 2>&1 &); sleep 1; }"
     "$ROOT/tools/clocksync.sh" 2 | tee "$OUT/clock-sync.txt"
+    ( while sleep 20; do "$ROOT/tools/clocksync.sh" 2 | tail -1 | sed "s/^/$(date +%H:%M:%S) /"; done >> "$OUT/clock-sync.txt" 2>&1 ) &
+    SYNCPID=$!
     # --baseport: the helper servers the suite starts must not collide
     # with a second run on this host.
     ./runtest --host 127.0.0.1 --port "$QNX_PORT" --baseport 41000 "${SELECT[@]}" "$@" > "$OUT/t1-qnx.txt" 2>&1
     echo "runtest rc=$?" >> "$OUT/t1-qnx.txt"
+    kill "$SYNCPID" 2>/dev/null
+    $GUEST_SSH "slay -f guest-clock" 2>/dev/null
     $GUEST_SSH "cd $GUEST_DIR && ./valkey-cli -p 6379 shutdown nosave" 2>/dev/null
 else
     ./src/valkey-cli -p "$LINUX_PORT" shutdown nosave 2>/dev/null
