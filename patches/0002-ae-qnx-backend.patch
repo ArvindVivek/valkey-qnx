@@ -26,7 +26,7 @@ index 5489407..e582785 100644
      if ((eventLoop)->flags & AE_PROTECT_POLL) {                    \
 diff --git a/src/ae_qnx.c b/src/ae_qnx.c
 new file mode 100644
-index 0000000..c65fb43
+index 0000000..57c0771
 --- /dev/null
 +++ b/src/ae_qnx.c
 @@ -0,0 +1,505 @@
@@ -136,20 +136,20 @@ index 0000000..c65fb43
 +    int pipe_anchor; /* pipe read end pipe_ev is bound to */
 +
 +    int nbuckets;
-+    struct sigevent *bucket_ev;  /* registered events, one per bucket */
-+    unsigned char *bucket_hit;   /* bucket pulsed during this round */
-+    int *hits;                   /* buckets pulsed during this round */
++    struct sigevent *bucket_ev; /* registered events, one per bucket */
++    unsigned char *bucket_hit;  /* bucket pulsed during this round */
++    int *hits;                  /* buckets pulsed during this round */
 +    int nhits;
-+    struct sigevent pipe_ev;     /* registered event shared by all FIFOs */
++    struct sigevent pipe_ev; /* registered event shared by all FIFOs */
 +    int has_pipe_ev;
-+    int pipe_hit;                /* pipe_ev pulsed during this round */
++    int pipe_hit; /* pipe_ev pulsed during this round */
 +
 +    unsigned char *mask;  /* AE_READABLE | AE_WRITABLE the caller wants */
 +    unsigned char *armed; /* mask covered by an ionotify() arm in flight */
 +    unsigned char *flags; /* AE_QNX_QUEUED | AE_QNX_CHECKED | AE_QNX_PIPE */
 +    int *rearm;           /* fds to arm at the start of the next round */
 +    int nrearm;
-+    int *check;           /* fds to verify with poll() this round */
++    int *check; /* fds to verify with poll() this round */
 +    int ncheck;
 +    struct pollfd *pfds;
 +
@@ -536,7 +536,7 @@ index 0000000..c65fb43
 +    return "qnx";
 +}
 diff --git a/src/config.h b/src/config.h
-index 54e12bb..c8d2a8c 100644
+index 840d566..c588ca6 100644
 --- a/src/config.h
 +++ b/src/config.h
 @@ -133,6 +133,11 @@

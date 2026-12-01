@@ -104,20 +104,20 @@ typedef struct aeApiState {
     int pipe_anchor; /* pipe read end pipe_ev is bound to */
 
     int nbuckets;
-    struct sigevent *bucket_ev;  /* registered events, one per bucket */
-    unsigned char *bucket_hit;   /* bucket pulsed during this round */
-    int *hits;                   /* buckets pulsed during this round */
+    struct sigevent *bucket_ev; /* registered events, one per bucket */
+    unsigned char *bucket_hit;  /* bucket pulsed during this round */
+    int *hits;                  /* buckets pulsed during this round */
     int nhits;
-    struct sigevent pipe_ev;     /* registered event shared by all FIFOs */
+    struct sigevent pipe_ev; /* registered event shared by all FIFOs */
     int has_pipe_ev;
-    int pipe_hit;                /* pipe_ev pulsed during this round */
+    int pipe_hit; /* pipe_ev pulsed during this round */
 
     unsigned char *mask;  /* AE_READABLE | AE_WRITABLE the caller wants */
     unsigned char *armed; /* mask covered by an ionotify() arm in flight */
     unsigned char *flags; /* AE_QNX_QUEUED | AE_QNX_CHECKED | AE_QNX_PIPE */
     int *rearm;           /* fds to arm at the start of the next round */
     int nrearm;
-    int *check;           /* fds to verify with poll() this round */
+    int *check; /* fds to verify with poll() this round */
     int ncheck;
     struct pollfd *pfds;
 
