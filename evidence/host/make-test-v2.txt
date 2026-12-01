@@ -1,4 +1,4 @@
-# make test (the host gate), 2026-12-01T09:12:38Z, Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, after backend v2, the long double fix and the stats timing
+# make test (the host gate), 2026-12-01T10:30:20Z, Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, on the final tree (backend v2, AE_QNX_PROMOTE_FIRES 2, the long double fix)
 bash scripts/run-tests.sh
 
 == 1. tarball
@@ -60,7 +60,7 @@ PASS ld2stringFixed17: 300000 values, 0 mismatches
   SIM # ionotify_probe on the qnxsim model (host build): results describe the model, not QNX
   SIM P0 channel 1, side connection 1073741825, ALLOW_ANY_SERVER event registered
   SIM P1 arm idle TCP socket for input: ionotify returned 0 (armed)
-  SIM P1 pulse after peer write: yes, 10 us after the write, code=5 value=0x7
+  SIM P1 pulse after peer write: yes, 9 us after the write, code=5 value=0x7
   SIM P4 pulse value as sent: unchanged (sent 0x7, got 0x7)
   SIM P2 POLLARM when already readable+writable: returned 0x30000000 (INPUT bit set, OUTPUT bit set)
   SIM P2 pulses within 200 ms after that (expect 0, nothing armed): 0
