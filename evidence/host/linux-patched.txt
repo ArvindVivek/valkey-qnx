@@ -1,0 +1,123 @@
+# Linux checks of the patched tree (patches 0000-0002 on Valkey 9.2.1), WSL2
+# Ubuntu 26.04.1 LTS, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GoogleTest 1.17.0, Ubuntu clang-format version 18.1.8 (20ubuntu8)
+# repo commit 5e7d3aa, 2026-12-01T02:38Z. None of this is QNX.
+
+$ make -j24 BUILD_TLS=no   (patched 9.2.1)
+[exit 0]
+compiler warnings, patched build: 2; pristine 9.2.1 build, same flags: 2
+  ../../fmacros.h:54:9: warning: ‘_XOPEN_SOURCE’ redefined
+  script_lua.c:286:25: warning: initialization discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+
+$ make -C src -j24 BUILD_TLS=no valkey-unit-gtests
+[exit 0]
+warnings naming our files: 0
+
+$ ./src/unit/valkey-unit-gtests --gtest_filter=AeFileEventsTest.* --gtest_color=no
+Note: Google Test filter = AeFileEventsTest.*
+[==========] Running 8 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 8 tests from AeFileEventsTest
+[ RUN      ] AeFileEventsTest.IdleSocketReportsNothing
+[       OK ] AeFileEventsTest.IdleSocketReportsNothing (30 ms)
+[ RUN      ] AeFileEventsTest.ReadableIsLevelTriggered
+[       OK ] AeFileEventsTest.ReadableIsLevelTriggered (0 ms)
+[ RUN      ] AeFileEventsTest.DeletedEventStaysQuiet
+[       OK ] AeFileEventsTest.DeletedEventStaysQuiet (0 ms)
+[ RUN      ] AeFileEventsTest.WritableFiresAtOnce
+[       OK ] AeFileEventsTest.WritableFiresAtOnce (0 ms)
+[ RUN      ] AeFileEventsTest.PeerCloseWakesReader
+[       OK ] AeFileEventsTest.PeerCloseWakesReader (0 ms)
+[ RUN      ] AeFileEventsTest.PipeWriterCloseWakesReader
+[       OK ] AeFileEventsTest.PipeWriterCloseWakesReader (0 ms)
+[ RUN      ] AeFileEventsTest.OneActiveAmongManyIdle
+[       OK ] AeFileEventsTest.OneActiveAmongManyIdle (1 ms)
+[ RUN      ] AeFileEventsTest.ResizeKeepsEventsWorking
+[       OK ] AeFileEventsTest.ResizeKeepsEventsWorking (0 ms)
+[----------] 8 tests from AeFileEventsTest (32 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (32 ms total)
+[  PASSED  ] 8 tests.
+All UNIT TESTS PASSED!
+[exit 0]
+
+$ ./src/unit/valkey-unit-gtests --gtest_filter='AeFileEventsTest.*' --gtest_repeat=200
+[exit 0] iterations with 8 passed: 200; FAILED lines: 0
+
+$ ./src/unit/valkey-unit-gtests --gtest_filter='-CmdFlagsTest.*'   (patched, then pristine 9.2.1)
+[exit 1] patched:
+  [==========] 965 tests from 58 test suites ran. (4578 ms total)
+  [  PASSED  ] 945 tests.
+  [  SKIPPED ] 4 tests, listed below:
+  [  FAILED  ] 16 tests, listed below:
+[exit 1] pristine:
+  [==========] 957 tests from 57 test suites ran. (4597 ms total)
+  [  PASSED  ] 937 tests.
+  [  SKIPPED ] 4 tests, listed below:
+  [  FAILED  ] 16 tests, listed below:
+failed tests are the same in both: 16 tests
+  ObjectTest.metadata_changes_embed_threshold
+  ObjectTest.metadata_disabled
+  ThrottleReplTest.clientCobLimitsExempt
+  ThrottleReplTest.steadyStateNoThrottleCases
+  ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+  ThrottleReplTest.steadyStateThrottleDecreasingTrend
+  ThrottleReplTest.steadyStateThrottleIncreasingTrend
+  ThrottleReplTest.throttlerRemovedAfterFailover
+  ThrottleTest.criteriaMismatchPassesThrough
+  ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+  ThrottleTest.removeClient
+  ThrottleTest.strictestThrottlerNonThrottle
+  ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+  ThrottleTest.timeProcHappyCaseMultipleCall
+  ThrottleTest.timeProcHappyCaseOneCall
+  ThrottleTest.tokenAvailablePassesThrough
+
+$ ./src/unit/valkey-unit-gtests   (full run, patched / pristine: upstream crash, with or without the patches)
+Segmentation fault (core dumped)
+patched exit 139; last test started: [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+Segmentation fault (core dumped)
+pristine exit 139; last test started: [ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+
+$ smoke: patched valkey-server on Linux
+PING -> PONG; SET -> OK; GET -> world; valkey_version:9.2.1 multiplexing_api:epoll 
+
+$ ./runtest --single unit/type/string   (patched tree)
+[exit 0] ok=125 err=0
+
+$ clang-format-18 --dry-run --Werror <file>
+  src/ae_qnx.c: exit 0
+  src/ae.c: exit 0
+  src/config.h: exit 0
+  src/unit/test_ae_file_events.cpp: exit 0
+
+$ git apply --check on valkey-io/valkey unstable
+unstable at 5804dbf 2026-11-30
+  0000-ae-file-event-unit-tests.patch: exit 0
+  0001-qnx-build-support.patch: exit 0
+  0002-ae-qnx-backend.patch: exit 0
+make BUILD_TLS=no on patched unstable: exit 0
+valkey-unit-gtests build: exit 0
+  [==========] Running 13 tests from 2 test suites.
+  [==========] 13 tests from 2 test suites ran. (32 ms total)
+  [  PASSED  ] 13 tests.
+  clang-format-18 src/ae_qnx.c: exit 0
+  clang-format-18 src/ae.c: exit 0
+  clang-format-18 src/config.h: exit 0
+  clang-format-18 src/unit/test_ae_file_events.cpp: exit 0
+
+$ bench/count_fds.sh dry run against the Linux host build (measures Linux, not QNX)
+Mon Nov 30 18:40:29 PST 2026
+Linux ARVIND-PC 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 GNU/Linux
+server: /tmp/valkey-qnx-work/pristine/src/valkey-server  maxclients: 200  nbuckets assumed: 223
+multiplexing_api: epoll
+own descriptors of an idle server (fd of the first client): 13
+--- ls /proc/145795/fd
+0 1 2 3 4 5 6 7 8 9 10 11 12 
+idlehold: held 199
+connected_clients: 200 (asked 200: 199 idle plus this valkey-cli)
+highest client fd: 212
+margin below bucket 222: 10
+largest maxclients with every client fd below nbuckets: 210
+PASS fds: 13 own descriptors; with 200 clients the highest fd is 212, 10 below the last bucket
+[exit 0]

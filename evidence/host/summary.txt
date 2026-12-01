@@ -1,0 +1,102 @@
+Host-side results, Windows session, 2026-11-30
+==============================================
+
+Nothing here ran on QNX. No QNX SDP and no VMware guest existed yet. These
+are the checks that need neither: the host gate (`make test`) on each host,
+and the patched Valkey tree on Linux. QNX results go to evidence/vm/.
+
+Files
+  gate-wsl.txt                 full `make test` output, WSL2, final commit of the fixes
+  gate-gitbash.txt             full output, Windows native (Git Bash), same commit
+  gate-gitbash-as-cloned.txt   Windows native before any fix (commit 28b79a8)
+  linux-patched.txt            patched tree on Linux: build, real GoogleTest,
+                               smoke, clang-format-18, apply to unstable,
+                               count_fds.sh dry run
+
+Host gate (`make test`), by host
+--------------------------------
+                                    passed  failed  native backend  verified
+  macOS (Mac phase, 28b79a8)          21       0    kqueue          no: taken from docs/build-plan.md
+  WSL2 Ubuntu 26.04, as cloned         9      13    epoll           yes (28b79a8)
+  WSL2 Ubuntu 26.04, after fixes      21       0    epoll           yes (5e7d3aa; fresh clone, empty work dir;
+                                                                    plus 3 more runs in a row on the same tree)
+  Git Bash, as cloned                  1       1    -               yes (28b79a8; the script stops at step 2)
+  Git Bash, after fixes                3      19    -               yes (5e7d3aa)
+
+WSL2: Ubuntu 26.04.1, kernel 6.6.87.2-microsoft-standard-WSL2, gcc 15.2.0,
+GNU Make 4.4.1, run as root. Git Bash: MINGW64 3.4.10, bash 5.2.26, git
+2.45.2.windows.1; no make, no cc, gcc or clang on PATH. Python 3.12.1 and
+Node 22.11 are installed on Windows, but nothing in this repo uses either.
+
+Per-check counts inside the gate on Linux: conformance native 24/24,
+ae_qnx over qnxsim 29/29, the ALLOW_ANY_SERVER build 29/29, patch 0000's
+file 8/8 native and 8/8 over qnxsim (gtest_lite), probe 30 observations,
+A/B dry run 8 median rows and 4 ratio rows. The repo records only some of
+the Mac's per-check counts (8/8 and 8 median rows, in the build plan);
+those match.
+
+Why Linux failed as cloned (13 failures, 4 causes; all in the harness)
+----------------------------------------------------------------------
+1. Host build of unpatched upstream failed, which took the smoke test and
+   the bench dry run with it (3 failures): `make -C pristine -j24
+   valkey-server valkey-cli valkey-benchmark` starts three sub-makes that
+   race on deps/ ("jemalloc/jemalloc.h: No such file"). Fix: one make in
+   src/. Commit 6a59ab4.
+2. Everything that compiles tests/qnxsim (8 failures): under -std=c11 glibc
+   hides union sigval, clock_gettime() and S_IFMT without a feature macro.
+   Fix: _DEFAULT_SOURCE in qnxsim_prelude.h on Linux. Commit d515cbb.
+3. Strict compile of tests/ae_conformance.c and of patch 0000's file on
+   gtest_lite (2 failures): system headers were read before Valkey's
+   fmacros.h, which then redefined _XOPEN_SOURCE (an error under -Werror).
+   Fix: include fmacros.h first, as upstream's own generated_wrappers.hpp
+   does. Commit d515cbb.
+4. Same strict compile of patch 0000's file: gtest_lite's GTEST_SKIP() was
+   an if/else and tripped gcc 15's -Wdangling-else. Fix in gtest_lite only.
+   Commit d515cbb. (Counted with cause 3: the same check failed for both.)
+
+src/ae_qnx.c and patch 0000 needed no change to pass. Patches 0001 and
+0002 changed only in whitespace, for clang-format-18 (commit 32b397e).
+
+Why Windows native fails
+------------------------
+As cloned: Git for Windows (core.autocrlf=true) checked every file out
+with CRLF; `read` kept the CR of each patches/series line and the patch
+file was not found. Fixed by .gitattributes (601c021) and by applying
+patches with core.autocrlf=false (6a59ab4).
+After the fixes: the three checks that need no compiler pass (tarball
+sha256; 3 patches apply to 9.2.1 and 0002 equals src/ae_qnx.c; the bench
+scripts parse). The other 19 fail with "cc: command not found" or "make:
+command not found". That is the host, not the code: Git for Windows ships
+neither. The host gate on this PC runs in WSL.
+
+Other differences seen
+----------------------
+- The probe over qnxsim prints different poll() bits on Linux than on
+  macOS for P3 and P5 (host kernel behavior passed through by the model);
+  see docs/day1-probes.md, "The same run on Linux".
+- upstream's `runtest` writes colored `[ok]` lines even into a file, so the
+  runbook's `grep -c '^\[ok\]'` counted 0. The runbook now strips the
+  color codes first.
+
+Patched tree on Linux (linux-patched.txt), all verified by running
+-------------------------------------------------------------------
+- Patches 0000-0002 apply with `git apply --check` to 9.2.1 (d1a5517) and
+  to unstable (5804dbf, 2026-11-30).
+- `make BUILD_TLS=no`: builds; 2 compiler warnings, the same 2 as the
+  pristine build (both in upstream's Lua module).
+- Real GoogleTest 1.17, epoll: AeFileEventsTest 8/8; 200 repeats, 0
+  failures. On patched unstable: AeFileEventsTest and AeTest, 13/13.
+- Upstream's unit suite without CmdFlagsTest: patched 945 passed, 16
+  failed, 4 skipped of 965; pristine 937 passed, 16 failed, 4 skipped of
+  957. Same 16 failures. A full run segfaults in
+  CmdFlagsTest.TestWriteFirstkeyOnly with and without the patches.
+- Smoke: PING/SET/GET, multiplexing_api:epoll. One Tcl file
+  (unit/type/string): 125 ok, 0 err. The full Tcl suite was not run.
+- clang-format-18 --dry-run --Werror: clean on all four touched files.
+
+Not verified here (needs QNX)
+-----------------------------
+Every claim about QNX: that the cross-build links, that stock Valkey fails
+to start, that ae_qnx.c works on the real kernel, every probe answer, and
+count_fds.sh on the guest (its Linux dry run: 13 own descriptors, highest
+fd 212 with 200 clients).

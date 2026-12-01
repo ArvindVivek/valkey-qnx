@@ -1,0 +1,13 @@
+# host gate, Windows native, as first cloned (commit 28b79a8, core.autocrlf=true, no .gitattributes): every file CRLF
+# run as: bash scripts/run-tests.sh; the script stops at the first failed step
+
+== 1. tarball
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+PASS tarball sha256
+
+== 2. patches
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+error: can't open patch 'C:/Users/arvin/Documents/Hackathons/QNX Global Hackathon 2026/valkey-qnx/patches/0000-ae-file-event-unit-tests.patch?': No such file or directory
+fetch-and-build: patch does not apply cleanly: 0000-ae-file-event-unit-tests.patch
+FAIL patches
+# exit status 1

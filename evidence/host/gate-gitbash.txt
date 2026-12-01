@@ -1,0 +1,97 @@
+# host gate, Windows native: Git Bash (MINGW64_NT-10.0-26300 3.4.10-87d57229.x86_64), bash 5.2.26(1)-release, git 2.45.2.windows.1
+# no make, cc, gcc or clang on PATH; run as: bash scripts/run-tests.sh
+# repo commit 5e7d3aa, 2026-12-01T02:37Z
+
+== 1. tarball
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+PASS tarball sha256
+
+== 2. patches
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+applied 0000-ae-file-event-unit-tests.patch
+applied 0001-qnx-build-support.patch
+applied 0002-ae-qnx-backend.patch
+patched tree ready: /tmp/valkey-qnx-work/patched
+PASS 3 patches apply cleanly to 9.2.1; 0002 matches src/ae_qnx.c
+
+== 3. strict compile
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: src/ae_qnx.c (qnxsim headers)
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: src/ae_qnx.c -DAE_QNX_ANY_SERVER=1 (qnxsim headers)
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: tests/qnxsim/qnxsim.c
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: probes/ionotify_probe.c (qnxsim headers)
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: tests/ae_conformance.c
+scripts/run-tests.sh: line 57: cc: command not found
+FAIL strict: tests/ae_deps_shim.c
+scripts/run-tests.sh: line 66: cc: command not found
+FAIL strict: tools/idlehold.c
+scripts/run-tests.sh: line 68: c++: command not found
+FAIL strict: patches/0000 test_ae_file_events.cpp
+
+== 4. host build of unpatched upstream
+/c/Users/arvin/Documents/Hackathons/QNX Global Hackathon 2026/valkey-qnx/scripts/fetch-and-build.sh: line 87: make: command not found
+fetch-and-build: host build failed (log: /tmp/valkey-qnx-work/host-build.log)
+FAIL host build
+
+== 5. smoke test
+FAIL smoke (no server binary)
+
+== 6. ae conformance suite
+scripts/run-tests.sh: line 112: cc: command not found
+FAIL build ae objects
+ls: cannot access '/tmp/valkey-qnx-work/bin/native-*.o': No such file or directory
+scripts/run-tests.sh: line 125: cc: command not found
+scripts/run-tests.sh: line 128: out: unbound variable
+FAIL conformance native
+ls: cannot access '/tmp/valkey-qnx-work/bin/sim-*.o': No such file or directory
+scripts/run-tests.sh: line 132: cc: command not found
+scripts/run-tests.sh: line 135: out: unbound variable
+FAIL conformance ae_qnx over qnxsim
+scripts/run-tests.sh: line 112: cc: command not found
+FAIL build ae objects (ALLOW_ANY_SERVER)
+ls: cannot access '/tmp/valkey-qnx-work/bin/simany-*.o': No such file or directory
+scripts/run-tests.sh: line 144: cc: command not found
+scripts/run-tests.sh: line 147: out: unbound variable
+FAIL conformance ae_qnx ALLOW_ANY_SERVER build over qnxsim
+
+== 7. patches/0000 gtest file (gtest_lite runner)
+ls: cannot access '/tmp/valkey-qnx-work/bin/native-*.o': No such file or directory
+scripts/run-tests.sh: line 155: c++: command not found
+FAIL build test_ae_file_events.cpp native
+ls: cannot access '/tmp/valkey-qnx-work/bin/sim-*.o': No such file or directory
+scripts/run-tests.sh: line 155: c++: command not found
+FAIL build test_ae_file_events.cpp sim
+
+== 8. day-1 probe over qnxsim
+scripts/run-tests.sh: line 167: cc: command not found
+FAIL probe build
+
+== 9. bench scripts (dry run on this host)
+FAIL bench dry run (no valkey-benchmark or idlehold)
+PASS bench/run_vm_tests.sh and count_fds.sh parse
+
+== summary: 3 passed, 19 failed
+  failed: strict: src/ae_qnx.c (qnxsim headers)
+  failed: strict: src/ae_qnx.c -DAE_QNX_ANY_SERVER=1 (qnxsim headers)
+  failed: strict: tests/qnxsim/qnxsim.c
+  failed: strict: probes/ionotify_probe.c (qnxsim headers)
+  failed: strict: tests/ae_conformance.c
+  failed: strict: tests/ae_deps_shim.c
+  failed: strict: tools/idlehold.c
+  failed: strict: patches/0000 test_ae_file_events.cpp
+  failed: host build
+  failed: smoke (no server binary)
+  failed: build ae objects
+  failed: conformance native
+  failed: conformance ae_qnx over qnxsim
+  failed: build ae objects (ALLOW_ANY_SERVER)
+  failed: conformance ae_qnx ALLOW_ANY_SERVER build over qnxsim
+  failed: build test_ae_file_events.cpp native
+  failed: build test_ae_file_events.cpp sim
+  failed: probe build
+  failed: bench dry run (no valkey-benchmark or idlehold)
+# exit status 1

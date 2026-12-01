@@ -1,0 +1,97 @@
+# host gate, WSL2: Ubuntu 26.04.1 LTS, 6.6.87.2-microsoft-standard-WSL2, cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU Make 4.4.1
+# repo commit 5e7d3aa, 2026-12-01T02:37Z, fresh clone, empty work dir, run as root
+bash scripts/run-tests.sh
+
+== 1. tarball
+fetching https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+PASS tarball sha256
+
+== 2. patches
+tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
+applied 0000-ae-file-event-unit-tests.patch
+applied 0001-qnx-build-support.patch
+applied 0002-ae-qnx-backend.patch
+patched tree ready: /tmp/valkey-qnx-work/patched
+PASS 3 patches apply cleanly to 9.2.1; 0002 matches src/ae_qnx.c
+
+== 3. strict compile
+PASS strict: src/ae_qnx.c (qnxsim headers)
+PASS strict: src/ae_qnx.c -DAE_QNX_ANY_SERVER=1 (qnxsim headers)
+PASS strict: tests/qnxsim/qnxsim.c
+PASS strict: probes/ionotify_probe.c (qnxsim headers)
+PASS strict: tests/ae_conformance.c
+PASS strict: tests/ae_deps_shim.c
+PASS strict: tools/idlehold.c
+PASS strict: patches/0000 test_ae_file_events.cpp
+
+== 4. host build of unpatched upstream
+host build ok: /tmp/valkey-qnx-work/pristine/src/valkey-server
+PASS upstream 9.2.1 builds on Linux
+
+== 5. smoke test
+idlehold: held 200; connected_clients:201
+PASS idlehold: 200 idle clients held
+PING -> PONG; SET -> OK; GET -> world; multiplexing_api:epoll
+PASS smoke: PING/SET/GET/SHUTDOWN (epoll)
+
+== 6. ae conformance suite
+# backend: epoll
+# 24/24 passed
+PASS conformance native: 24/24 passed
+# backend: qnx
+# qnxsim: ionotify=2043 arms=2035 pulses=13 merged=0 cancelled_by_poll=114 refused=0
+# 29/29 passed
+PASS conformance ae_qnx over qnxsim: 29/29 passed
+# backend: qnx
+# qnxsim: ionotify=2071 arms=2063 pulses=12 merged=1 cancelled_by_poll=178 refused=0
+# 29/29 passed
+PASS conformance ae_qnx ALLOW_ANY_SERVER build over qnxsim: 29/29 passed
+
+== 7. patches/0000 gtest file (gtest_lite runner)
+# gtest_lite: 8/8 passed, 0 skipped
+PASS test_ae_file_events.cpp native:  8/8 passed, 0 skipped
+# gtest_lite: 8/8 passed, 0 skipped
+PASS test_ae_file_events.cpp sim:  8/8 passed, 0 skipped
+
+== 8. day-1 probe over qnxsim
+  SIM # ionotify_probe on the qnxsim model (host build): results describe the model, not QNX
+  SIM P0 channel 1, side connection 1073741825, ALLOW_ANY_SERVER event registered
+  SIM P1 arm idle TCP socket for input: ionotify returned 0 (armed)
+  SIM P1 pulse after peer write: yes, 11 us after the write, code=5 value=0x7
+  SIM P4 pulse value as sent: unchanged (sent 0x7, got 0x7)
+  SIM P2 POLLARM when already readable+writable: returned 0x30000000 (INPUT bit set, OUTPUT bit set)
+  SIM P2 pulses within 200 ms after that (expect 0, nothing armed): 0
+  SIM P3 TCP peer close while armed for input: pulse yes; poll() revents: IN 
+  SIM P3 read() after peer close returns 0
+  SIM P3 TCP peer half-close (SHUT_WR): pulse yes; poll() revents: IN 
+  SIM P5 arm pipe read end: returned 0 (ok)
+  SIM P5 pipe data: pulse yes
+  SIM P5 pipe writer close: pulse yes; poll() revents: HUP 
+  SIM P6 one ALLOW_ANY_SERVER event armed on two sockets: 0 / 0 (both accepted)
+  SIM P6 pulses after both peers write (1 = merged, 2 = separate): 1
+  SIM P6 event bound to fd a, armed on fd b: ionotify 0; pulses delivered: 1
+  SIM P7 same fd armed twice, one write: 1 pulse(s)
+  SIM P10 arm, then poll() the same fd, then peer writes: 0 pulse(s) (0 = poll() cancelled the arm)
+  SIM P11 fstat: socket is S_IFSOCK yes, pipe is S_IFIFO yes
+  SIM P11 events registered against a socket anchor (fd 3) and a pipe anchor (fd 4)
+  SIM P11a socket-bound event armed on a TCP socket: ionotify 0; pulses after a peer write: 1 (1 = works)
+  SIM P11b socket-bound event armed on an AF_UNIX socket: ionotify 0; pulses after a peer write: 1 (1 = works)
+  SIM P11c pipe-bound event armed on another pipe: ionotify 0; pulses after a write: 1 (1 = works)
+  SIM P11d socket-bound event armed on two sockets: 0 / 0; pulses after both write: 1 (1 = merged, 2 = separate)
+  SIM P11e socket-bound event armed on a pipe (wrong server): ionotify 0 (accepted); pulses after a write: 0 (0 = binding enforced)
+  SIM P11f socket anchor closed, event armed on a TCP socket: ionotify 0; pulses: 1 (1 = bound to the server, 0 = bound to the anchor)
+  SIM P9 TimerTimeout(NULL time) then receive on empty channel: Connection timed out after 1 us
+  SIM P9 TimerTimeout(time 0) then receive on empty channel: Connection timed out after 1 us (time 0 is immediate)
+  SIM P8 RLIMIT_SIGEVENT_NP: getrlimit failed: Invalid argument
+  SIM P8 MsgRegisterEvent until failure: 256 registered, then Resource temporarily unavailable
+  SIM P8 RLIMIT_NOFILE: soft 10240, hard 1048576; FD_SETSIZE 1024
+  SIM # done
+PASS probe ran over qnxsim: 30 observations
+
+== 9. bench scripts (dry run on this host)
+PASS bench/run_ab.sh dry run: 8 median rows, 4 ratio rows
+PASS bench/run_vm_tests.sh and count_fds.sh parse
+
+== summary: 21 passed, 0 failed
+# exit status 0
