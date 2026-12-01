@@ -4,7 +4,8 @@
 # Runs ON the QNX guest (ksh), next to qnxmsg.so and qnxmsg-cli.
 #
 #   sh bench.sh [dir with valkey-server and valkey-benchmark]
-#   N=50000 REPS=5 OUT=./bench-out PORT=7412 are the defaults.
+#   N=50000 REPS=5 OUT=./bench-out PORT=7412 are the defaults. SETUP="text" goes into meta.txt
+#   (say whether other guests were running).
 #
 # Three clients are timed, in an order that rotates every repetition:
 #   msg      qnxmsg-cli -b N              MsgSend to the module
@@ -119,8 +120,8 @@ awk -F, '
     }' "$OUT/medians.csv" > "$OUT/ratios.csv"
 
 {
-    echo "M5: MsgSend front door against TCP loopback. Development numbers:"
-    echo "measured on a QEMU/KVM guest while other guests ran on the same PC."
+    echo "M5: MsgSend front door against TCP loopback."
+    echo "${SETUP:-Measured on a QEMU/KVM guest; set SETUP to say what else was running on the PC.}"
     echo "date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
     echo "system: $(uname -s) $(uname -r) $(uname -m), $(pidin info | sed -n 1p)"
     echo "server: $("$BIN/valkey-server" --version)"
@@ -135,5 +136,5 @@ awk -F, '
 "$BIN/valkey-cli" -p "$PORT" SHUTDOWN NOSAVE > /dev/null 2>&1
 wait $SRV 2>/dev/null
 trap - EXIT
-echo "ratios (msg divided by TCP; development numbers):"
+echo "ratios (msg divided by TCP):"
 cat "$OUT/ratios.csv"

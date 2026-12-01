@@ -1,69 +1,69 @@
-# probes/notify_cost.c on a QNX 8.0.0 QEMU/KVM guest (2 vCPUs, 4 GB), run while other guests were running on the same host: DEVELOPMENT NUMBERS.
+# probes/notify_cost.c on a QNX 8.0.0 QEMU/KVM guest (2 vCPUs, 4 GB), quiet-machine run of 2026-12-01: one guest, idle PC, QNX 8.0.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 vCPUs, 4 GB; no other guest was running (host load average 2.3 to 3.0 during the runs, which is this guest's own two vCPUs).
 # These are costs of single calls on a virtual guest, not published throughput. Verified by running.
 # Question: what does one readiness question cost per fd? select() and poll() answer for all fds in one call;
 # ionotify() is one kernel message per fd.
 # (select() only appears for N=1500: with N=3000 the server-side fds reach 6003, beyond FD_SETSIZE 4096.)
+# Medians of the three runs, 1500 sockets: select() 338 ns per fd, poll() 354, ionotify(POLL) 7075, ionotify(POLLARM) 7283 (21 and 22 times select()).
+# Medians, 3000 sockets: poll() 323 ns per fd, ionotify(POLL) 7155, ionotify(POLLARM) 7047. No run had an outlier.
 
 $ ./notify_cost 1500 30      (three runs)
 notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                337 ns per fd
-select(), all fds in one call              321 ns per fd
-ionotify(POLL), one call per fd           8416 ns per fd
-ionotify(POLLARM), one call per fd        8338 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed             599 ns per fd
-write() then read() of one byte          37756 ns per pair of calls
-arm, write, receive the pulse, read      54023 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      361 ns per pair of calls
+poll(), all fds in one call                365 ns per fd
+select(), all fds in one call              330 ns per fd
+ionotify(POLL), one call per fd           7408 ns per fd
+ionotify(POLLARM), one call per fd        7283 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             329 ns per fd
+write() then read() of one byte          39059 ns per pair of calls
+arm, write, receive the pulse, read      48268 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      355 ns per pair of calls
 
 notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                335 ns per fd
-select(), all fds in one call              322 ns per fd
-ionotify(POLL), one call per fd           7611 ns per fd
-ionotify(POLLARM), one call per fd        7441 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed             521 ns per fd
-write() then read() of one byte          40832 ns per pair of calls
-arm, write, receive the pulse, read      51167 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      357 ns per pair of calls
+poll(), all fds in one call                348 ns per fd
+select(), all fds in one call              338 ns per fd
+ionotify(POLL), one call per fd           7075 ns per fd
+ionotify(POLLARM), one call per fd        7155 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             358 ns per fd
+write() then read() of one byte          39657 ns per pair of calls
+arm, write, receive the pulse, read      48361 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      353 ns per pair of calls
 
 notify_cost: 1500 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                363 ns per fd
-select(), all fds in one call              334 ns per fd
-ionotify(POLL), one call per fd           7659 ns per fd
-ionotify(POLLARM), one call per fd        8513 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed             411 ns per fd
-write() then read() of one byte          40442 ns per pair of calls
-arm, write, receive the pulse, read      51026 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      358 ns per pair of calls
+poll(), all fds in one call                354 ns per fd
+select(), all fds in one call              341 ns per fd
+ionotify(POLL), one call per fd           6591 ns per fd
+ionotify(POLLARM), one call per fd        7570 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             341 ns per fd
+write() then read() of one byte          39160 ns per pair of calls
+arm, write, receive the pulse, read      48314 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      345 ns per pair of calls
 
-
-$ ./notify_cost 3000 30      (three runs; the first run's two outliers coincide with load on the host)
+$ ./notify_cost 3000 30      (three runs)
 notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                500 ns per fd
-select(): fd 6003 does not fit FD_SETSIZE 4096
-ionotify(POLL), one call per fd           8401 ns per fd
-ionotify(POLLARM), one call per fd       22952 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed            6898 ns per fd
-write() then read() of one byte         231702 ns per pair of calls
-arm, write, receive the pulse, read     379710 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      519 ns per pair of calls
-
-notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                421 ns per fd
-select(): fd 6003 does not fit FD_SETSIZE 4096
-ionotify(POLL), one call per fd           8198 ns per fd
-ionotify(POLLARM), one call per fd        8148 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed             419 ns per fd
-write() then read() of one byte          40508 ns per pair of calls
-arm, write, receive the pulse, read      51816 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      357 ns per pair of calls
+poll(), all fds in one call                358 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096 (use N <= 1500)
+ionotify(POLL), one call per fd           6931 ns per fd
+ionotify(POLLARM), one call per fd        7047 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             347 ns per fd
+write() then read() of one byte          38623 ns per pair of calls
+arm, write, receive the pulse, read      49129 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      347 ns per pair of calls
 
 notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
-poll(), all fds in one call                376 ns per fd
-select(): fd 6003 does not fit FD_SETSIZE 4096
-ionotify(POLL), one call per fd           9298 ns per fd
-ionotify(POLLARM), one call per fd        8078 ns per fd  (arms renewed, never fired)
-poll() over fds that are armed             491 ns per fd
-write() then read() of one byte          36641 ns per pair of calls
-arm, write, receive the pulse, read      52543 ns per cycle
-MsgSendPulse() then MsgReceivePulse()      360 ns per pair of calls
+poll(), all fds in one call                316 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096 (use N <= 1500)
+ionotify(POLL), one call per fd           7155 ns per fd
+ionotify(POLLARM), one call per fd        6981 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             347 ns per fd
+write() then read() of one byte          40276 ns per pair of calls
+arm, write, receive the pulse, read      50301 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      359 ns per pair of calls
 
+notify_cost: 3000 idle TCP sockets, 30 rounds; nanoseconds per fd
+poll(), all fds in one call                323 ns per fd
+select(): fd 6003 does not fit FD_SETSIZE 4096 (use N <= 1500)
+ionotify(POLL), one call per fd           7215 ns per fd
+ionotify(POLLARM), one call per fd        7222 ns per fd  (arms renewed, never fired)
+poll() over fds that are armed             330 ns per fd
+write() then read() of one byte          38494 ns per pair of calls
+arm, write, receive the pulse, read      49283 ns per cycle
+MsgSendPulse() then MsgReceivePulse()      347 ns per pair of calls

@@ -1,8 +1,8 @@
-M5: MsgSend front door against TCP loopback. Development numbers:
-measured on a QEMU/KVM guest while other guests ran on the same PC.
-date: 2026-12-01 09:25:29 UTC
-system: QNX 8.0.0 x86pc, CPU:X86_64 Release:8.0.0  FreeMem:3810MB/4095MB BootTime:Dec 01 09:19:34 UTC 2026
-server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=f1eb223a820e1743
+M5: MsgSend front door against TCP loopback.
+Quiet-machine run of 2026-12-01: one guest, idle PC, QNX 8.0 x86_64 under QEMU 10.2.1 with KVM inside WSL2 (nested under Hyper-V), 2 virtual CPUs, 4 GB.
+date: 2026-12-01 13:40:29 UTC
+system: QNX 8.0.0 x86pc, CPU:X86_64 Release:8.0.0  FreeMem:3809MB/4095MB BootTime:Dec 01 12:37:57 UTC 2026
+server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=e91665e55fb4530e
 multiplexing: multiplexing_api:qnx
 one client, pipeline 1, 50000 requests per run, 5 repetitions, medians; SET and GET of key 'key:__rand_int__', value 'xxx'
 clients: msg = qnxmsg-cli -b; tcp = valkey-benchmark -c 1 -P 1; tcploop = qnxmsg-cli -T (same loop, TCP socket)

@@ -1,5 +1,5 @@
 cmd,ratio,throughput,p50_latency,p99_latency
-SET,msg/tcp,10.24,0.058,0.199
-SET,msg/tcploop,8.21,0.053,0.215
-GET,msg/tcp,11.03,0.051,0.168
-GET,msg/tcploop,8.43,0.046,0.187
+SET,msg/tcp,10.43,0.046,0.189
+SET,msg/tcploop,8.65,0.042,0.197
+GET,msg/tcp,11.02,0.037,0.172
+GET,msg/tcploop,9.16,0.034,0.178
