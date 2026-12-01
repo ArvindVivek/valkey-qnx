@@ -72,8 +72,8 @@ stops at 256 file descriptors: the server exits at startup with "Failed
 creating the event loop" unless it is capped at 127 clients. This project
 makes Valkey build for QNX and adds a QNX event-loop backend, `ae_qnx.c`,
 built on `ionotify()` and pulses. On a QNX 8.0 x86_64 guest the patched
-server starts with its default settings and held 3900 idle clients while
-still answering, the most we tried. (Every measured number in this form
+server starts with its default settings and held 4700 idle clients while
+still answering, which fills the guest's own socket table. (Every measured number in this form
 comes from one QNX 8.0 x86_64 guest under QEMU/KVM, not from hardware.)
 
 ### How it works
@@ -82,36 +82,47 @@ Each socket is armed with `ionotify()`; when it becomes ready, the kernel
 sends a pulse to a private channel and the loop wakes in
 `MsgReceivePulse()`. A QNX process can register only 256 events
 (`RLIMIT_SIGEVENT_NP`, a hard limit), so sockets share 223 events in
-buckets. Each bucket event is registered against one socket the loop
+buckets, with the quiet sockets in a quarter of them and the busy ones
+in the rest. Each bucket event is registered against one socket the loop
 keeps open, so no event needs the flag the QNX docs advise against. A
-pulse says which bucket woke; one zero-timeout `poll()` over just that
-bucket's sockets says exactly which are ready. That lesson comes from
+pulse says which bucket woke; asking each armed socket of that bucket
+again with `ionotify()` says exactly which are ready and arms the rest
+again in the same kernel message. The loop also serves Valkey's
+high-priority event loop. The check-after-pulse lesson comes from
 qnx-async-rust (https://github.com/PsychoPunkSage/qnx-async-rust),
 credited in the README.
 
 ### How we know it works
 
 - Valkey's own Tcl test suite, run from a Linux host against the server
-  on QNX in external-server mode: 3260 passed and 9 failed. The same
-  tests against a Linux server: 3271 passed, 0 failed. Of the nine, five
-  come from one QNX libc function (`printf` of a `long double`), and four
-  from the test client and the server being two machines. None is in the
-  event loop. The README explains each.
+  on QNX in external-server mode: 3269 passed and 0 failed. The same
+  tests against a Linux server: 3271 passed, 0 failed (two tests run only
+  with jemalloc). The first run on QNX had nine failures and none was in
+  the event loop: five came from QNX's `printf` of a `long double`, which
+  the port now formats exactly, and four from the test client and the
+  server being two machines, which the test run now accounts for. The
+  README explains each.
 - Eight GoogleTest cases for the event-loop contract, written to go
-  upstream on their own: 8 of 8 on QNX in Valkey's own unit-test binary.
-- A conformance suite for the backend: 24 of 24 on QNX.
+  upstream on their own: 8 of 8 on QNX in Valkey's own unit-test binary,
+  and that whole binary: 942 passed, with the same 16 failures as
+  unpatched Valkey on Linux.
+- A conformance suite for the backend: 40 of 40 on QNX.
+- The same patches applied to the current development branch of Valkey
+  (`unstable`) build for QNX and pass the on-target checks.
 - A probe program that checks each kernel behavior the design relies on:
   30 observations on QNX, recorded next to what the QNX docs led us to
   expect.
 - A benchmark against `select()` rebuilt for 4096 sockets on the same
-  guest, three repetitions, order flipped each time. Only ratios between the
+  guest, five repetitions, order flipped each time. Only ratios between the
   two are reported, no absolute speeds, and they are development numbers
   from a busy machine: with one active client
-  among 3000 idle ones the port serves 9 to 10 times the requests of
-  `select()`, at about an eighth of the p99 latency; with no idle
-  clients the two are close (0.78 to 1.07); with 500 busy clients on top
-  of 3000 idle ones the port is slower (0.57 to 0.65 of the throughput).
-  The full table is `evidence/vm/ab/ratios.csv`.
+  among 3000 idle ones the port serves 9.71 to 10.50 times the requests of
+  `select()`, at 0.11 of the p99 latency; with no idle
+  clients the two are close (0.90 to 0.99 for one client); with 500 busy clients on top
+  of 3000 idle ones the port is slower (0.67 to 0.78 of the throughput),
+  and a probe shows why: one `ionotify()` costs about 8 microseconds and
+  `select()` about 0.3 per socket. The full table is
+  `evidence/vm/ab/ratios.csv`.
 
 ### How we built it
 
@@ -125,24 +136,34 @@ upstream source.
 ### Challenges
 
 - The 256-event limit per process, which rules out one event per socket.
-- `poll()` cancels pending `ionotify()` arms, so every checked socket
-  must be armed again. The probe confirmed it on QNX.
-- QNX reports no hang-up for a closed peer; the `poll()` check sees it
-  as readable and the read returns 0.
+- A first version checked each pulsed bucket with `poll()`, which cancels
+  `ionotify()` arms, so every polled socket had to be armed again: 5.3
+  arm calls and 5.3 polled sockets for each event when busy and idle clients
+  shared buckets. Measuring that, and rewriting the loop around one message
+  per socket and busy and quiet buckets, brought it to 2.5 calls per event.
+- QNX reports no hang-up for a closed peer; `ionotify()` reports it as
+  readable and the read returns 0.
+- Running on a guest with two virtual CPUs, the network stack itself
+  (`io-sock`) deadlocked under load. We captured it through the debugger,
+  reproduced it with no Valkey code at all, and found the one setting that
+  avoids it; it is documented in the repo.
 - What only the real target showed, none of it in the event loop: QNX's
   main thread has a 512 KB stack, and Valkey's compressor keeps a 512 KB
   table on it, so saving any compressible value killed the server;
   `gettimeofday()` with a timezone argument crashes; a mutex locked
-  before `fork()` cannot be unlocked by the child, so daemonizing hung.
-  Valkey's own test suite found the first of these, not our tests.
+  before `fork()` cannot be unlocked by the child, so daemonizing hung;
+  `printf("%.17Lf")` is not exact, so five commands returned wrong text.
+  Valkey's own test suite found the stack and `printf` problems, not our
+  tests.
 
 ### What's next
 
-Repeat the benchmark on a quiet machine. Open the pull requests: the
-unit tests and the QNX support to valkey-io/valkey, and the recipe to
-qnx-ports/build-files (the recipe already builds x86_64 and aarch64le).
-Work around the `long double` formatting. Implement Valkey's
-event-prioritization hook for this backend. Test on aarch64 hardware.
+Repeat the benchmark on a quiet machine with one command
+(`scripts/quiet-ab.sh`). Open the pull requests: the unit tests and the
+QNX support to valkey-io/valkey, and the recipe to qnx-ports/build-files
+(the recipe already builds x86_64 and aarch64le). Run the guest on
+aarch64le once the QNX emulation package is installed, and then on
+hardware.
 
 ### Evidence of QNX use
 

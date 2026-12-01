@@ -56,7 +56,7 @@ after every boot, before network load). `bench/run_vm_tests.sh` and
 | `soak-per_cpu_timers-0.txt` | 4 GB, 2 vCPU | 0 | **1000 of 1000 iterations, no hang** (about 35 minutes; the same soak hung the default setting at iteration 43 and 12) |
 | `soak-1vcpu-per_cpu_timers-1.txt` | 2 GB, **1 vCPU** | 1 (default) | 300 of 300 iterations, no hang (the same load hung a two-vCPU guest by iteration 43, 12, 9 and 4) |
 | `soak-2vcpu-per_cpu_timers-1-run2.txt` | 2 GB, 2 vCPU | 1 (default) | hung at iteration 12 (control for the rows above) |
-| `evidence/vm/ab/meta.txt` | 4 GB, 2 vCPU | 0 | AB_RESULT |
+| `evidence/vm/ab/meta.txt` | 4 GB, 2 vCPU | 0 | the REPS=5 A/B benchmark (240 server runs, about 50 minutes of 3000-connection load) ran to the end twice with the sysctl set (and with other guests running), no hang |
 
 A control run with the default setting and two CPUs hangs within 4 to 43
 iterations every time it was tried; with the sysctl set (or one CPU) the same

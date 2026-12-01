@@ -87,7 +87,7 @@ Ranked by how likely each is to cost a day.
 |---|---|---|---|
 | 1 | No epoll/kqueue; `select()` capped at 256 | verified | `ae_qnx.c` (patch 0002) |
 | 2 | 256 registered events per process | verified (docs) | buckets, `fd % nbuckets` |
-| 3 | Hang-ups not reported by ionotify; pipes give no POLLHUP on writer close | from qnx-async-rust, **probe P3/P5** | zero-timeout `poll()` of pulsed fds; optional sweep |
+| 3 | Hang-ups not reported by ionotify; pipes give no POLLHUP on writer close | from qnx-async-rust, **probe P3/P5**; on QNX 8.0 `ionotify()` itself reports a closed peer as input (`probes/ionotify_semantics.c`) | v1: zero-timeout `poll()` of pulsed fds; v2: `ionotify(POLLARM)` of each armed fd of the pulsed bucket; optional sweep |
 | 4 | `fork()` for BGSAVE and AOF rewrite: QNX documents limits on `fork()` in multithreaded processes (https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/f/fork.html); whether Valkey's background threads trip them is **probe D4** | behavior unverified | 9.2.1 forkless saves; AOF rewrite still forks, documented |
 | 5 | `accept4()`: no QNX 8.0 doc page found (the `a/accept.html` URL 404s) | **unverified** | patch 0001 enables it; if D1 fails to link, drop `__QNX__` from that test |
 | 6 | Build: jemalloc does not support QNX | inferred | `MALLOC=libc` |
@@ -103,8 +103,9 @@ Ranked by how likely each is to cost a day.
   tokio. Upstream items: mio issue #1902, mio PRs #2053 and #2056, libc PR
   #5783. What this port takes from it, as ideas only (no code is copied,
   since the repo has no license):
-  - ionotify cannot report hang-ups or errors, so one zero-timeout `poll()`
-    runs over only the fds that just pulsed, before they are armed again;
+  - ionotify was thought unable to report hang-ups or errors, so one zero-timeout `poll()`
+    runs over only the fds that just pulsed, before they are armed again (on QNX 8.0
+    `ionotify(POLLARM)` itself returns a closed peer as input, so backend v2 uses that one call for both);
   - QNX `poll()` cancels the notifications armed on the fds it checks;
   - `POLLARM` arms nothing if a requested condition already holds;
   - QNX pipes give no `POLLHUP` when the writer closes;

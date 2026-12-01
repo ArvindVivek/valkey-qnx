@@ -1,302 +1,169 @@
-# Handoff: the nine open items (2026-11-30, evening)
+# The nine open items: final status (2026-12-01)
 
-This file is the whole brief for whoever continues. The work was stopped part-way
-on the owner's instruction; nothing below is finished unless it says "done".
-Every number here was measured while other QEMU guests were running on the same
-host, so all performance figures are **development numbers**.
+The 2026-11-30 handoff listed nine open items. Each is closed below, as fixed
+with test evidence, as not ours with proof, or as blocked on one step that only
+the owner can do (item 8). Numbers were produced by running the commands named;
+anything that was inferred and not run says so. Timing numbers were measured
+while other guests ran on the same host: they are **development numbers**. The
+one command for the quiet-machine run is `scripts/quiet-ab.sh`.
 
-## 0. Where things are
+## Where things are
 
 | Thing | Where |
 |---|---|
 | Repo (build here) | WSL Ubuntu, user `arvind`: `/home/arvind/qnx/valkey-qnx` |
 | Windows clone (pull only) | `C:\Users\arvin\Documents\Hackathons\QNX Global Hackathon 2026\valkey-qnx` |
-| Private scratch | `/home/arvind/scratch/valkey-qnx` (called `$D` below). Not in git. |
-| Build trees | `$D/work/{pristine,patched,base-select,base-sel4096,out/qnx-x86_64}`; always pass `WORK=$D/work` |
+| Guests of this repo | `valkey-qnx` (ssh port 2303, 4 GB, the work guest), and for side work `vq-hang`, `vq-hang2`, `vq-gtest`, `vq-m5`. All stopped at the end. |
 | SDP | `source ~/qnx800/qnxsdp-env.sh` |
-| Guest launcher | `bash $D/qd.sh start <name> <ssh-port> [ram] [extra]`, also `stop|hmp|ser|ssh|scp|get|run`. `SMP=1 bash $D/qd.sh start ...` gives one vCPU (default 2). Each guest has a gdb stub at `~/qnx-vm/<name>/output/gdb.sock`. |
-| Guests of this repo | `valkey-qnx` (ssh port 2303, 4G, the work guest), `vq-hang` (4G), `vq-hang2` (2G), `vq-gtest`, `vq-m5`. **All five are stopped.** Their disks are kept in `~/qnx-vm/<name>/`. |
-| Other agents' guests | ports 2301, 2302, 2304, 2305 (and 2222). Never touch them. |
 
-How to run anything from Windows: write a script file under `$D` (PowerShell
-mangles `$` and quotes), then
-
-    wsl -d Ubuntu -u root -- bash /home/arvind/scratch/valkey-qnx/fixperm.sh
-    wsl -d Ubuntu -u root -- su - arvind -c "bash /home/arvind/scratch/valkey-qnx/<script>.sh 2>&1"
-
-Commands longer than about three minutes get moved to the background by the
-harness; start those in the background on purpose.
-
-Commit with `bash $D/ci.sh <message-file> <paths...>` (it sets the identity and
-appends the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`).
-`git pull --rebase` before `git push origin main`. Never commit SDK files,
-images, keys. Never open a PR or issue. Publish only ratios, never absolute
-throughput (`runs.csv` and `medians.csv` are gitignored).
-
-Build and deploy cycle:
-
-    cd ~/qnx/valkey-qnx && source ~/qnx800/qnxsdp-env.sh
-    make WORK=$D/work qnx qnx-baseline qnx-tests bundle   # qnx-tests re-extracts work/patched
-    bash $D/deploy.sh                                     # scp the bundle to guest port 2303, untar in /data/qnx-x86_64
-
-The patches are hand-maintained diffs. After editing `src/ae_qnx.c`, or
-`src/util.c` / `src/listpack.c` inside `$D/work/patched`, run `bash $D/regen.sh`:
-it rewrites those sections of `patches/0001` and `patches/0002` and re-runs
-`scripts/fetch-and-build.sh prepare` to prove all three patches apply.
-
-**After every guest boot, before any network load:**
-
-    sysctl net.inet.tcp.per_cpu_timers=0
-
-Item 1 says why. It is not persistent.
-
-## State of the tree at handoff
-
-Committed and pushed in this session (newest last):
-
-- `c2cbd86` modules/qnxmsg (M5) and its evidence
-- `0eb5828` gtest evidence
-- `e6101cb` aarch64le record and `tools/a64-guest.sh`
-- then, in the wrap-up: probes, hang evidence, the long-double fix (patch 0001),
-  backend v2 (patch 0002, `src/ae_qnx.c`, simulator, conformance test), this file.
-  `git log --oneline -12` shows them.
-
-**Docs are behind the code.** `README.md`, `docs/design.md`, `patches/README.md`
-(file and line counts, rows for `listpack.c` and `util.c`), `docs/build-plan.md`,
-`docs/windows-runbook.md`, `docs/upstream-pr.md`, `docs/submission-form.md`,
-`docs/voiceover-script.md` and the codelab still describe backend v1 (which
-called `poll()`), the old counts and the old open lists. That is item 9.
-
-What has been verified on backend v2, and what has not:
-
-| Check | v2 result |
-|---|---|
-| Host conformance, epoll | 40/40 (run) |
-| Host conformance, QNX simulator | 50/50 (run); `AE_QNX_ANY_SERVER` build 42/42 (run) |
-| Guest `./ae_conformance 1000` | 40/40 (run) |
-| Guest `./ae_file_events` (gtest_lite) | 8/8 (run) |
-| Guest `run_vm_tests.sh` (was 12 PASS on v1) | **not rerun** |
-| Tcl suite against the guest (was 3260 ok / 9 err on v1) | **not rerun** |
-| Upstream gtest binary on the guest | **not rerun** |
-| Full host `make test` | **not rerun** since v2 and the util.c change |
-
-Run those four first. If v2 breaks something that cannot be fixed quickly, v1 is
-`$D/v2/ae_qnx_v1.c` and git history (`c568c31`).
-
-## Item 1. Guest hang: root-caused, not ours. Avoidance found; docs not written.
-
-**Status: cause proven; avoidance supported by a partial run; documentation outstanding.**
-
-Finding. `io-sock` (the QNX 8.0 network stack, FreeBSD-derived, build
-`networking_io-sock_br-qnx-806-rel_be-800`) deadlocks inside itself. The thread
-"netisr 0" is in `tcp_do_segment -> tcp_timer_activate -> callout_reset_sbt_on ->
-callout_cpu_switch (kern_timeout.c) -> spinlock_enter -> __critical_enter
-(sys/qnx/stubs.c:572)`. It holds the per-CPU callout lock and spins with
-`sched_yield` waiting for one of io-sock's "virtual CPUs". Both virtual CPUs are
-owned by "resmgr chan" threads that are blocked (STATE_MUTEX) on that same
-callout lock. Other io-sock threads spin in `__critical_enter` too. Everything
-that goes through a socket stops (ssh, sysctl); the kernel, the serial console
-and QEMU stay alive.
-
-Proof it is not Valkey and not the ionotify backend, in `evidence/vm/hang/`:
-
-- `4g-valkey-qnx-backend.iosock.txt`: 4 GB guest, A/B loop, hung at iteration 9 with the QNX-backend server running.
-- `2g-valkey-select-server.iosock.txt`: 2 GB guest, hung at iteration 4 with the **select** server running.
-- `4g-no-valkey-soak.iosock.txt`: **no Valkey code at all**. `probes/iosock_soak.c` (blocking `read`/`write` only; 3000 idle + 50 active loopback TCP connections, 2000 round trips per iteration) hung after iteration 43 of 300, about two minutes in, with the same backtrace.
-
-Trigger. `net.inet.tcp.per_cpu_timers` defaults to 1, so TCP timer callouts
-migrate between CPUs (`callout_cpu_switch`) under load on a 2-vCPU guest.
-
-Avoidance, and how strong the evidence is:
-
-- `sysctl net.inet.tcp.per_cpu_timers=0`: the same soak reached **iteration 538 of 1000 with no hang** when it was stopped for the handoff (`soak-per_cpu_timers-0.txt`, `soak-monitor.txt`). With the default it hung at 43. Strong, but the planned 1000 was not completed.
-- One vCPU (`SMP=1`): the Valkey A/B loop reached iteration 10 of 300 with no hang when stopped (`loop-1vcpu.txt`); with two vCPUs the same guest hung at iteration 4. Weak; it is slow and was cut short.
-
-How the diagnostics work (copies in `evidence/vm/hang/scripts/`, originals in `$D/hang/`):
-
-- `loop.sh N [ab|qnx|sel]` runs on the guest: repeats the 3000-idle/50-active cell; progress in `/data/hang/progress`.
-- `wd.sh` runs on the guest at priority 30 and writes a status block to the serial console every 10 s (QEMU logs it on the host), so there is a record after the network dies.
-- `hmon2.sh <guest> <remote-log>` runs on the host: polls over ssh every 20 s; three failed polls in a row means a hang, exit code 3, guest left untouched.
-- `cap2.sh <guest>` attaches gdb to the QEMU gdb stub with `procnto-smp-instr.sym` and `$QNX_TARGET/x86_64/sbin/io-sock.sym`, finds io-sock's load base, and dumps every io-sock thread with state, priority and backtrace into `$D/hang/<guest>.iosock.txt`. `gdb5.sh <guest> <base>` prints the owners of the virtual-CPU mutexes and of the callout lock (owner tid is `word & 0xffff`).
-- Soak: `qcc -Vgcc_ntox86_64 -D_QNX_SOURCE -O2 -Wall -o iosock_soak probes/iosock_soak.c -lsocket`, then on the guest `./iosock_soak 300 3000 50 2000`.
-
-Next steps:
-
-1. Optional but cheap: let the `per_cpu_timers=0` soak run all 1000 iterations once (about 35 minutes) and replace `soak-per_cpu_timers-0.txt`.
-2. Write `evidence/vm/hang/README.md` (cause, the three reproductions, trigger, avoidance) from the text above.
-3. Add the sysctl to the guest setup in `docs/windows-runbook.md`, to `bench/run_ab.sh` and `bench/run_vm_tests.sh` (set it at the top), and replace every "unexplained guest hang" sentence in README, build plan and submission form.
-4. No regression test in our code is needed, since the fault is not in it; `probes/iosock_soak.c` is the reproducer.
-
-## Item 2. Upstream gtest binary on QNX: classified; QoS rerun outstanding.
-
-**Status: done except one confirming run.** Evidence in `evidence/vm/gtest/`.
-
-- Before: 964 ran, 933 passed, 25 failed, 6 skipped. Pristine 9.2.1 on Linux: 957 ran, 937 passed, 16 failed, 4 skipped.
-- 16 failures are upstream's and fail identically on pristine Linux (2 `ObjectTest`, 8 `ThrottleTest`, 6 `ThrottleReplTest`; they pass alone, so they are order-dependent). Names are in the evidence files.
-- 1 was QNX-caused and is fixed: `ListpackTest.listpackLpNextRandomCC`. QNX `rand()` returns 0 right after `srand(0)`, and `lpNextRandom()` then picks an element with nothing remaining. Fix `if (remaining == 0) return NULL;` in `src/listpack.c`, in patch 0001. After: 934 passed, 24 failed.
-- 8 need the high-priority (QoS) event loop: six `SocketPrioritizationTest.*` and two `ConnTypes/SocketPrioritizationConnTest.*/0`. Backend v2 implements the hook (item 6). **They have not been run against v2.** Expected result: 16 failures left, all upstream's.
-- 2 extra skips are jemalloc-only tests; `EpollFairnessTest` is Linux-only.
-- The `CmdFlagsTest` crash is upstream's: `BgIterationTest` fills the static command table, `CmdFlagsTest::SetUp` fills it again and trips the assert at `server.c:3536`; `ClusterIOOffloadTest` teardown has set `server.logfile = NULL`, so the assert report itself segfaults at `server.c:199`. Reproduced on pristine Linux with a three-suite filter (`cmdflags-crash-linux`).
-
-Next step: rebuild the upstream gtest binary for QNX against the current patched
-tree (the subagent's build recipe and scripts are in `$D/agent-gtest/`), run it on
-a guest, save as `evidence/vm/gtest/gtest-qnx-v2.txt`, and correct "six QoS tests"
-to eight in `docs/build-plan.md`.
-
-## Item 3. The nine Tcl failures: 5 fixed in code (suite not rerun), 4 not started.
-
-Baseline: QNX 3260 ok / 9 err, Linux 3271 ok / 0 err (`evidence/vm/t1-qnx.txt`).
-
-**Five long-double failures (INCRBYFLOAT x2, HINCRBYFLOAT x2, INCREX): fix written and verified at function level.**
-QNX libc's `printf("%.17Lf")` is not exact (it printed 9558322749.49999999999900000
-for a value that is exactly ...49.5; 14294 of 20000 test vectors differed from
-glibc). Patched `src/util.c` now has `ld2stringFixed17()` (exact integer
-arithmetic, round-half-even) under `#if defined(__QNX__) || defined(LD2STRING_EXACT_FIXED)`,
-used for `LD_STR_HUMAN`. Verified: 3,000,000 values against glibc on the host, 0
-mismatches; 20000 Linux-generated vectors checked on the QNX guest, 0 mismatches.
-Test source: `tests/ld_fixed17_test.c` (modes: default, `gen N`, `check FILE`). It
-includes a generated header `ld_fixed17_gen.h`, cut out of the patched `util.c`
-with awk between that `#if` line and its `#endif`; see `$D/ld/t1.sh` for the exact
-commands.
-
-Next steps: (a) wire `ld_fixed17_test` into `scripts/run-tests.sh`, `build/qnx.mk`
-and `bench/run_vm_tests.sh`; (b) rerun the suite, `WORK=$D/work OUT=$D/work/t1
-scripts/tcl-external.sh qnx` and `... linux` (about 25 minutes each, run in the
-background), and confirm the five pass.
-
-**Two PXAT failures (GETEX PXAT, MSETEX PXAT): not started.** The test computes an
-absolute expiry on the test client (WSL) and asserts the server's PTTL is at most
-10000; it read 10093. `evidence/vm/clock-offset.txt` shows the guest clock 93 ms
-behind the host. So it is clock skew between two machines, not Valkey. Plan: set
-the guest's `CLOCK_REALTIME` a few milliseconds *ahead* of the host just before
-the run (a tiny guest tool calling `clock_settime` with a time sent from the
-host, corrected by half the ssh round trip), rerun those two tests with
-`--single unit/type/string`, and keep the before/after as evidence.
-
-**Two RDB-dump failures (valkey-cli "Dumping an RDB", functions only yes/no): not
-started.** The test runs `valkey-cli --rdb` on the client machine but writes to
-the *server's* `dir` (`/data/cli.rdb`), which does not exist in WSL. Plan: make
-the same path exist on both sides (mount the guest's `/data` at `/data` in WSL
-with sshfs, or create `/data` in WSL writable by `arvind` if the test only needs
-the client to write there and then read it back; read
-`tests/integration/valkey-cli.tcl`, proc `test_valkey_cli_rdb_dump`, first). If
-neither works, the proof that external mode cannot run it is that the test calls
-`debug reload`-style checks on a file the server must also see.
-
-## Item 4. M5 and the REPS=5 A/B: M5 done; A/B not rerun.
-
-**M5: done**, commit `c2cbd86`. `modules/qnxmsg/` (module, client, `test.sh`,
-`bench.sh`, README). On the guest: `test.sh` 71 passed, 0 failed
-(`evidence/vm/m5/qnxmsg-test.txt`). Ratios in `evidence/vm/m5/qnxmsg-ratios.csv`
-(one client, 5 repetitions, development numbers): SET over MsgSend is 11.12x the
-throughput of valkey-benchmark over TCP loopback, GET 13.13x. Limits are in its
-README (no ACL or auth, one request at a time, aarch64le compiled only). Raw
-numbers in `$D/agent-m5/raw/` are not for publication.
-
-**REPS=5 A/B: not started.** On the work guest, after the sysctl:
-
-    cd /data/qnx-x86_64 && REPS=5 OUT=/data/ab ./run_ab.sh
-
-(read the head of `bench/run_ab.sh` for `A`, `B`, `IDLE`, `CLIENTS`, `PIPE`).
-It takes hours; run it with `nohup` on the guest and watch it with `hmon2.sh`.
-Then regenerate `evidence/vm/ab/ratios.csv`, labelled as development numbers
-until the coordinator's quiet run.
-
-## Item 5. Slow corner (500 active on 3000 idle): rewritten, improved, still slower than select.
-
-**Status: in progress.** Backend v2 is in `src/ae_qnx.c` and patch 0002.
-
-What v1 did wrong, from counters (`evidence/vm/slow-corner-v1-v2-stats.txt`): in
-that cell v1 made 1,104,648 arm calls and polled 1,104,645 fds for 210,122 events
-that fired: about five kernel messages per event.
-
-What v2 does: a pulse is a hint; each armed fd of the pulsed bucket is asked with
-one `ionotify(fd, _NOTIFY_ACTION_POLLARM, ...)`, which answers "ready" or re-arms
-in the same message, so `poll()` is gone. Fds are split into quiet and busy
-buckets so idle connections are not rescanned. v2 in the same cell: 210,131 arm
-calls and 322,649 scan calls for 210,128 fired, about 2.5 messages per event.
-
-Before/after, same guest, same session, **one repetition, instrumented builds**,
-ratio of QNX backend to select-4096:
-
-| | throughput | p99 | CPU |
-|---|---|---|---|
-| v1, GET / SET | 0.45 / 0.44 | 2.73 / 2.95 | 2.41 |
-| v2, GET / SET | 0.66 / 0.63 | 0.94 / 2.49 | 1.74 |
-
-So v2 is better than v1 here but still at about two thirds of select. (The
-earlier published 0.57 to 0.65 for v1 came from a different session; do not mix
-the two.)
-
-Why it is still slower, as far as known: select asks about all 3500 fds in one
-message to io-sock, while ionotify costs one message per fd per event.
-`probes/notify_cost.c` was written to measure exactly that (ns per fd for
-`poll`, `select`, `ionotify POLL`, `ionotify POLLARM`, and a pulse round trip).
-**It has never produced output**: the first run sat in a one-byte write/read loop
-(delayed ACK; `TCP_NODELAY` and a smaller loop count were added afterwards) and
-the second run was stopped for the handoff before printing. Treat the probe as
-unverified code.
-
-Instrumentation: build with `-DAE_QNX_STATS` and start the server with the
-environment variable `AE_QNX_STATS=/path/file`; counters are written at exit.
-`$D/s61.sh` builds the instrumented v1 and v2 servers; `$D/v2/g1.sh` is the guest
-script that produced the table (`bash $D/v2/h1.sh 500` deploys and runs it).
-
-Next steps: (1) get `notify_cost` to run (`bash $D/v2/nc.sh`; if scp says "dest
-open Failure" the old binary is still running, `slay -f notify_cost` first);
-(2) if one `ionotify` is several times a `poll()` per fd, the remaining gap is
-the price of the mechanism: say so in `docs/design.md` with the numbers and stop;
-otherwise look at `busy_bucket_scans` (75,995 scans for 204,102 pulses) and try
-more busy buckets or a per-fd event for the busiest fds; (3) re-measure with
-REPS=3 at least; (4) report v1 and v2 side by side, honestly.
-
-## Item 6. QoS event-prioritization hook: implemented, not confirmed on target.
-
-**Status: code done, host-tested, target check outstanding.** In v2,
-`aeApiGetPollFd()` returns a token fd for a loop; when the main loop adds that
-token as a file event, the QoS loop's events are re-registered onto the main
-loop's channel with their own pulse codes, and the main loop reports the token
-readable when the QoS loop has something pending. Host conformance `testQoS`
-passes on the simulator.
-
-Next step: start the v2 server on the guest and confirm the fallback log line
-(emitted near `server.c:3169` when the backend has no poll fd) is gone:
-`grep -i -e qos -e priorit /data/t1-server.log`. Then the 8 gtest QoS tests of
-item 2.
-
-## Item 7. Patched `unstable` for QNX: not started.
-
-Plan: clone `valkey-io/valkey` `unstable` into `$D/unstable/`, apply the three
-patches (expect rejects; fix by hand and keep the adjusted diffs as
-`patches/unstable/`), cross-build with the same flags as `build/qnx.mk`, deploy
-next to the 9.2.1 binaries, and run `ae_conformance`, `ae_file_events` and
-`run_vm_tests.sh` against it. Record the commit hash built.
-
-## Item 8. aarch64le under qemu-system-aarch64: blocked on a sign-in.
-
-**Status: blocked; recorded in commit `e6101cb`.** The cross-build for aarch64le
-succeeds. `mkqnximage --type=qemu --arch=aarch64le` stops at "Host file
-'startup-qemu-virt' not available": the SDP install lacks the package
-`com.qnx.qnx800.target.qemuvirt`, and `qnxsoftwarecenter_clt -installPackage`
-fails with `HttpUnauthorizedException` because it needs Arvind's myQNX sign-in.
-Evidence: `evidence/aarch64le/RESULT.txt`.
-
-Next step (needs Arvind once): install that package in QNX Software Center.
-Then `tools/a64-guest.sh image`, `start`, `deploy`, `run`, `stop`. Only `image`
-has ever been executed; the rest of the script is untested.
-
-Do not print or commit `~/.qnx/swupdate/qnxsoftwarecenter-*.log`; those logs hold
-session cookies.
-
-## Item 9. Docs, clips, final push: not started.
-
-After items 1 to 7 have final results: update README, `patches/README.md`,
-`docs/design.md` (the five v2 rules; section 9), `docs/build-plan.md` status,
-`docs/windows-runbook.md`, `docs/upstream-pr.md` (PR texts must match the new
-patch contents and claims), `docs/submission-form.md`, `docs/voiceover-script.md`
-(numbers only from `evidence/`; conversational, full sentences, under three
-minutes), the codelab. Re-record any clip that shows an old count or the old
-backend. Run the full `make test`. Push, `git pull` in the Windows clone, stop
-the guests. The final report must give, per item, fixed (commit and test
-evidence) or not ours (proof), the updated counts, and the PR texts verbatim.
-Docs must say QEMU/KVM under WSL2 on Windows 11, not VMware.
+How to build, deploy and test is in [windows-runbook.md](windows-runbook.md).
+After every guest boot: `sysctl net.inet.tcp.per_cpu_timers=0` (item 1).
+
+## Item 1. The guest hang: not ours, proven; avoidance measured
+
+**Status: closed, not ours.** [evidence/vm/hang/README.md](../evidence/vm/hang/README.md).
+
+- Cause: `io-sock`, QNX's network stack, deadlocks inside itself: "netisr 0"
+  spins in `callout_cpu_switch -> __critical_enter` for one of io-sock's two
+  virtual CPUs, which are owned by threads blocked on the lock it holds.
+- Four reproductions with the same backtrace: the A/B loop with the QNX-backend
+  server (iteration 9), the A/B loop with the **select** server (4), and
+  `probes/iosock_soak.c`, which has **no Valkey code** and no readiness API
+  (43, and again at 12 on a second guest).
+- Trigger: `net.inet.tcp.per_cpu_timers=1` (the default) on two vCPUs.
+- Avoidance: `sysctl net.inet.tcp.per_cpu_timers=0`. The same soak ran **1000 of
+  1000 iterations** on a two-vCPU guest with it set (the default hung at 4 to
+  43); one vCPU with the default setting ran 300 of 300. Both REPS=5 A/B runs
+  (240 server runs each) finished with it set. `bench/run_vm_tests.sh` and
+  `bench/run_ab.sh` set it. That the setting prevents every possible hang is
+  not proven; that it matches the mechanism and held for 1000 iterations and two
+  full benchmarks is measured.
+
+## Item 2. Upstream gtest binary: classified, QoS confirmed
+
+**Status: closed, fixed.** `evidence/vm/gtest/gtest-qnx-v2.txt`, rebuilt from the
+final patches with `scripts/gtest-qnx.sh`.
+
+- 964 tests ran: **942 passed, 16 failed, 6 skipped** (before: 933, 25, 6).
+- The 16 failures are the same 16 names that fail on pristine 9.2.1 on Linux
+  (diff of the sorted lists is empty): 2 `ObjectTest`, 8 `ThrottleTest`, 6
+  `ThrottleReplTest`.
+- The one QNX-caused failure (`ListpackTest.listpackLpNextRandomCC`: QNX `rand()`
+  returns 0 right after `srand(0)`) is fixed in patch 0001; the **eight**
+  `SocketPrioritization` tests that failed on backend v1 pass on v2.
+- `CmdFlagsTest` crashes the whole binary on QNX and on pristine Linux alike
+  (`cmdflags-crash-*.txt`): upstream's.
+
+## Item 3. The nine Tcl failures: all gone
+
+**Status: closed, fixed.** QNX **3269 ok, 0 err**; Linux 3271 ok, 0 err (two
+jemalloc-only tests). `evidence/vm/t1-qnx.txt`, `t1-linux.txt`.
+
+- Five long-double failures: patch 0001, `ld2stringFixed17()` (exact `%.17Lf`).
+  `tests/ld_fixed17_test.c` runs in `make test` (300,000 values against glibc)
+  and on the guest (`run_vm_tests.sh` T5: 20000 vectors, 0 mismatches).
+- Two PXAT failures: the guest clock. The first two fixes were not enough and
+  the reasons are measured in `evidence/vm/clock-sync.txt` (an ssh-based
+  measurement was off by 9 ms; the idle guest lost 9.8 ms in 10 minutes). Fixed
+  by `tools/guest-clock.c` (a time server on the guest) and `tools/clocksync.sh`,
+  run before and every 20 seconds during the suite.
+- Two RDB-dump failures: `scripts/tcl-cli-proxy.sh` runs those two cli calls on
+  the guest, where the server's directory is.
+
+## Item 4. M5 and the REPS=5 A/B: done
+
+**Status: closed.**
+
+- M5, `modules/qnxmsg`, re-run on backend v2: 71 of 71
+  (`evidence/vm/m5/qnxmsg-test.txt`); SET and GET over `MsgSend()` are 10.24 and
+  11.03 times the throughput of `valkey-benchmark` over TCP loopback (8.21 and
+  8.43 against the same client loop over TCP), one client, 5 repetitions
+  (`evidence/vm/m5/qnxmsg-ratios.csv`).
+- The A/B at **REPS=5**, 48 ratio rows, development numbers, final backend:
+  `evidence/vm/ab/ratios.csv`, `meta.txt`; the table is in the README. It was
+  run with `scripts/quiet-ab.sh --allow-busy`, so that script is tested.
+
+## Item 5. The slow corner: one tuning that helped, the rest measured
+
+**Status: closed. One clear win, adopted; the remaining loss is the price of one
+`ionotify()` message per fd.**
+
+- `probes/notify_cost.c` now runs (`evidence/vm/notify-cost.txt`): per fd,
+  `select()` 322 ns, `poll()` 337 ns, `ionotify(POLL)` 7,659 ns,
+  `ionotify(POLLARM)` 8,338 ns (medians of three runs, 1500 sockets): 23 to 26
+  times more per fd, because each `ionotify()` is a message to io-sock.
+- In the server (a stats build with timers, `evidence/vm/slow-corner-promotion.txt`):
+  at pipeline 1, 2.85 `ionotify()` calls per event at 5.9 microseconds each;
+  43% of the time the loop is not asleep is inside `ionotify()`. That is the size
+  of the gap to `select()`: the mechanism, not a bug.
+- **The win**: a quiet fd now has to fire twice before it moves to a busy bucket
+  (`AE_QNX_PROMOTE_FIRES` 2). The idle clients of the benchmark send one request
+  each when they connect; they had all become busy and cost 96,000 wasted checks.
+  At pipeline 16, 3000 idle and 500 active: 5.7 down to 2.6 calls per event,
+  throughput ratio against select 0.41 to 0.79 (GET) and 0.70 (SET); pipeline 1
+  unchanged; 1, 2 and 3 compared on the same guest (REPS=2, development numbers);
+  3 was no better than 2. The final A/B: 3000 idle with 500 active is 0.67 to
+  0.78 of select's throughput (it was 0.43 to 0.65 before), and 9.71 to 10.50
+  times with one active client.
+- v1 against v2 and the counters: `evidence/vm/slow-corner-v1-v2-stats.txt`
+  (v1 made 5.3 arm calls and polled 5.3 fds per event; v2 2.5 `ionotify()` calls
+  and no `poll()`).
+- Everything that involves the backend was re-run on the final code: the on-target
+  checks (13 PASS), the Tcl suite, the upstream gtest binary, QoS, `unstable`, M5
+  and the A/B. (The hang soak of item 1 has no Valkey code in it.)
+
+## Item 6. QoS hook: confirmed on the guest
+
+**Status: closed, fixed.** The "QoS event prioritization not supported" line is
+gone from the server log; with `--priority-subnets 127.0.0.0/8` and
+`valkey-benchmark`, `eventloop_priority_cycles` was 17195 for 40000 requests
+(`evidence/vm/qos-check.txt`); the eight upstream tests pass (item 2); the
+conformance suite has two checks for it (39 and 40).
+
+## Item 7. Patched `unstable` for QNX: built and run
+
+**Status: closed, fixed.** valkey-io/valkey `unstable` at 5804dbf (2026-11-30):
+the three patches apply **unchanged** (`scripts/check-unstable.sh`), the files
+they touch are clang-format-18 clean, the tree builds on Linux and answers with
+epoll (`evidence/host/unstable-check.txt`), builds for QNX, and
+`run_vm_tests.sh` gives 13 PASS (`evidence/vm/unstable/`). No `patches/unstable/`
+was needed.
+
+## Item 8. aarch64le: blocked on one step for the owner
+
+**Status: blocked, exact reason recorded.** The aarch64le cross-build works
+(`evidence/build/aarch64le-cross-build.txt`, rebuilt on the final patches). A
+guest needs the SDP package `com.qnx.qnx800.target.qemuvirt`
+(0.2.1.00087T202507241124L), which holds `startup-qemu-virt` and `devb-virtio`;
+downloading it needs the owner's myQNX sign-in (`HttpUnauthorizedException`,
+`evidence/aarch64le/sdp-qemuvirt-install.txt`). What to click, and the commands
+after it, are in [windows-runbook.md](windows-runbook.md) section 11. Not
+attempted: the sign-in. `tools/a64-guest.sh` has only run its `image` step.
+
+## Item 9. Docs, clips, final push
+
+README, `docs/design.md`, `patches/README.md`, the runbook, the build plan,
+`docs/upstream-pr.md`, `docs/submission-form.md`, the voiceover script (415
+spoken words) and the codelab are in line with backend v2 and these results; the
+five clips in `video/clips/` were recorded again on the final build. The
+host gate, `make test`: 22 passed, 0 failed (`evidence/host/make-test-v2.txt`).
+Pushed; the Windows clone is pulled; the guests of this repo are stopped.
+
+## Decisions taken (and why)
+
+- Clock sync through a TCP time server on the guest, not through ssh: the ssh
+  measurement was biased by 9 ms (item 3).
+- The RDB-dump tests run the cli on the guest and copy the file back, instead of
+  skipping them or mounting the guest's disk (no FUSE or NFS in this setup).
+- `AE_QNX_PROMOTE_FIRES` 2, not 1 or 3 (item 5).
+- The sysctl in the scripts, not a backend workaround: the deadlock is in
+  io-sock (item 1).
+- Patched `unstable` needed no changes, so no `patches/unstable/` was added.
+
+## Still for the owner
+
+1. The quiet-machine A/B: `scripts/quiet-ab.sh`, then update the ratios
+   (`grep -rn 'development numbers' .`).
+2. aarch64le: the package install above, then `tools/a64-guest.sh`.
+3. Pull requests and issues (none opened), making the repo public, the video,
+   the Devpost form.

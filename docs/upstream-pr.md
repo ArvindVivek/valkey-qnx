@@ -5,7 +5,7 @@ follows it, and PR 3 (the qnx-ports recipe). **None has been opened.** The
 owner opens each one from his own GitHub account; nothing here is posted
 automatically. Paste each link into its "Link" line once it exists.
 
-Every claim in the texts below was checked on 2026-11-30 against the
+Every claim in the texts below was checked on 2026-12-01 against the
 patches as they are now and against the logs in `evidence/`. The section
 after the texts says which claim rests on which file.
 
@@ -125,67 +125,86 @@ after a maintainer replies.
 > I have a port that runs, and I would like to know if you want it
 > upstream, and in what shape. It has two parts:
 >
-> 1. **Build and run support**: 65 lines added and 4 removed in 11 files
->    under `src/`. A `uname_S=QNX` branch in the Makefile
+> 1. **Build and run support**: 12 files under `src/`, 179 lines added and
+>    4 removed. A `uname_S=QNX` branch in the Makefile
 >    (`-D_QNX_SOURCE`, `-lsocket`, `-Wl,-E`, and an 8 MB main-thread
 >    stack, because QNX's default of 512 KB is smaller than the table
 >    `lzf_compress()` keeps on the stack); `_QNX_SOURCE` in `fmacros.h`;
 >    `pipe2`, thread names, `IOV_MAX` and `MIN`/`MAX` in `config.h`; four
 >    name clashes with QNX headers; `getTimeZone()` without
->    `gettimeofday(NULL, &tz)`, which crashes on QNX; and re-creating the
+>    `gettimeofday(NULL, &tz)`, which crashes on QNX; re-creating the
 >    module GIL in the daemonized child, because on QNX a mutex locked
->    before `fork()` cannot be unlocked by the child. `accept4` stays
->    off, so `anet.c` uses its existing `accept()` plus `fcntl()` path.
-> 2. **`src/ae_qnx.c`** (505 lines), a backend built on QNX's
+>    before `fork()` cannot be unlocked by the child; an exact
+>    `%.17Lf` for `long double` (112 lines, used only on QNX, because
+>    QNX's `printf` is exact to about 21 digits and `INCRBYFLOAT` returned
+>    17179869185.499999999999 for 17179869185.5); and a one-line guard in
+>    `lpNextRandom()` for `remaining == 0`, which an upstream unit test hits
+>    when `rand()` returns 0 first (that one is not QNX-specific and could be
+>    its own PR). `accept4` stays off, so `anet.c` uses its existing
+>    `accept()` plus `fcntl()` path.
+> 2. **`src/ae_qnx.c`** (754 lines), a backend built on QNX's
 >    `ionotify()`, which arms an fd once and has the kernel send a pulse
 >    to a channel when the fd becomes ready. A QNX process can register
 >    at most 256 events, so fds share events in buckets; a pulse marks a
->    bucket, and one zero-timeout `poll()` over that bucket's fds gives
->    the exact readiness. Each bucket event is registered against a
->    socket the loop keeps open, so it does not need
+>    bucket, and one `ionotify(POLLARM)` per armed fd of that bucket gives
+>    the exact readiness and arms the fd again in the same message. Quiet
+>    and busy fds use different buckets, so a busy client never costs a
+>    check of thousands of idle ones. Each bucket event is registered
+>    against a socket the loop keeps open, so it does not need
 >    `_NTO_REGEVENT_ALLOW_ANY_SERVER`. It is level-triggered, like the
->    other backends.
+>    other backends, and it implements the high-priority event loop of
+>    9.2 (`aeApiGetPollFd`).
 >
 > What I measured. Everything below ran on one QNX 8.0 x86_64 guest
 > under QEMU/KVM (4 GB of RAM), not on hardware:
 >
 > - The patched server starts with default settings, reports
->   `multiplexing_api:qnx`, and held 3900 idle clients while answering.
->   I did not try more: the guest's socket table
->   (`kern.ipc.maxsockets`, 9456) is the limit there, not the loop.
+>   `multiplexing_api:qnx`, and held 4700 idle clients while answering.
+>   Asking for 4800 failed with "No buffer space available": the guest's
+>   socket table (`kern.ipc.maxsockets`, 9456, two sockets per connection
+>   because the clients run on the guest too) was full. That is the limit
+>   there, not the loop.
 > - `AeFileEventsTest.*` (the tests in #PR1, or "a separate PR" if it has
->   no number yet) pass 8 of 8 on QNX with GoogleTest.
+>   no number yet) pass 8 of 8 on QNX with GoogleTest, and so does a
+>   conformance suite of 40 checks for the backend.
+> - Upstream's whole `valkey-unit-gtests` binary, built for QNX with some
+>   workarounds outside the patches: 942 passed, 16 failed and 6 were
+>   skipped. The 16 are the same 16 tests that fail with unpatched 9.2.1 on
+>   Linux, and the eight `SocketPrioritization` tests pass.
 > - The Tcl suite in external-server mode, test client on Linux, with
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
->   the server on the client's own machine: 3260 passed and 9 failed on
+>   the server on the client's own machine: 3269 passed and 0 failed on
 >   QNX; the same selection against a Linux server: 3271 passed and
->   0 failed. Of the 9, five are `INCRBYFLOAT`, `HINCRBYFLOAT`
->   and `INCREX` cases where QNX's `printf("%.17Lf")` prints
->   17179869185.5 as 17179869185.499999999999 (a libc limit I have not
->   worked around), two compare `PXAT` against the test client's clock
->   (the guest's clock was 93 ms behind), and two have `valkey-cli`
->   write an RDB file to the server's directory on the client's disk.
+>   0 failed (two tests run only with jemalloc). Two of the tests compare
+>   an absolute expiry time with the test client's clock, and two have
+>   `valkey-cli` write a file the server then reloads, so the run keeps
+>   the guest's clock within a few milliseconds of the client's and runs
+>   those two cli calls on the guest.
 > - Against `select()` rebuilt with `FD_SETSIZE=4096` on the same guest,
->   as ratios only, measured on a busy host (I will repeat them on a
->   quiet one): with one active client among 3000 idle
->   ones, 9 to 10 times the throughput at about an eighth of the p99
->   latency, and about 4 times among 1000 idle ones; with no idle
->   clients, 0.78 to 1.07 of select's throughput; with 500 busy clients
->   on top of 3000 idle ones it is slower, 0.57 to 0.65 of the
->   throughput at 1.4 to 2.2 times the server CPU per request. I think
->   the last case is the cost of one `poll()` and one re-arm per
->   descriptor of a bucket on every pulse, and I have not tuned it.
->   Medians of 3 repetitions; the table is `evidence/vm/ab/ratios.csv`
->   in the repository below.
+>   as ratios only, medians of 5 repetitions, measured on a busy host (I
+>   will repeat them on a quiet one): with one active client among 3000
+>   idle ones, 9.71 to 10.50 times the throughput at 0.11 of the p99
+>   latency, and 3.66 to 4.00 times among 1000 idle ones; with no idle
+>   clients, 0.90 to 0.99 of select's throughput with one client and 0.86
+>   to 1.15 with 500; with 500 busy clients
+>   on top of 3000 idle ones it is slower, 0.67 to 0.78 of the
+>   throughput at 1.26 to 1.90 times the server CPU per request. That
+>   last gap is the price of the mechanism, not a bug I could tune away:
+>   `select()` asks about every fd in one call and costs 0.32
+>   microseconds per fd here, while one `ionotify()` is a message to
+>   `io-sock` and costs about 8 microseconds (a probe in the repository
+>   measures both). The table is `evidence/vm/ab/ratios.csv` in the
+>   repository below.
 >
-> Known gaps: the backend does not implement the event-prioritization
-> hook, so 9.2.1 logs "QoS event prioritization not supported on qnx
-> multiplexer" and falls back; aarch64le cross-builds but I have no
-> hardware to run it; and I cannot offer a CI job, because building for
-> QNX needs the licensed QNX SDP on the runner. I can run the suites on
-> a guest for each release and post the logs.
+> Known gaps: aarch64le cross-builds but I have no hardware to run it; and
+> I cannot offer a CI job, because building for QNX needs the licensed QNX
+> SDP on the runner. I can run the suites on a guest for each release and
+> post the logs. If you repeat this on QEMU with two virtual CPUs, set
+> `net.inet.tcp.per_cpu_timers=0` on the guest: QNX's network stack can
+> deadlock inside its own timer code under sustained loopback load (I
+> reproduced it with no Valkey code at all; details in the repository).
 >
-> The bucket-plus-poll idea comes from qnx-async-rust
+> The check-the-pulsed-bucket idea comes from qnx-async-rust
 > (https://github.com/PsychoPunkSage/qnx-async-rust), which did this for
 > Rust's mio; credit to its author.
 >
@@ -219,12 +238,14 @@ off: patch 0001 (`Add QNX build support`) and patch 0002
 > start above `maxclients 127`, because QNX's `FD_SETSIZE` is 256. This
 > adds QNX build support and a native event-loop backend.
 >
-> **Commit 1, `Add QNX build support`** (11 files, +65/-4). Nothing
+> **Commit 1, `Add QNX build support`** (12 files, +179/-4). Nothing
 > changes in behavior on other platforms. Every change is inside
 > `#ifdef __QNX__` or the `uname_S=QNX` branch of the Makefile, except
-> three: `memset` in place of `bzero` in `script_lua.c`, an `#undef min`
-> ahead of `pqsort.c`'s own `min`, and the new function
-> `moduleReinitGILAfterFork()`, which only the QNX branch calls.
+> four: `memset` in place of `bzero` in `script_lua.c`, an `#undef min`
+> ahead of `pqsort.c`'s own `min`, the new function
+> `moduleReinitGILAfterFork()`, which only the QNX branch calls, and a
+> `remaining == 0` guard in `lpNextRandom()` (an upstream unit test calls
+> it with nothing left when `rand()` returns 0 first).
 >
 > | File | Change | Without it, on QNX |
 > |---|---|---|
@@ -233,6 +254,8 @@ off: patch 0001 (`Add QNX build support`) and patch 0002
 > | `config.h` | `pipe2`, thread names, `IOV_MAX`, `MIN`/`MAX` | QNX defines no `IOV_MAX` (`writev` takes 1024) and no `MIN`/`MAX` |
 > | `server.h`, `endianconv.h`, `pqsort.c`, `script_lua.c` | rename or undefine four clashing names, `memset` for `bzero` | compile errors |
 > | `util.c` | `getTimeZone()` reads `timezone` | `gettimeofday(NULL, &tz)` crashes at startup |
+> | `util.c` | `ld2stringFixed17()`, an exact `%.17Lf` in integer arithmetic, for `LD_STR_HUMAN` on QNX | QNX libc's `printf("%.17Lf")` is exact to about 21 digits: `INCRBYFLOAT` and `HINCRBYFLOAT` return wrong text (five Tcl tests) |
+> | `listpack.c` | `lpNextRandom()` returns `NULL` when nothing remains | with `rand()` returning 0 first (QNX does after `srand(0)`) `ListpackTest.listpackLpNextRandomCC` fails |
 > | `module.c`, `module.h`, `server.c` | re-create the GIL after `fork()` in `daemonize()` | `--daemonize yes` hangs: the child cannot unlock the parent's mutex |
 >
 > **Commit 2, `Add ionotify event-loop backend for QNX`**
@@ -240,34 +263,42 @@ off: patch 0001 (`Add QNX build support`) and patch 0002
 > is armed with `ionotify(_NOTIFY_ACTION_POLLARM)` to send a pulse to a
 > private channel; the loop sleeps in `MsgReceivePulse()` with
 > `TimerTimeout()`. A process may register 256 events, so fds share 223
-> of them in buckets (`fd % 223`). A pulse is a hint: one zero-timeout
-> `poll()` over the pulsed bucket's fds gives the real state, including
-> hang-ups, and every polled fd is armed again, because `poll()` cancels
-> pending arms. Events are bound to a socket and a pipe that the loop
-> keeps open, so none needs `_NTO_REGEVENT_ALLOW_ANY_SERVER`. Only
-> sockets and pipes are accepted; other descriptors get `ENOTSUP`.
+> of them in buckets, a quarter of them for fds that have been quiet and
+> the rest for fds that fired recently. A pulse is a hint: each armed fd
+> of the pulsed bucket is asked again with one `ionotify(POLLARM)`, which
+> returns what already holds (a closed peer included) or arms the fd
+> again, so there is no `poll()`. Events are bound to a socket and a pipe
+> that the loop keeps open, so none needs `_NTO_REGEVENT_ALLOW_ANY_SERVER`.
+> Only sockets and pipes are accepted; other descriptors get `ENOTSUP`.
+> `aeApiGetPollFd()` links the high-priority loop of 9.2 to the main one,
+> so event prioritization works.
 >
 > **Tested** on a QNX 8.0 x86_64 guest under QEMU/KVM, not on hardware:
 >
-> - `AeFileEventsTest.*` with GoogleTest: 8 of 8.
+> - `AeFileEventsTest.*` with GoogleTest: 8 of 8; a conformance suite
+>   for the backend: 40 of 40.
+> - Upstream's whole unit-test binary: 942 passed, 16 failed, 6 skipped;
+>   the 16 fail identically with unpatched 9.2.1 on Linux; the eight
+>   `SocketPrioritization` tests pass.
 > - Tcl suite, external-server mode, client on Linux,
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
->   the server on the client's machine: 3260 passed, 9 failed; Linux
->   with the same selection: 3271 passed, 0 failed. The 9:
->   five from QNX's `printf("%.17Lf")` (`INCRBYFLOAT` family), two from
->   the 93 ms between the two machines' clocks (`PXAT`), two from
->   `valkey-cli` writing to a path that exists only on the server.
-> - 3900 idle clients held while answering; `BGSAVE` and `SAVE` with and
+>   the server on the client's machine: 3269 passed, 0 failed; Linux
+>   with the same selection: 3271 passed, 0 failed (two jemalloc-only
+>   tests). The run keeps the guest's clock within a few milliseconds of
+>   the client's, and runs two `valkey-cli --rdb` calls on the guest,
+>   because both tests assume that client and server share a filesystem.
+> - 4700 idle clients held while answering; `BGSAVE` and `SAVE` with and
 >   without `fork()`.
 > - Linux: the patched tree builds with plain `make`, the server answers
 >   with `multiplexing_api:epoll`. macOS: not run with these patches.
+> - The same three patches apply unchanged to `unstable` at 5804dbf
+>   (2026-11-30); that tree builds for QNX and passes the on-target checks
+>   (13 of 13).
 >
-> **Not done:** the event-prioritization hook (9.2.1 logs that it falls
-> back on this backend); the five `long double` formatting failures;
-> aarch64le is cross-built only; no CI job, because the QNX SDP needs a
-> license on the runner.
+> **Not done:** aarch64le is cross-built only; no CI job, because the QNX
+> SDP needs a license on the runner.
 >
-> The poll-after-pulse idea is from qnx-async-rust
+> The check-the-pulsed-bucket idea is from qnx-async-rust
 > (https://github.com/PsychoPunkSage/qnx-async-rust). AI tools helped
 > write the code; I reviewed and tested every line quoted here.
 
@@ -348,22 +379,25 @@ under QEMU/KVM in WSL2 on Windows 11.
 
 | Claim | File |
 |---|---|
-| The three patches apply to `unstable` at `5804dbf`; touched files are clang-format-18 clean; the patched `unstable` builds on Linux and answers with epoll | `evidence/host/unstable-check.txt` |
+| The three patches apply to `unstable` at `5804dbf`; the patched `unstable` builds for QNX and passes the 13 on-target checks | `evidence/vm/unstable/`, `scripts/check-unstable.sh`; on Linux (epoll) `evidence/host/unstable-check.txt` |
 | PR 1's tests on Linux with GoogleTest: 8 of 8, 200 repeats | `evidence/host/linux-patched.txt` (run in the earlier session; patch 0000 has not changed since) |
 | Stock select build: fails at default `maxclients`, starts at 127, fails at 128 | `evidence/vm/summary.txt`, `t4-default.log`, `t4-127.log`, `t4-128.log` |
 | `FD_SETSIZE` 256; 256 registered events (255 could be registered, then `EAGAIN`) | `evidence/vm/probe.txt`, P8 |
-| Patch 0001 is 11 files, +65/-4 | `git apply --stat patches/0001-qnx-build-support.patch` |
+| Patch 0001 is 12 files, +179/-4; `src/ae_qnx.c` is 754 lines | `git apply --stat patches/0001-qnx-build-support.patch`, `wc -l src/ae_qnx.c` |
 | 512 KB main stack, and the 8 MB link flag fixes it | `evidence/vm/port-probes-fork-stack.txt` |
 | A child cannot unlock the parent's mutex; no `IOV_MAX`, `writev` takes 1024 | `evidence/vm/port-probes.txt` |
 | `multiplexing_api:qnx`, default `maxclients` kept | `evidence/vm/smoke.txt` |
-| 3900 idle clients; `kern.ipc.maxsockets` 9456 | `evidence/vm/m1.txt`, `env.txt` |
-| `AeFileEventsTest.*` 8 of 8 on the guest with GoogleTest | `evidence/vm/gtest-real.txt` |
-| Tcl counts, QNX and Linux | `evidence/vm/t1-qnx.txt`, `t1-linux.txt` (`video/tcl-counts.sh` counts them). Linux has two more results than QNX's 3269: two tests in `unit/type/string.tcl` run only with jemalloc, and the QNX build uses libc's allocator |
-| The `%.17Lf` output | `evidence/vm/longdouble.txt` |
-| The guest's clock was 93 ms behind | `evidence/vm/clock-offset.txt` |
+| 3900 idle clients in the on-target check, 4700 when pushed, the socket table (`kern.ipc.maxsockets` 9456) full at 4800 | `evidence/vm/m1.txt`, `client-limit.txt`, `env.txt` |
+| `AeFileEventsTest.*` 8 of 8 on the guest with GoogleTest; conformance 40 of 40 | `evidence/vm/gtest-real.txt`, `gtest/gtest-qnx-v2.txt`, `conformance.txt` |
+| Upstream's whole unit-test binary: 942 passed, 16 failed (the same 16 as pristine Linux), 6 skipped; the QoS tests pass | `evidence/vm/gtest/gtest-qnx-v2.txt`, `gtest-linux-pristine.txt` |
+| Tcl counts, QNX and Linux | `evidence/vm/t1-qnx.txt` (3269 ok, 0 err), `t1-linux.txt` (3271 ok, 0 err; `video/tcl-counts.sh` counts them). Linux has two more results than QNX: two tests in `unit/type/string.tcl` run only with jemalloc, and the QNX build uses libc's allocator |
+| The `%.17Lf` output, and that `ld2stringFixed17()` matches glibc | `evidence/vm/longdouble.txt`; `tests/ld_fixed17_test.c` (T5 in `evidence/vm/summary.txt`) |
+| The guest's clock was 93 ms behind, and how it was kept within a few ms | `evidence/vm/clock-offset.txt`, `clock-sync.txt` |
 | `BGSAVE` and `SAVE`, fork and forkless | `evidence/vm/summary.txt`, `d4/` |
 | The ratios | `evidence/vm/ab/ratios.csv` |
-| The "QoS event prioritization not supported" line | `evidence/vm/server.log` |
+| The "QoS event prioritization not supported" line is gone and the priority loop runs | `evidence/vm/qos-check.txt` (the old line: `evidence/vm/server.log`) |
+| `select()` costs 0.32 us per fd, `ionotify()` about 8 us | `evidence/vm/notify-cost.txt` |
+| The QNX network stack deadlocks with two vCPUs, reproduced without Valkey; the sysctl avoids it | `evidence/vm/hang/README.md` |
 | The recipe builds both architectures; its x86_64 server runs | `evidence/build/ports-recipe.txt`, `evidence/vm/recipe-smoke.txt` |
 | aarch64le cross-builds | `evidence/build/aarch64le-cross-build.txt` |
 
@@ -371,24 +405,26 @@ Not verified, and worded that way in the texts:
 
 - **macOS, kqueue, evport.** Nothing in the texts claims them. The Mac
   phase ran patch 0000's tests only on this repo's GoogleTest stand-in.
-- **The patched `unstable` on QNX.** Everything on the guest was built
-  from 9.2.1. The patches apply to `unstable` and build on Linux; a QNX
-  build of `unstable` was not made. The PR 2 checks line asks for it.
 - **Upstream's whole unit-test binary on QNX.** It links, with
   workarounds outside the patches (stub `libdl.a` and `librt.a`, a
-  `bzero` shim, `-lregex`). `AeFileEventsTest.*` passes. The whole
-  binary does not run clean: 933 of 964 pass and 25 fail with
-  `CmdFlagsTest.*` left out, and with it the run crashes
-  (`evidence/vm/gtest-upstream-all.txt`). On Linux the same binary has
-  16 failures and the same crash without our patches
-  (`evidence/host/linux-patched.txt`). The other QNX failures were not
-  investigated; six of them are the prioritization tests. The texts
-  claim only the eight ae tests.
+  `bzero` shim, `-lregex`; `scripts/gtest-qnx.sh`). 942 pass and 16 fail
+  with `CmdFlagsTest.*` left out, the same 16 that fail on pristine
+  Linux; with it the run crashes on both
+  (`evidence/vm/gtest/cmdflags-crash-*.txt`). The texts claim exactly
+  these counts.
 - **The spell check and REUSE check** that upstream runs on PRs were not
   run here. The new files carry the SPDX header.
 - **The ratios are development numbers**, measured while other guests
-  were running on the same PC. The issue says so. Repeat them
-  (windows-runbook.md section 6) before quoting them anywhere else.
+  were running on the same PC. The issue says so. Repeat them with
+  `scripts/quiet-ab.sh` (windows-runbook.md section 6) before quoting them
+  anywhere else, and then change the ratios in the issue text.
+
+What changed on 2026-12-01 (backend v2, the Tcl fixes, the measurements): the
+issue and PR bodies now describe `ionotify(POLLARM)` checks, busy and quiet
+buckets and the QoS hook instead of `poll()`; the counts are 3269 passed and
+0 failed on QNX, 942 and 16 for the whole unit-test binary, and 12 files
++179/-4 for patch 0001; the "Not done" list lost the QoS hook and the long
+double failures; the claim that `unstable` was not built for QNX is gone.
 
 What changed from the 2026-11-29 drafts, point by point: PR 1 now names
 `test_ae.cpp` and says why this is a new file; it claims Linux only; it

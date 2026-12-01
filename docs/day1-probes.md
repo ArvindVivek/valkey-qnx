@@ -48,9 +48,9 @@ with the kernel we ship on.
   event needs `_NTO_REGEVENT_ALLOW_ANY_SERVER`.
 - **One difference from the model.** The model merged two arms of one
   event into one pulse; QNX sends two. The backend already treats a pulse
-  as a hint and checks the bucket with `poll()`, so a second pulse costs
-  one empty wake. The conformance suite passes on the guest with the real
-  kernel (24 of 24, `evidence/vm/conformance.txt`); the model's merged
+  as a hint and checks the bucket with `ionotify(POLLARM)` (backend v1 used
+  `poll()`), so a second pulse costs one empty wake. The conformance suite passes on the guest with the real
+  kernel (40 of 40 on backend v2, `evidence/vm/conformance.txt`; it was 24 of 24 on v1); the model's merged
   pulse is the stricter case and stays in `make test`.
 - **No sweep.** P3 pulses on a peer close, so `AE_QNX_SWEEP_MS` stays off.
 
@@ -87,8 +87,9 @@ for both the close and the `SHUT_WR`, P5 reports `HUP` without `IN` for
 the writer close, and P8 prints Linux's `RLIMIT_NOFILE` and `FD_SETSIZE`.
 Every pulse count is the same. So two host kernels already disagree on
 the hang-up bits, which is why the backend reports `POLLHUP` and
-`POLLERR` as readable (and writable) just like `POLLIN`
-(`src/ae_qnx.c:480-484`), and why P3 and P5 are day-0 questions. The
+`POLLERR` as readable (and writable) just like `POLLIN` (backend v1,
+`poll()` bits; v2 uses the conditions `ionotify()` returns, which report a
+closed peer as input: `probes/ionotify_semantics.c`), and why P3 and P5 are day-0 questions. The
 conformance suite passes on both hosts (29/29 over the model).
 
 ## What the probe does not check

@@ -3,42 +3,56 @@
 Valkey 9.2.1 on QNX 8.0, with a native event loop built on `ionotify()` and
 pulses instead of `select()`.
 
-**Status (2026-11-30): it runs on QNX.** Everything below was run on a QNX
-8.0 x86_64 guest under QEMU/KVM (inside WSL2 on Windows 11, 4 GB of RAM).
-It has not run on hardware. The logs are in `evidence/vm/`.
+**Status (2026-12-01): it runs on QNX, and every check passes.** Everything
+below was run on a QNX 8.0 x86_64 guest under QEMU/KVM (inside WSL2 on
+Windows 11, 4 GB of RAM). It has not run on hardware. The logs are in
+`evidence/vm/`. Every number in this file was produced by running the command
+named next to it; the performance figures are development numbers (see
+below).
 
 | What | Result on the QNX guest | Log |
 |---|---|---|
 | Valkey with its own `select()` loop | exits at startup: "Failed creating the event loop". Starts with `maxclients 127`, fails with 128 | `summary.txt`, `t4-*.log` |
 | Valkey with `ae_qnx.c` | starts with default settings, `multiplexing_api:qnx`, keeps `maxclients 10000` | `smoke.txt` |
-| Idle clients held while still answering | 3900 (the most tried; stock `select()` holds 126) | `m1.txt` |
-| ae conformance suite on the real kernel | 24 of 24 | `conformance.txt` |
-| Unit tests for ae file events (patch 0000) | 8 of 8 with upstream's GoogleTest binary, 8 of 8 with this repo's stand-in | `gtest-real.txt`, `gtest.txt` |
+| Idle clients held while still answering | 3900 in the on-target check, and 4700 when pushed (4800 asked: the guest's socket table is full); stock `select()` holds 126 | `m1.txt`, `client-limit.txt` |
+| ae conformance suite on the real kernel | 40 of 40 | `conformance.txt` |
+| Unit tests for ae file events (patch 0000) | 8 of 8 with upstream's GoogleTest binary, 8 of 8 with this repo's stand-in | `gtest/`, `gtest.txt` |
+| Upstream's whole unit-test binary (`valkey-unit-gtests`) | 942 passed, 16 failed, 6 skipped. The 16 are the same 16 that fail on pristine Linux; the eight QoS tests pass | `gtest/gtest-qnx-v2.txt` |
+| Exact `long double` text (patch 0001) | 20000 vectors made on Linux, 0 differ; 3,000,000 values on the host, 0 differ | `summary.txt` (T5), `longdouble.txt` |
+| Event prioritization (QoS) hook | the fallback log line is gone; the high-priority loop runs | `qos-check.txt` |
 | Kernel probe | 30 observations; the design's assumptions hold, three details differ | `probe.txt`, [docs/day1-probes.md](docs/day1-probes.md) |
 | `BGSAVE` and `SAVE`, with `fork()` and forkless | all four ok | `summary.txt`, `d4/` |
-| Valkey's own Tcl suite, server on QNX | 3260 passed, 9 failed | `t1-qnx.txt` |
-| The same tests, server on Linux | 3271 passed, 0 failed | `t1-linux.txt` |
+| Valkey's own Tcl suite, server on QNX | 3269 passed, 0 failed | `t1-qnx.txt` |
+| The same tests, server on Linux | 3271 passed, 0 failed (two tests run only with jemalloc) | `t1-linux.txt` |
+| Patched `valkey-io/valkey` `unstable` (5804dbf) | the three patches apply unchanged; builds for QNX; the on-target checks pass | `unstable/` |
+| The MsgSend front door (`modules/qnxmsg`) | 71 of 71 checks; SET and GET over `MsgSend()` serve 10.2 and 11.0 times the requests of `valkey-benchmark` over TCP loopback (ratios, one client, development numbers) | `m5/` |
 | qnx-ports recipe | builds x86_64 and aarch64le; the x86_64 server runs | `../build/ports-recipe.txt`, `recipe-smoke.txt` |
 
-The host gate still passes on Linux: `make test`, 21 passed, 0 failed.
+`make test` on Linux, the host gate: 22 passed, 0 failed
+(`evidence/host/make-test-v2.txt`). `run_vm_tests.sh` on the guest: 13 PASS,
+0 FAIL (`evidence/vm/summary.txt`).
 
-## The nine Tcl failures
+## What the Tcl suite found, and what fixed it
 
-The suite ran in external-server mode: the test client on Linux in WSL,
-the server on the guest, with upstream's `--tags -slow`. Four things are
-left out on both sides because they need the server on the test client's
-own machine ([docs/windows-runbook.md](docs/windows-runbook.md) section 5
-lists them). Linux has two more results than QNX because two tests run
-only with jemalloc, and the QNX build uses libc's allocator.
+The suite ran in external-server mode: the test client on Linux in WSL, the
+server on the guest, with upstream's `--tags -slow`. Four things are left out
+on both sides because they need the server on the test client's own machine
+([docs/windows-runbook.md](docs/windows-runbook.md) section 5 lists them).
+Linux has two more results than QNX because two tests run only with jemalloc,
+and the QNX build uses libc's allocator.
 
-| Failures | Tests | Cause |
-|---|---|---|
-| 5 | `INCRBYFLOAT` (2), `HINCRBYFLOAT` (2), `INCREX` (1) | **QNX's libc.** `printf("%.17Lf")` gives about 22 correct digits and truncates: 17179869185.5 prints as 17179869185.499999999999. The value in memory is exact (`probes/longdouble.c`, `evidence/vm/longdouble.txt`). Not worked around in this port |
-| 2 | `GETEX PXAT`, `MSETEX with PXAT` | The test computes an absolute time on the client's clock; the guest's clock was 93 ms behind (`evidence/vm/clock-offset.txt`) |
-| 2 | `Dumping an RDB` (2) | `valkey-cli` on the client writes to the server's directory, `/data`, which does not exist on the client |
+The first QNX run had nine failures (its log is in git history:
+`git show 82a0d42:evidence/vm/t1-qnx.txt`). None was in the event loop, and none is
+left:
 
-So five failures are a real difference on QNX, in one libc function, and
-four come from having two machines. None is in the event loop.
+| Failures | Tests | Cause | Fix |
+|---|---|---|---|
+| 5 | `INCRBYFLOAT` (2), `HINCRBYFLOAT` (2), `INCREX` (1) | **QNX's libc.** `printf("%.17Lf")` is only right to about 21 digits: it printed 9558322749.49999999999900000 for a value that is exactly ...49.5, and 14294 of 20000 test values differed from glibc. The number in memory was exact (`probes/longdouble.c`, `evidence/vm/longdouble.txt`) | `ld2stringFixed17()` in patch 0001: the same output in exact integer arithmetic. 0 differences from glibc on 3,000,000 values, and on 20000 on the guest |
+| 2 | `GETEX PXAT`, `MSETEX with PXAT` | The test computes an absolute time on the client's clock and the server's clock was behind (93 ms at first) | Test setup, not the server: `tools/clocksync.sh` keeps the guest clock 2 ms ahead of the client's during the run. [evidence/vm/clock-sync.txt](evidence/vm/clock-sync.txt) tells why two earlier attempts were not enough |
+| 2 | `Dumping an RDB` (2) | The test assumes `valkey-cli` and the server share a filesystem | Test setup: `scripts/tcl-cli-proxy.sh` runs those two cli calls on the guest, which is where the server's directory is |
+
+The last two are adaptations of the test harness to a server on another
+machine; the server code is the same in the passing run.
 
 ## Against select(), as ratios
 
@@ -50,49 +64,52 @@ absolute speed of QNX.
 
 **These are development numbers**, measured while other QNX guests and
 their builds were running on the same PC. They will be measured again on a quiet
-machine ([docs/windows-runbook.md](docs/windows-runbook.md) section 6).
+machine with one command, `scripts/quiet-ab.sh`
+([docs/windows-runbook.md](docs/windows-runbook.md) section 6).
 
 Each cell is ionotify divided by select: above 1 is higher. Higher is
 better for throughput and worse for latency and CPU. Each range covers
-`SET` and `GET` at pipeline depths 1 and 16; medians of 3 repetitions.
+`SET` and `GET` at pipeline depths 1 and 16; medians of 5 repetitions.
 
 | Idle clients | Active clients | Throughput | p99 latency | Server CPU per request |
 |---|---|---|---|---|
-| 0 | 1 | 0.89 to 0.94 | 1.05 to 1.12 | 0.98 to 1.02 |
-| 0 | 50 | 0.78 to 0.97 | 0.90 to 1.14 | 1.09 to 1.24 |
-| 0 | 500 | 0.89 to 1.07 | 0.88 to 1.17 | 1.13 to 1.49 |
-| 100 | 1 | 0.93 to 0.95 | 0.95 to 0.96 | 0.84 to 0.93 |
-| 100 | 50 | 0.65 to 1.01 | 0.92 to 1.08 | 1.09 to 1.43 |
-| 100 | 500 | 0.86 to 1.03 | 0.88 to 1.25 | 1.10 to 1.51 |
-| 1000 | 1 | 3.85 to 4.60 | 0.27 to 0.30 | 0.77 to 0.87 |
-| 1000 | 50 | 1.05 to 1.17 | 0.76 to 0.85 | 1.19 to 1.64 |
-| 1000 | 500 | 0.75 to 0.96 | 1.02 to 1.26 | 1.19 to 1.79 |
-| 3000 | 1 | 9.15 to 9.92 | 0.13 | 0.64 to 0.74 |
-| 3000 | 50 | 0.83 to 0.93 | 1.27 to 1.44 | 1.44 to 2.39 |
-| 3000 | 500 | 0.57 to 0.65 | 1.43 to 2.71 | 1.38 to 2.20 |
+| 0 | 1 | 0.90 to 0.99 | 1.00 to 1.10 | 0.87 to 0.92 |
+| 0 | 50 | 0.79 to 0.98 | 0.97 to 1.19 | 1.14 to 1.37 |
+| 0 | 500 | 0.86 to 1.15 | 0.94 to 1.07 | 1.19 to 1.71 |
+| 100 | 1 | 0.92 to 0.98 | 0.96 to 1.09 | 0.94 |
+| 100 | 50 | 0.68 to 0.86 | 1.09 to 1.32 | 1.18 to 1.58 |
+| 100 | 500 | 0.70 to 0.88 | 1.02 to 1.60 | 1.25 to 1.89 |
+| 1000 | 1 | 3.66 to 4.00 | 0.30 to 0.33 | 0.66 to 0.78 |
+| 1000 | 50 | 0.70 to 1.16 | 0.67 to 1.61 | 1.21 to 1.81 |
+| 1000 | 500 | 0.66 to 0.78 | 1.08 to 1.50 | 1.26 to 1.94 |
+| 3000 | 1 | 9.71 to 10.50 | 0.11 | 0.43 to 0.59 |
+| 3000 | 50 | 1.18 to 1.61 | 0.59 to 4.23 | 1.24 to 1.90 |
+| 3000 | 500 | 0.67 to 0.78 | 0.96 to 2.48 | 1.26 to 1.90 |
 
 Read it this way:
 
 - **One active client among many idle ones** is where the port wins: with
-  3000 idle connections it serves about 9 to 10 times the requests, at
-  about an eighth of the p99 latency. `select()` scans every idle
-  descriptor on every call; the port looks only at the bucket that
-  pulsed.
-- **With no idle clients** the two are close, and the port is somewhat
-  slower in most rows (0.78 to 1.07 of the throughput).
-- **With hundreds of busy clients on top of thousands of idle ones the
-  port is slower**: at 500 active and 3000 idle, 0.57 to 0.65 of the
-  throughput and 1.4 to 2.2 times the CPU per request. Our reading, not
-  yet tested: every pulse costs a `poll()` over the whole bucket and one
-  `ionotify()` per descriptor in it to arm it again, and with 3500
-  connections in 223 buckets that is about 16 descriptors per pulse.
-  Nothing in the port has been tuned for this case yet.
-
-The run used 3 repetitions instead of the planned 5. A first attempt
-with 5 stopped in its first repetition when the guest's network stopped
-answering; the cause was not found, and it did not happen again in the
-full run that followed or in a targeted retry
-(`evidence/vm/ab/meta.txt`).
+  3000 idle connections it serves 9.71 to 10.50 times the requests at
+  0.11 of the p99 latency and 0.43 to 0.59 of the CPU per request;
+  with 1000 idle connections, 3.66 to 4.00 times the requests. `select()`
+  scans every idle descriptor on every call; the port looks only at the
+  bucket that pulsed.
+- **With no idle clients** the two are close: 0.90 to 0.99 of select's
+  throughput with one active client, 0.79 to 0.98 with 50 and 0.86 to 1.15
+  with 500.
+- **With hundreds of busy clients on top of thousands of idle ones the port is
+  slower**: at 500 active and 3000 idle, 0.67 to 0.78 of the throughput and
+  1.26 to 1.90 times the CPU per request (with 1000 idle the throughput is
+  0.66 to 0.78).
+  This is the price of the mechanism, and it is measured, not guessed: one
+  `ionotify()` costs 23 to 26 times what `select()` spends per fd, and in the
+  server 43% of the time the loop is awake is spent inside `ionotify()`
+  ([docs/design.md](docs/design.md) section 4). One tuning helped (a quiet fd
+  must fire twice before it moves to a busy bucket) and is in the code; the
+  rest would need a registered event per busy fd, which the 256-event limit
+  does not allow.
+- **In between**, 50 active clients among 3000 idle ones: 1.18 to 1.61 of
+  the throughput.
 
 ## Why a new backend
 
@@ -104,21 +121,26 @@ default `maxclients 10000` the event loop is never created and the server
 exits at startup. Details with file:line in
 [docs/research.md](docs/research.md).
 
-`src/ae_qnx.c` is a new backend:
+`src/ae_qnx.c` (754 lines, version 2) is a new backend:
 
 - Each fd is armed with `ionotify(_NOTIFY_ACTION_POLLARM, ...)` to send a
   pulse to a private channel; the loop sleeps in `MsgReceivePulse()`.
 - QNX caps registered events at 256 per process (`RLIMIT_SIGEVENT_NP`;
   on the guest 255 could be registered), so fds share events in buckets
-  (`fd % nbuckets`, 223 buckets by default).
-- A pulse is only a hint. One zero-timeout `poll()` over the fds of the
-  pulsed bucket gives the real state, including a peer's close, which
-  `ionotify()` does not report as such.
+  (223 buckets by default).
+- A pulse is only a hint. Each armed fd of the pulsed bucket is asked again
+  with one `ionotify(POLLARM)`, which returns what already holds (a peer's
+  close included) or arms the fd again: one kernel message per fd both checks
+  and re-arms, and `poll()` is not used.
+- Quiet and busy fds live in different buckets, so a busy client's pulse never
+  costs a check of the thousands of idle connections.
 - No event uses `_NTO_REGEVENT_ALLOW_ANY_SERVER`, which the QNX docs call
   not recommended: bucket events are bound to a socket the loop keeps
   open. Probe P11 showed that this binding works on QNX 8.0.
+- Valkey's high-priority (QoS) event loop is linked to the main one through
+  one channel, so the event-prioritization feature works as on epoll.
 
-The poll-after-pulse rule comes from
+The check-after-pulse rule comes from
 [qnx-async-rust](https://github.com/PsychoPunkSage/qnx-async-rust), an
 ionotify selector for mio and tokio. This port applies the same lesson to
 a C event loop with a 256-event budget. It makes no claim to be the first
@@ -126,10 +148,10 @@ ionotify event loop.
 
 ## What QNX needed besides the backend
 
-Valkey does not compile for QNX as it is. Patch 0001 (11 files, 65 lines
-added) holds everything else, and each line is there because a build or a
-run on the guest failed without it. [patches/README.md](patches/README.md)
-has the table. The four that took a probe program to find:
+Valkey does not compile for QNX as it is. Patch 0001 (12 files, 179 lines
+added, 4 removed) holds everything else, and each line is there because a
+build or a run on the guest failed without it. [patches/README.md](patches/README.md)
+has the table. The ones that took a probe program to find:
 
 - `gettimeofday(NULL, &tz)` crashes: the server died at startup.
 - A mutex locked before `fork()` cannot be unlocked by the child, so
@@ -139,31 +161,30 @@ has the table. The four that took a probe program to find:
   (`probes/mainstack.c`). The port links with an 8 MB stack.
 - QNX defines no `IOV_MAX`; `writev()` takes 1024 entries
   (`probes/iovmax.c`).
+- QNX's `printf("%.17Lf")` is not exact, which broke five commands that return
+  a `long double` (above).
+- QNX's `rand()` returns 0 right after `srand(0)`, which made
+  `lpNextRandom()` pick from an empty listpack in one upstream unit test.
 
-## Known issues
+## Measured limits and one thing that is not ours
 
-- **Not run on hardware**, and aarch64le is cross-built only.
-- **The five `long double` failures** above.
-- **Event prioritization is not implemented.** Valkey 9.2.1 logs "QoS
-  event prioritization not supported on qnx multiplexer, falling back to
-  standard event processing". Upstream's unit tests for that feature fail
-  on QNX for this reason.
-- **Upstream's whole unit-test binary does not run clean on QNX.** The
-  eight ae tests pass. Of the rest, 933 of 964 pass and 25 fail, and one
-  more test crashes the run (`evidence/vm/gtest-upstream-all.txt`). On
-  Linux the same binary has 16 failures and the same crash without these
-  patches. The QNX-only failures were not investigated. Building that
-  binary for QNX also needs workarounds outside the patches
-  ([docs/build-plan.md](docs/build-plan.md), D6).
-- **The port is slower than `select()` when hundreds of clients are
-  busy on top of thousands of idle ones** (table above). Not tuned yet.
-- **One benchmark attempt stopped with the guest's network dead.** In
-  the first A/B attempt the guest stopped answering on ssh and on the
-  server port just after the QNX-backend server for the 3000 idle, 50
-  active, pipeline 1 cell had started, with QEMU busy on two cores. The
-  guest was restarted. The full run that followed and a retry of that
-  cell did not show it again. We do not know whether the cause is the
-  backend, the harness, io-sock or the nested virtualization.
+- **Not run on hardware.** aarch64le is cross-built only: the emulated guest
+  needs the SDP package `com.qnx.qnx800.target.qemuvirt`, which needs a myQNX
+  sign-in. What to click is in
+  [docs/handoff-open-items.md](docs/handoff-open-items.md) and the runbook,
+  section 11; nothing else is missing.
+- **Busy clients on top of many idle ones: slower than `select()`.** Measured
+  and explained: one `ionotify()` costs 23 to 26 times what `select()` spends
+  per fd, because each is a message to `io-sock`, and 43% of the loop's awake
+  time at 500 busy clients is spent inside it (`evidence/vm/notify-cost.txt`,
+  `evidence/vm/slow-corner-promotion.txt`, [docs/design.md](docs/design.md)
+  section 4). One tuning helped and is in the code.
+- **A guest hang with two vCPUs is a deadlock inside `io-sock`**, QNX's network
+  stack, reproduced four times with the stock `select()` server and with no
+  Valkey code at all, and avoided with
+  `sysctl net.inet.tcp.per_cpu_timers=0`
+  ([evidence/vm/hang/README.md](evidence/vm/hang/README.md)). The benchmark
+  and test scripts set it.
 - **The client limit on a small target is io-sock's socket table**
   (`kern.ipc.maxsockets`: 9456 with 4 GB of RAM, 7408 with 2 GB, not
   settable at run time), not the event loop.
@@ -172,6 +193,9 @@ has the table. The four that took a probe program to find:
   two kinds.
 - **`accept4()` is not used.** The port uses Valkey's existing `accept()`
   plus `fcntl()` path: two extra calls per new connection.
+- **Upstream's `CmdFlagsTest` crashes the whole gtest binary.** It does the
+  same on pristine Linux (`evidence/vm/gtest/cmdflags-crash-linux.txt`): upstream's
+  `BgIterationTest` fills the command table that `CmdFlagsTest` fills again.
 - **Nothing is upstream yet.** No pull request or issue has been opened.
   The texts are in [docs/upstream-pr.md](docs/upstream-pr.md).
 
@@ -182,17 +206,19 @@ has the table. The four that took a probe program to find:
 | `patches/` | The whole change, as three patches against 9.2.1 (see [patches/README.md](patches/README.md)) |
 | `src/ae_qnx.c` | Readable copy of the backend that patch 0002 adds |
 | `tests/ae_conformance.c` | One ae file-event suite for every backend (TAP output) |
+| `tests/ld_fixed17_test.c` | Checks the exact `%.17Lf` of patch 0001 against glibc and against vectors |
 | `tests/qnxsim/` | A host model of the QNX calls the backend makes, for `make test` |
 | `tests/gtest_lite/` | A tiny GoogleTest stand-in to run patch 0000's tests without gtest |
 | `tests/tcl-external-skip.txt` | The tests left out of the Tcl run, on both sides |
-| `probes/` | `ionotify_probe.c` (the kernel behavior the design assumes) and one small program per QNX surprise |
-| `tools/idlehold.c` | Opens N idle clients and holds them |
+| `probes/` | `ionotify_probe.c` (the kernel behavior the design assumes), `notify_cost.c` and `iosock_soak.c` (the two measurements above) and one small program per QNX surprise |
+| `tools/` | `idlehold.c` (holds N idle clients), `guest-clock.c` and `clocksync.sh` (the clock for the Tcl run), `a64-guest.sh` (the aarch64le guest) |
 | `bench/` | `run_vm_tests.sh` (on-target checks), `count_fds.sh` and `run_ab.sh` (select vs ionotify) |
+| `modules/qnxmsg/` | A Valkey module that accepts commands over `MsgSend()` |
 | `build/` | QNX toolchain names and `qnx.mk` for the test programs |
-| `scripts/` | Fetch, patch, build, the host gate, the Tcl run and the qnx-ports recipe run |
+| `scripts/` | Fetch, patch, build, the host gate, the Tcl run, `quiet-ab.sh` (the final benchmark), `check-unstable.sh` and the qnx-ports recipe run |
 | `qnx-ports/valkey/` | The recipe for qnx-ports/build-files |
 | `docs/` | Research, design, plan, runbook, probes, video, form, PR texts, codelab |
-| `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX) |
+| `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX). `aarch64le/`: the cross-build and why no guest ran |
 | `video/` | `make-clips.sh` and the recorded terminal clips |
 | `media/` | The ratio table as CSV, for charts |
 
@@ -217,7 +243,7 @@ make test                      # host gate on Linux or macOS
 . ~/qnx800/qnxsdp-env.sh       # then, on a machine with QNX SDP 8.0:
 make qnx                       # Valkey for QNX x86_64
 make qnx-baseline              # stock select() builds, for comparison
-make qnx-tests                 # probe, ae tests and idlehold for QNX
+make qnx-tests                 # probe, ae tests, idlehold and the clock tools for QNX
 make bundle                    # one tarball to copy to the target
 ```
 
@@ -225,6 +251,7 @@ On the target:
 
 ```sh
 cd /data && tar -xzf valkey-qnx-vm.tgz && cd qnx-x86_64
+sysctl net.inet.tcp.per_cpu_timers=0     # after every boot, see evidence/vm/hang/README.md
 ./valkey-server --save '' &
 ./valkey-cli info server | grep multiplexing_api     # multiplexing_api:qnx
 ./run_vm_tests.sh              # every on-target check, about 3 minutes
@@ -237,7 +264,8 @@ The full sequence is in [docs/windows-runbook.md](docs/windows-runbook.md).
 
 Valkey: https://github.com/valkey-io/valkey (BSD 3-Clause), tag `9.2.1`,
 commit `d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef`. The patches also apply
-to `unstable` as of 2026-11-30 (`evidence/host/unstable-check.txt`). The
+unchanged to `unstable` (commit 5804dbf, 2026-11-30), which was built for QNX
+and run on the guest (`evidence/vm/unstable/`, `scripts/check-unstable.sh`). The
 pull-request texts are in [docs/upstream-pr.md](docs/upstream-pr.md); none
 has been opened.
 
