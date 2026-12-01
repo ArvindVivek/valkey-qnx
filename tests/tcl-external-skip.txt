@@ -1,0 +1,3 @@
+CONFIG SET rollback on apply error
+XADD/XTRIM strip redundant LIMIT when rewriting for propagation
+XADD/XTRIM strip every repeated LIMIT when rewriting for propagation
