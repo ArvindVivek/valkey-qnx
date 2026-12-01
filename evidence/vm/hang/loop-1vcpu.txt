@@ -1,0 +1,6 @@
+CPU:X86_64 Release:8.0.0  FreeMem:1779MB/2047MB BootTime:Dec 01 06:02:08 UTC 2026
+Processes: 27, Threads: 113
+Processor1: 590510 Intel 686 F6M151S2 3187MHz FPU 
+iter 9/300 mode ab clients '50' pipe '1' 06:20:15
+iter 10/300 mode ab clients '1 50 500' pipe '1 16' 06:21:52
+iter 4/300 mode ab clients '50' pipe '1' 05:49:07

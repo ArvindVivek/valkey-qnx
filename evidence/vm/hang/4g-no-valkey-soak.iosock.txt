@@ -1,0 +1,193 @@
+### vq-hang: symbolic capture Tue Dec  1 06:06:01 UTC 2026
+PROC=system/bin/io-sock
+BASE=0x408809e000
+### threads spinning in SchedYield()
+THREAD act=0xffff800007ebfb60 proc=system/bin/io-sock pid=163853 tid=14 name=netisr 0 prio=21 state=2
+THREAD act=0xffff800007f38b60 proc=system/bin/io-sock pid=163853 tid=38 name=virtio_pci0 irq 257 prio=21 state=2
+THREAD act=0xffff8000081d0b60 proc=system/bin/io-sock pid=163853 tid=109 name=resmgr chan 1 prio=21 state=2
+THREAD act=0xffff800007ec2b60 proc=system/bin/io-sock pid=163853 tid=15 name=clock (0) prio=21 state=2
+hits per thread: {'0xffff800007ebfb60': 11, '0xffff800007f38b60': 10, '0xffff8000081d0b60': 12, '0xffff800007ec2b60': 7}
+### io-sock threads, virtual CPU owners, mutex owners
+enqueue_thread (thread=thread@entry=0xffff800007ec2dc0, now=<optimized out>, prio=prio@entry=21, front=front@entry=false) at /builds/workspace/qnxos_be-800/code/services/system/muon/muon_sched.c:319
+in process system/bin/io-sock pid 163853
+mp_maxid = 1  all_cpus = {__bits = {3, 0 <repeats 15 times>}}
+virtual cpu 0: mutex count word 0x1 owner word 0xd0088 -> owner tid 136
+virtual cpu 1: mutex count word 0x1 owner word 0x800d002d -> owner tid 45 (waiters bit)
+  tid   1 io-sock main               state SIGWAITINFO prio  21 boost   0 blocked_on 0x0
+  tid   2 qnx_kthread_context        state SIGWAITINFO prio  21 boost   0 blocked_on 0x0
+  tid   3 softirq_0                  state SEM        prio  21 boost   0 blocked_on 0x54aa6f21d8
+  tid   4 softirq_1                  state SEM        prio  21 boost   0 blocked_on 0x54aa6f20d8
+  tid   5 in6m_free taskq            state SEM        prio  21 boost   0 blocked_on 0x54aa6f1ed8
+  tid   6 inm_free taskq             state SEM        prio  21 boost   0 blocked_on 0x54aa6f1dd8
+  tid   7 kqueue_ctx taskq           state SEM        prio  21 boost   0 blocked_on 0x54aa6f1cd8
+  tid   8 jail_remove taskq          state SEM        prio  21 boost   0 blocked_on 0x54aa6f1bd8
+  tid   9 bus taskq                  state SEM        prio  21 boost   0 blocked_on 0x54aa6f1ad8
+  tid  10 fast_taskqueue             state SEM        prio  21 boost   0 blocked_on 0x54aa6f19d8
+  tid  11 thread taskq               state SEM        prio  21 boost   0 blocked_on 0x54aa6f18d8
+  tid  12 Giant taskq                state RECEIVE    prio  21 boost   0 blocked_on 0x3
+  tid  13 task queue                 state RECEIVE    prio  21 boost   0 blocked_on 0x4
+  tid  14 netisr 0                   state READY      prio  21 boost   0 blocked_on 0x5
+  tid  15 clock (0)                  state READY      prio  21 boost   0 blocked_on 0x6
+  tid  16 clock (1)                  state MUTEX      prio  21 boost   0 blocked_on 0x54aa5540dc
+  tid  17 epair_task                 state SEM        prio  21 boost   0 blocked_on 0x54aa6f08d8
+  tid  18 ip_mroute_tskq task        state SEM        prio  21 boost   0 blocked_on 0x54aa6efad8
+  tid  19 sctp_iterator              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa6fa2d0
+  tid  20 pf purge                   state CONDVAR    prio  21 boost   0 blocked_on 0x54aa6fa350
+  tid  21 pf send                    state RECEIVE    prio  21 boost   0 blocked_on 0x8
+  tid  22 pfsync                     state RECEIVE    prio  21 boost   0 blocked_on 0x9
+  tid  23 uma                        state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584b50
+  tid  24 proc death listener        state RECEIVE    prio  21 boost   0 blocked_on 0xa
+  tid  25 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584c50
+  tid  26 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  27 unblock chan 1             state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  28 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584d50
+  tid  29 unblock chan 2             state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  30 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  31 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  32 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  33 if_io_tqg_0                state SEM        prio  21 boost   0 blocked_on 0x54aa6ee1d8
+  tid  34 if_io_tqg_1                state SEM        prio  21 boost   0 blocked_on 0x54aa6ee0d8
+  tid  35 if_config_tqg_0            state SEM        prio  21 boost   0 blocked_on 0x54ab4905d8
+  tid  36 iousb_poll_tq              state SEM        prio  21 boost   0 blocked_on 0x54ab4901d8
+  tid  37 virtio_pci0 irq 256        state READY      prio  21 boost   0 blocked_on 0x0
+  tid  38 virtio_pci0 irq 257        state READY      prio  21 boost   0 blocked_on 0x40885c79bc
+  tid  39 virtio_pci0 irq 258        state READY      prio  21 boost   0 blocked_on 0x0
+  tid  40 vtnet0 rxq 0               state SEM        prio  21 boost   0 blocked_on 0x54ab37fbd8
+  tid  41 vtnet0 txq 0               state SEM        prio  21 boost   0 blocked_on 0x54aa6ef7d8
+  tid  42 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5842d0
+  tid  43 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584350
+  tid  44 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5843d0
+  tid  45 resmgr chan 1              state MUTEX      prio  21 boost   0 blocked_on 0x54aa5540dc  <== OWNS A VIRTUAL CPU
+  tid  46 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5844d0
+  tid  47 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  48 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  49 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  50 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  51 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584050
+  tid  52 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583f50
+  tid  53 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583fd0
+  tid  54 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  55 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584150
+  tid  56 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  57 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa584250
+  tid  58 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583ad0
+  tid  59 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583b50
+  tid  60 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583bd0
+  tid  61 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583c50
+  tid  62 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583cd0
+  tid  63 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583d50
+  tid  64 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583dd0
+  tid  65 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  66 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  67 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  68 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  69 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  70 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  71 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  72 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  73 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  74 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  75 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583350
+  tid  76 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5833d0
+  tid  77 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583450
+  tid  78 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5834d0
+  tid  79 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583550
+  tid  80 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5835d0
+  tid  81 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  82 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  83 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  84 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  85 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583050
+  tid  86 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5830d0
+  tid  87 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  88 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa5831d0
+  tid  89 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa583250
+  tid  90 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa582ad0
+  tid  91 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa582b50
+  tid  92 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  93 resmgr chan 2              state CONDVAR    prio  21 boost   0 blocked_on 0x54aa582c50
+  tid  94 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  95 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  96 resmgr chan 2              state RECEIVE    prio  21 boost   0 blocked_on 0x2
+  tid  97 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  98 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid  99 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 100 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 101 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 102 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 103 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 104 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 105 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 106 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 107 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 108 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 109 resmgr chan 1              state READY      prio  21 boost   0 blocked_on 0x1
+  tid 110 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+  tid 111 resmgr chan 1              state READY      prio  21 boost   0 blocked_on 0x1
+  tid 112 resmgr chan 1              state RECEIVE    prio  21 boost   0 blocked_on 0x1
+### user-space backtraces of the spinning threads
+addr2line:
+virtcpu_trylock
+/builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:528
+__critical_enter
+/builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:574
+__critical_enter
+/builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:573
+x86_64_xrestore () at /builds/workspace/qnxos_be-800/code/services/system/ker/x86_64/misc.S:141
+=== user thread with stack region 0x2ebb340000
+#0  __critical_enter () at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:572
+#1  0x0000004088367e02 in epoch_critical_enter (saved=<synthetic pointer>, td=0x54ab45ca80) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:146
+#2  _epoch_enter_preempt (epoch=0x54aa6f1300, et=et@entry=0x2ebb348cb0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:209
+#3  0x000000408836fbf8 in qnx_iloop (arg=arg@entry=0x54aa6b4840) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_nexus.c:818
+#4  0x000000408828cba2 in qnx_pthread_tramp (arg=0x54aa6b4800) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_kthread.c:180
+#5  0x00000035aec32377 in ?? ()
+#6  0x0000000000000000 in ?? ()
+=== user thread with stack region 0x2ebb610000
+#0  __critical_enter () at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:572
+#1  0x0000004088367e02 in epoch_critical_enter (saved=<synthetic pointer>, td=0x54ac890000) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:146
+#2  _epoch_enter_preempt (epoch=0x54aa6f1300, et=et@entry=0x2ebb613990) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:209
+#3  0x0000004088463b2e in tcp_usr_send (so=0x54ac337300, flags=0, m=0x13b996b400, nam=0x0, control=0x0, td=0x54ac890000) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_usrreq.c:947
+#4  0x000000408847c036 in sosend_generic_locked (td=<optimized out>, flags=<optimized out>, control=<optimized out>, top=0x13b996b400, uio=0x2ebb613b80, addr=<optimized out>, so=0x54ac337300) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/s
+#5  sosend_generic (so=0x54ac337300, addr=<optimized out>, uio=0x2ebb613b80, top=<optimized out>, control=<optimized out>, flags=<optimized out>, td=<optimized out>) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/uipc_socket.c:2545
+#6  0x0000004088479e77 in sousrsend (so=0x54ac337300, addr=<optimized out>, uio=0x2ebb613b80, control=<optimized out>, flags=<optimized out>, userproc=<optimized out>) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/uipc_socket.c:26
+#7  0x000000408843ac13 in fo_write (td=0x54ac890000, flags=0, active_cred=<optimized out>, uio=0x2ebb613b80, fp=0x54ac8c4550) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/sys/file.h:395
+#8  dofilewrite (offset=-1, flags=0, fd=<optimized out>, auio=0x2ebb613b80, fp=0x54ac8c4550, td=0x54ac890000) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/sys_generic.c:609
+#9  kern_writev (td=td@entry=0x54ac890000, fd=<optimized out>, auio=auio@entry=0x2ebb613b80) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/sys_generic.c:534
+#10 0x000000408843aded in sys_write (td=td@entry=0x54ac890000, uap=uap@entry=0x2ebb613cb0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/sys_generic.c:440
+#11 0x00000040882c96e5 in qp_write (ctp=0x54ac882ba0, msg=0x13b8ec80a0, ocb=0x54ac8c4550) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/msg.c:1051
+#12 0x00000035aec5a327 in ?? ()
+#13 0x0000002ebb617d60 in ?? ()
+#14 0x00000013b8ec80a0 in ?? ()
+#15 0x00000054ac882ba0 in ?? ()
+#16 0x0000000000000000 in ?? ()
+=== user thread with stack region 0x2ebb250000
+#0  __critical_enter () at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:572
+#1  0x000000408836adf5 in spinlock_enter () at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_machine.c:223
+#2  0x00000040882a074a in callout_cpu_switch (c=c@entry=0x54abc09c18, cc=cc@entry=0x54aa5540c0, new_cpu=new_cpu@entry=0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_timeout.c:379
+#3  0x00000040882a1b99 in callout_reset_sbt_on (c=c@entry=0x54abc09c18, sbt=<optimized out>, prec=<optimized out>, ftn=ftn@entry=0x408845fa90 <tcp_timer_enter>, arg=arg@entry=0x54abc09a80, cpu=0, flags=<optimized out>) at /builds/workspace/networking_io-sock_b
+#4  0x0000004088460f02 in tcp_timer_activate (delta=0, which=TT_KEEP, tp=0x54abc09a80) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_timer.c:935
+#5  tcp_timer_activate (tp=tp@entry=0x54abc09a80, which=which@entry=TT_REXMT, delta=delta@entry=0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_timer.c:911
+#6  0x00000040884460d2 in tcp_do_segment (tp=<optimized out>, m=0x13b9142300, th=0x13b9142384, drop_hdrlen=<optimized out>, tlen=<optimized out>, iptos=<optimized out>) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_input.c:
+#7  0x00000040884417e7 in tcp_input_with_port (mp=<optimized out>, offp=<optimized out>, proto=<optimized out>, port=<optimized out>) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_input.c:1415
+#8  0x000000408825cd20 in ip_input (m=<optimized out>) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/ip_input.c:872
+#9  0x00000040882dee21 in netisr_process_workstream_proto (proto=1, nwsp=0x54aa5531c0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/net/netisr.c:927
+#10 swi_net (arg=0x54aa5531c0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/net/netisr.c:974
+#11 0x0000004088282f5c in intr_event_execute_handlers (p=<optimized out>, ie=0x54aa6f1200) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_intr.c:1336
+#12 ithread_execute_handlers (p=<optimized out>, ie=0x54aa6f1200) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_intr.c:1349
+#13 ithread_loop (arg=arg@entry=0x54aa6d41e0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_intr.c:1548
+#14 0x000000408828cba2 in qnx_pthread_tramp (arg=0x54aa6d78c0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_kthread.c:180
+#15 0x00000035aec32377 in ?? ()
+#16 0x0000000000000000 in ?? ()
+=== user thread with stack region 0x2ebb260000
+#0  __critical_enter () at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/stubs.c:572
+#1  0x0000004088367e02 in epoch_critical_enter (saved=<synthetic pointer>, td=0x54aa6fd540) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:146
+#2  _epoch_enter_preempt (epoch=0x54aa6f1300, et=et@entry=0x2ebb262840) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_epoch.c:209
+#3  0x000000408845fcd4 in tcp_timer_delack (tp=0x54ab8fc540) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_timer.c:332
+#4  0x000000408845fb21 in tcp_timer_enter (xtp=xtp@entry=0x54ab8fc540) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/netinet/tcp_timer.c:893
+#5  0x00000040882a15c1 in softclock_call_cc (direct=1, cc=0x54aa5530c0, c=0x54ab8fc6d8) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_timeout.c:768
+#6  callout_process (now=now@entry=562598328453) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_timeout.c:526
+#7  0x0000004088276676 in handleevents (now=562598328453, fake=0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_clocksource.c:275
+#8  0x00000040883717cd in qt_clock_thread (arg=arg@entry=0x0) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/qnx/qnx_time.c:190
+#9  0x000000408828cba2 in qnx_pthread_tramp (arg=0x54aa6d6e40) at /builds/workspace/networking_io-sock_br-qnx-806-rel_be-800/code/sys/kern/kern_kthread.c:180
+#10 0x00000035aec32377 in ?? ()
+#11 0x0000000000000000 in ?? ()

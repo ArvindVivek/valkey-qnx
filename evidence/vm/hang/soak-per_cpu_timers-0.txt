@@ -1,0 +1,4 @@
+net.inet.tcp.per_cpu_timers: 0
+iter 538/1000 ok: 100000 round trips in 2.1 s  06:28:03
+iter 42/300 ok: 100000 round trips in 2.2 s  06:04:04
+iter 43/300 ok: 100000 round trips in 2.3 s  06:04:07
