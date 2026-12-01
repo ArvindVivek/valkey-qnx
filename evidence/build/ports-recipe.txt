@@ -1,0 +1,34 @@
+# scripts/run-ports-recipe.sh, 2026-12-01T03:51:16Z, host Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, build-files 44f0371
+# full make output trimmed to the recipe's own lines and the warning summary
+build-files at 44f0371
+applying build-files/ports/valkey/patches/0000-ae-file-event-unit-tests.patch
+applying build-files/ports/valkey/patches/0001-qnx-build-support.patch
+applying build-files/ports/valkey/patches/0002-ae-qnx-backend.patch
+Installing...
+Done.
+applying build-files/ports/valkey/patches/0000-ae-file-event-unit-tests.patch
+applying build-files/ports/valkey/patches/0001-qnx-build-support.patch
+applying build-files/ports/valkey/patches/0002-ae-qnx-backend.patch
+Installing...
+Done.
+== warnings by kind
+      2 -j8 forced in submake: resetting jobserver mode.
+      3 /tmp/ccXXXX.debug.temp.o: missing .note.GNU-stack section implies executable stack
+     16 array subscript 'struct clusterMsg[0]' is partly outside array bounds of 'unsigned char[2272]' [-Warray-bounds]
+      2 ignoring old recipe for target 'check'
+      2 ignoring old recipe for target 'clean'
+      2 ignoring old recipe for target 'iclean'
+      2 ignoring old recipe for target 'install'
+      2 ignoring old recipe for target 'spotless'
+      2 overriding recipe for target 'check'
+      2 overriding recipe for target 'clean'
+      2 overriding recipe for target 'iclean'
+      2 overriding recipe for target 'install'
+      2 overriding recipe for target 'spotless'
+== installed
+./aarch64le/usr/local/bin/valkey-benchmark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+./aarch64le/usr/local/bin/valkey-cli: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+./aarch64le/usr/local/bin/valkey-server: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+./x86_64/usr/local/bin/valkey-benchmark: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+./x86_64/usr/local/bin/valkey-cli: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+./x86_64/usr/local/bin/valkey-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
