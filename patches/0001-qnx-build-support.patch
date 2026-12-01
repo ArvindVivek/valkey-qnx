@@ -25,10 +25,32 @@ index 92bf776..aee960b 100644
  ifdef OPENSSL_PREFIX
  	OPENSSL_CFLAGS=-I$(OPENSSL_PREFIX)/include
 diff --git a/src/config.h b/src/config.h
-index 580b0ae..840d566 100644
+index 580b0ae..3941c12 100644
 --- a/src/config.h
 +++ b/src/config.h
-@@ -113,8 +113,8 @@
+@@ -100,6 +100,21 @@
+ #endif
+ #endif
+ 
++#ifdef __QNX__
++/* QNX defines no IOV_MAX; writev() takes up to UIO_MAXIOV entries. Its
++ * <sys/param.h> has no MIN() and MAX(). */
++#include <sys/uio.h>
++#ifndef IOV_MAX
++#define IOV_MAX UIO_MAXIOV
++#endif
++#ifndef MIN
++#define MIN(a, b) (((a) < (b)) ? (a) : (b))
++#endif
++#ifndef MAX
++#define MAX(a, b) (((a) > (b)) ? (a) : (b))
++#endif
++#endif
++
+ /* Test for polling API */
+ #ifdef __linux__
+ #define HAVE_EPOLL 1
+@@ -113,8 +128,8 @@
  #endif
  
  /* Detect for pipe2() */
@@ -39,7 +61,7 @@ index 580b0ae..840d566 100644
      (defined(__NetBSD__) && (defined(NetBSD6_0) || __NetBSD_Version__ >= 600000000))
  #define HAVE_PIPE2 1
  #endif
-@@ -344,6 +344,9 @@ void setproctitle(const char *fmt, ...);
+@@ -344,6 +359,9 @@ void setproctitle(const char *fmt, ...);
  #elif defined __HAIKU__
  #include <kernel/OS.h>
  #define valkey_set_thread_title(name) rename_thread(find_thread(0), name)
@@ -49,3 +71,139 @@ index 580b0ae..840d566 100644
  #else
  #if (defined __APPLE__ && defined(MAC_OS_X_VERSION_MAX_ALLOWED) && MAC_OS_X_VERSION_MAX_ALLOWED >= 1070)
  int pthread_setname_np(const char *name);
+diff --git a/src/endianconv.h b/src/endianconv.h
+index 71a28a7..6a88c82 100644
+--- a/src/endianconv.h
++++ b/src/endianconv.h
+@@ -19,6 +19,13 @@
+  *         ret
+  */
+ 
++#ifdef __QNX__
++/* QNX's <net/netbyte.h> defines these names as macros. */
++#undef bswap16
++#undef bswap32
++#undef bswap64
++#endif
++
+ static inline uint16_t bswap16(uint16_t x) {
+     return ((x & 0xFF00U) >> 8) |
+            ((x & 0x00FFU) << 8);
+diff --git a/src/fmacros.h b/src/fmacros.h
+index 6a46090..00f7f5a 100644
+--- a/src/fmacros.h
++++ b/src/fmacros.h
+@@ -56,6 +56,14 @@
+  * On NetBSD, _XOPEN_SOURCE undefines _NETBSD_SOURCE and
+  * thus hides inet_aton, etc.
+  */
++#elif defined(__QNX__)
++/*
++ * QNX's <sys/platform.h> rejects _XOPEN_SOURCE without a version, and a
++ * versioned one hides the BSD and QNX calls. _QNX_SOURCE exposes everything.
++ */
++#ifndef _QNX_SOURCE
++#define _QNX_SOURCE
++#endif
+ #elif !defined(__NetBSD__)
+ #define _XOPEN_SOURCE
+ #endif
+diff --git a/src/module.c b/src/module.c
+index 9328c1c..2a53256 100644
+--- a/src/module.c
++++ b/src/module.c
+@@ -9592,6 +9592,15 @@ void VM_ThreadSafeContextUnlock(ValkeyModuleCtx *ctx) {
+     moduleReleaseGIL();
+ }
+ 
++/* A QNX mutex stays owned by the thread that locked it: after fork() the
++ * child can neither unlock nor lock it (unlock fails with EPERM). The GIL is
++ * locked from startup, before daemonize() forks, so the daemon starts it
++ * over with a new lock held by its own main thread. */
++void moduleReinitGILAfterFork(void) {
++    pthread_mutex_init(&moduleGIL, NULL);
++    pthread_mutex_lock(&moduleGIL);
++}
++
+ void moduleAcquireGIL(void) {
+     pthread_mutex_lock(&moduleGIL);
+ }
+diff --git a/src/module.h b/src/module.h
+index f1b1bc0..e6fb84e 100644
+--- a/src/module.h
++++ b/src/module.h
+@@ -207,6 +207,7 @@ void moduleHandleBlockedClients(void);
+ void moduleBlockedClientTimedOut(client *c, int from_module);
+ void modulePipeReadable(aeEventLoop *el, int fd, void *privdata, int mask);
+ size_t moduleCount(void);
++void moduleReinitGILAfterFork(void);
+ void moduleAcquireGIL(void);
+ int moduleTryAcquireGIL(void);
+ void moduleReleaseGIL(void);
+diff --git a/src/modules/lua/script_lua.c b/src/modules/lua/script_lua.c
+index 3519b85..1e11a33 100644
+--- a/src/modules/lua/script_lua.c
++++ b/src/modules/lua/script_lua.c
+@@ -766,7 +766,7 @@ static void luaProcessReplyError(const char *err, lua_State *lua) {
+             const char *err_prefix = "ACL failure in script: ";
+             size_t err_len = strlen(err_prefix) + strlen(err + strlen("NOPERM ")) + 1;
+             char *err_msg = ValkeyModule_Alloc(err_len * sizeof(char));
+-            bzero(err_msg, err_len);
++            memset(err_msg, 0, err_len);
+             strcpy(err_msg, err_prefix);
+             strcat(err_msg, err + strlen("NOPERM "));
+             luaPushError(lua, err_msg);
+diff --git a/src/pqsort.c b/src/pqsort.c
+index 31729cf..2017d14 100644
+--- a/src/pqsort.c
++++ b/src/pqsort.c
+@@ -46,6 +46,7 @@ static inline char	*med3 (char *, char *, char *,
+     int (*)(const void *, const void *));
+ static inline void	 swapfunc (char *, char *, size_t, int);
+ 
++#undef min /* QNX's <stdlib.h> defines one */
+ #define min(a, b)	(a) < (b) ? a : b
+ 
+ /*
+diff --git a/src/server.c b/src/server.c
+index 05f80cf..5eda467 100644
+--- a/src/server.c
++++ b/src/server.c
+@@ -7366,6 +7366,9 @@ void daemonize(void) {
+ 
+     if (valkey_fork() != 0) exit(0); /* parent exits */
+     setsid();                        /* create a new session */
++#ifdef __QNX__
++    moduleReinitGILAfterFork();
++#endif
+ 
+     /* Every output goes to /dev/null. If the server is daemonized but
+      * the 'logfile' is set to 'stdout' in the configuration file
+diff --git a/src/server.h b/src/server.h
+index f192d69..276762f 100644
+--- a/src/server.h
++++ b/src/server.h
+@@ -1755,6 +1755,10 @@ typedef struct rdbSaveInfo {
+ 
+ #define RDB_SAVE_INFO_INIT {-1, 0, "0000000000000000000000000000000000000000", -1}
+ 
++#ifdef __QNX__
++/* QNX's <malloc.h>, which its <stdlib.h> includes, has a struct of this name. */
++#define malloc_stats valkey_malloc_stats
++#endif
+ struct malloc_stats {
+     size_t zmalloc_used;
+     size_t process_rss;
+diff --git a/src/util.c b/src/util.c
+index b34e641..fa47a1b 100644
+--- a/src/util.c
++++ b/src/util.c
+@@ -1315,7 +1315,7 @@ sds getAbsolutePath(char *filename) {
+  * i.e timezone variables are linux specific.
+  */
+ long getTimeZone(void) {
+-#if defined(__linux__) || defined(__sun)
++#if defined(__linux__) || defined(__sun) || defined(__QNX__)
+     return timezone;
+ #else
+     struct timezone tz;

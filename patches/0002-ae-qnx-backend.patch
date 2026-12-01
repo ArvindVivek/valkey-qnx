@@ -536,10 +536,10 @@ index 0000000..57c0771
 +    return "qnx";
 +}
 diff --git a/src/config.h b/src/config.h
-index 840d566..c588ca6 100644
+index 3941c12..5ea5a3a 100644
 --- a/src/config.h
 +++ b/src/config.h
-@@ -133,6 +133,11 @@
+@@ -148,6 +148,11 @@
  #endif
  #endif
  

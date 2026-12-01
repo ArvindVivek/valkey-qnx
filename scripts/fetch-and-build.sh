@@ -91,8 +91,10 @@ do_host() {
 }
 
 do_qnx() {
-    [ -d "$WORK/patched/src" ] || do_prepare
     [ -n "${QNX_TARGET:-}" ] || die "QNX_TARGET is not set: source qnxsdp-env.sh from the SDP 8.0 install first"
+    # Always from a fresh patched/ tree: an old one may hold objects built
+    # from earlier patches or for the other QNX_ARCH (seen 2026-11-30).
+    do_prepare
     # shellcheck source=../build/qnx-toolchain.env
     . "$ROOT/build/qnx-toolchain.env"
     # In src/, like the host build: one make, so no race on deps/.
