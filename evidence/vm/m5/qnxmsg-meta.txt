@@ -1,0 +1,14 @@
+M5: MsgSend front door against TCP loopback. Development numbers:
+measured on a QEMU/KVM guest while other guests ran on the same PC.
+date: 2026-12-01 06:13:11 UTC
+system: QNX 8.0.0 x86pc, CPU:X86_64 Release:8.0.0  FreeMem:1811MB/2047MB BootTime:Dec 01 05:49:44 UTC 2026
+server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=7da73af9219afdec
+multiplexing: multiplexing_api:qnx
+one client, pipeline 1, 50000 requests per run, 5 repetitions, medians; SET and GET of key 'key:__rand_int__', value 'xxx'
+clients: msg = qnxmsg-cli -b; tcp = valkey-benchmark -c 1 -P 1; tcploop = qnxmsg-cli -T (same loop, TCP socket)
+order: rotated every repetition (msg tcp tcploop / tcp tcploop msg / tcploop msg tcp)
+ratios.csv: msg divided by the TCP client. throughput above 1 and latency below 1 favour the door.
+persistence off (--save '' --appendonly no); server and clients on the same 2 virtual CPUs
+note: valkey-benchmark reports latency from a histogram with coarse steps; its p50 was the same value in almost every run.
+note: the guest had 2 GB of RAM and 2 virtual CPUs (QEMU/KVM inside WSL2 on Windows 11). Raw numbers are not published.
+test: test.sh on the same guest, same binaries: 71 passed, 0 failed (qnxmsg-test.txt).

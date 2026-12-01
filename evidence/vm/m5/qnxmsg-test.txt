@@ -1,0 +1,78 @@
+# qnxmsg test, QNX 8.0.0 x86pc, 2026-12-01 06:09:07 UTC
+# server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=7da73af9219afdec
+PASS 1 server starts with --loadmodule qnxmsg.so
+PASS 2 the name is attached: /dev/name/local/vk-test-15134741
+PASS 3 PING answers PONG
+PASS 4 SET of a value with spaces
+PASS 5 GET returns it unchanged
+PASS 6 nil reply (GET of a missing key)
+PASS 7 integer reply (INCR)
+PASS 8 integer reply (INCRBY)
+PASS 9 array reply (LRANGE)
+PASS 10 array reply with a nil in it (MGET)
+PASS 11 empty array reply
+PASS 12 error reply: wrong arity, exit status 1
+PASS 13 error reply: unknown command, exit status 1
+PASS 14 error reply: wrong type
+PASS 15 empty argument is kept (SET k '')
+PASS 16 SET of 3018 binary bytes (11 of them NUL) from stdin
+PASS 17 STRLEN sees every byte
+PASS 18 GET returns the same bytes
+PASS 19 the same bytes over TCP (valkey-cli)
+PASS 20 a key set through the door is read over TCP
+PASS 21 a key set over TCP is read through the door
+PASS 22 writes through the door reach the AOF
+PASS 23 SHUTDOWN is refused
+PASS 24 MULTI is refused
+PASS 25 DEBUG is refused
+PASS 26 a blocking command answers at once (BLPOP, nil)
+PASS 27 a request of exactly max-request-bytes (65536) is accepted
+PASS 28 and stored whole
+PASS 29 one byte more fails with EMSGSIZE, exit status 2
+PASS 30 a 300000-byte request fails the same way
+PASS 31 neither oversize request was executed
+PASS 32 the door still answers after them
+PASS 33 a reply one byte larger than the reply buffer fails with ERANGE, exit status 2
+PASS 34 a tiny reply buffer fails the same way, nothing is cut
+PASS 35 the same reply fits a buffer of exactly its size
+PASS 36 the door still answers after them
+PASS 37 the door counted 2 oversize replies
+PASS 38 and 2 oversize requests
+PASS 39 10 kinds of malformed frame are each refused
+PASS 40 the door counted 10 bad frames
+PASS 41 none was executed
+PASS 42 the door still answers after them
+PASS 43 8 concurrent clients x 1000 INCR: no errors
+PASS 44 the counter is exactly 8000
+PASS 45 4 door clients x 2000 and 4 TCP clients x 2000 INCR the same key together
+PASS 46 the counter is exactly 16000
+PASS 47 the server survives two clients killed in mid-request
+PASS 48 the client queued behind them is answered
+PASS 49 the door answers afterwards
+PASS 50 TCP answers afterwards
+PASS 51 when killed, client A was REPLY-blocked (received) and B SEND-blocked (queued)
+PASS 52 the killed queued client's command never ran
+# killed clients: killed-a exists=1 killed-b exists=0 survivor-c exists=1; replies_to_dead_clients=0
+PASS 53 BGSAVE and SAVE over TCP while a door client runs 20000 INCR
+PASS 54 the counter is exactly 20000
+PASS 55 MODULE UNLOAD is refused while the receiver holds a request
+PASS 56 that request is then answered
+PASS 57 the door still answers
+PASS 58 a server started with --daemonize yes answers through the door
+PASS 59 SHUTDOWN with a request in hand: the server exits
+PASS 60 it exits cleanly: no assertion, 'ready to exit' in its log
+PASS 61 the waiting client is told ESHUTDOWN instead of hanging, exit status 2
+# that client printed: qnxmsg-cli: the server is shutting down; the command did not run
+PASS 62 MODULE UNLOAD qnxmsg
+PASS 63 the name is gone
+PASS 64 a client now fails in name_open, exit status 2
+PASS 65 TCP still answers
+PASS 66 MODULE LOAD again
+PASS 67 the door answers again, with the data
+# requests served since the reload: 1
+PASS 68 no crash or assertion in either server log
+PASS 69 the server exits on SHUTDOWN
+PASS 70 the module stopped cleanly both times (log)
+PASS 71 the name is gone after exit
+# 71 passed, 0 failed, 71 checks
+test.sh exit status: 0
