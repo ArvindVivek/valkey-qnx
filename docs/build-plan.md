@@ -209,3 +209,7 @@ fallback column says what to do before moving on.
 3. D6 real gtest on QNX (24): T2 already runs on gtest_lite.
 4. A/B repetitions from 5 down to 3 (25).
 5. Never cut: T4, M1, T1 counts, and the busy-beside-idle rows of M4.
+
+## Handoff, 2026-11-30
+
+Work on the nine open items was handed off part-way. The current state of each, what was learned and the next step are in [handoff-open-items.md](handoff-open-items.md). Read that first; the status above predates backend v2.
