@@ -14,28 +14,29 @@
 #    two runs, with the guest idle, it fell behind by 9.8 ms in about 10 minutes.
 # 4. Final: tools/guest-clock.c serves the guest clock on TCP (port 6380, forwarded by QEMU), and
 #    tools/clocksync.sh steps the clock before the run and every 20 seconds during it, to 2 ms ahead of
-#    the test client. The full suite then ran with 3269 ok, 0 err (t1-qnx.txt). Log of that run below:
-#    offsets after each of the 20 corrections stayed between 1.982 and 2.009 ms ahead, and each
-#    correction was between -0.018 and +0.036 ms, so the guest drifted at most 0.04 ms in 20 s under load.
+#    the test client. The full suite then ran with 3269 ok, 0 err (t1-qnx.txt), on the final backend. Log of
+#    that run below: the guest-minus-host offset after each correction stayed between 1.983 and 2.006 ms,
+#    and each of the 18 corrections made during the run was between -0.013 and +0.023 ms, so the guest drifted at
+#    most 0.02 ms in 20 s under load. (The first line of the log is the correction before the run.)
 #
-before: guest minus host = -9.775 ms (best round trip 0.096 ms)
-after step 11.775 ms: guest minus host = 1.996 ms (best round trip 0.096 ms)
-after step 0.004 ms: guest minus host = 1.995 ms (best round trip 0.095 ms)
-23:05:35 after step 0.010 ms: guest minus host = 1.992 ms (best round trip 0.090 ms)
-23:05:55 after step 0.005 ms: guest minus host = 1.994 ms (best round trip 0.096 ms)
-23:06:16 after step 0.001 ms: guest minus host = 1.991 ms (best round trip 0.095 ms)
-23:06:36 after step 0.007 ms: guest minus host = 2.000 ms (best round trip 0.107 ms)
-23:06:57 after step 0.036 ms: guest minus host = 2.009 ms (best round trip 0.106 ms)
-23:07:17 after step 0.006 ms: guest minus host = 1.992 ms (best round trip 0.146 ms)
-23:07:37 after step -0.003 ms: guest minus host = 1.995 ms (best round trip 0.097 ms)
-23:07:58 after step 0.005 ms: guest minus host = 1.998 ms (best round trip 0.095 ms)
-23:08:18 after step 0.006 ms: guest minus host = 1.995 ms (best round trip 0.106 ms)
-23:08:39 after step -0.001 ms: guest minus host = 2.002 ms (best round trip 0.088 ms)
-23:08:59 after step -0.018 ms: guest minus host = 1.992 ms (best round trip 0.124 ms)
-23:09:19 after step 0.005 ms: guest minus host = 1.982 ms (best round trip 0.114 ms)
-23:09:40 after step 0.009 ms: guest minus host = 1.997 ms (best round trip 0.099 ms)
-23:10:00 after step 0.010 ms: guest minus host = 2.000 ms (best round trip 0.082 ms)
-23:10:21 after step 0.002 ms: guest minus host = 1.997 ms (best round trip 0.072 ms)
-23:10:41 after step -0.006 ms: guest minus host = 1.996 ms (best round trip 0.101 ms)
-23:11:01 after step -0.005 ms: guest minus host = 1.989 ms (best round trip 0.080 ms)
-23:11:22 after step 0.020 ms: guest minus host = 2.006 ms (best round trip 0.094 ms)
+before: guest minus host = -98.053 ms (best round trip 0.094 ms)
+after step 100.053 ms: guest minus host = 1.985 ms (best round trip 0.087 ms)
+after step 0.015 ms: guest minus host = 2.006 ms (best round trip 0.094 ms)
+01:16:00 after step 0.003 ms: guest minus host = 1.997 ms (best round trip 0.080 ms)
+01:16:20 after step 0.010 ms: guest minus host = 1.994 ms (best round trip 0.084 ms)
+01:16:41 after step 0.005 ms: guest minus host = 1.995 ms (best round trip 0.068 ms)
+01:17:01 after step 0.004 ms: guest minus host = 1.999 ms (best round trip 0.090 ms)
+01:17:21 after step 0.006 ms: guest minus host = 1.993 ms (best round trip 0.078 ms)
+01:17:42 after step 0.005 ms: guest minus host = 1.995 ms (best round trip 0.093 ms)
+01:18:02 after step -0.001 ms: guest minus host = 1.995 ms (best round trip 0.093 ms)
+01:18:22 after step 0.023 ms: guest minus host = 1.994 ms (best round trip 0.071 ms)
+01:18:43 after step 0.011 ms: guest minus host = 1.997 ms (best round trip 0.113 ms)
+01:19:03 after step 0.018 ms: guest minus host = 1.995 ms (best round trip 0.065 ms)
+01:19:24 after step 0.016 ms: guest minus host = 1.994 ms (best round trip 0.072 ms)
+01:19:44 after step 0.010 ms: guest minus host = 1.994 ms (best round trip 0.088 ms)
+01:20:04 after step 0.005 ms: guest minus host = 1.994 ms (best round trip 0.085 ms)
+01:20:25 after step -0.013 ms: guest minus host = 1.983 ms (best round trip 0.076 ms)
+01:20:45 after step -0.003 ms: guest minus host = 1.990 ms (best round trip 0.090 ms)
+01:21:05 after step 0.005 ms: guest minus host = 1.993 ms (best round trip 0.095 ms)
+01:21:26 after step 0.009 ms: guest minus host = 1.994 ms (best round trip 0.092 ms)
+01:21:46 after step 0.010 ms: guest minus host = 2.000 ms (best round trip 0.096 ms)

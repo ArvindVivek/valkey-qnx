@@ -8,9 +8,9 @@ involved. The keyspace is the same one TCP clients see.
 It is not part of the upstream patches. It uses only the public module
 API (`valkeymodule.h` from Valkey 9.2.1) and the QNX C library.
 
-**Status (2026-11-30):** built for x86_64 and aarch64le; run on a QNX 8.0
-x86_64 guest under QEMU/KVM. `test.sh`: 71 passed, 0 failed
-(`evidence/qnxmsg-test.txt`). Not run on hardware; the aarch64le build was
+**Status (2026-12-01):** built for x86_64 and aarch64le; run on a QNX 8.0
+x86_64 guest under QEMU/KVM against the final backend. `test.sh`: 71 passed, 0 failed
+(`evidence/vm/m5/qnxmsg-test.txt`). Not run on hardware; the aarch64le build was
 compiled only.
 
 ## Files
@@ -166,19 +166,19 @@ off. Three clients:
 **Development numbers**: measured on the QEMU/KVM guest while other QNX
 guests were running on the same PC. Only ratios are published; absolute
 numbers from a virtual guest say nothing about QNX on hardware. Each cell
-is msg divided by the TCP client (`evidence/qnxmsg-ratios.csv`).
+is msg divided by the TCP client (`evidence/vm/m5/qnxmsg-ratios.csv`).
 
 | Command | Against | Throughput | p50 latency | p99 latency |
 |---|---|---|---|---|
-| SET | valkey-benchmark | 11.12 | 0.045 | 0.189 |
-| SET | same loop over TCP | 7.59 | 0.048 | 0.203 |
-| GET | valkey-benchmark | 13.13 | 0.037 | 0.195 |
-| GET | same loop over TCP | 8.88 | 0.039 | 0.206 |
+| SET | valkey-benchmark | 10.24 | 0.058 | 0.199 |
+| SET | same loop over TCP | 8.21 | 0.053 | 0.215 |
+| GET | valkey-benchmark | 11.03 | 0.051 | 0.168 |
+| GET | same loop over TCP | 8.43 | 0.046 | 0.187 |
 
 How to read it:
 
-- With one client and one request at a time, the door served about 8 to 9
-  times the requests of a TCP loopback connection driven by the same
+- With one client and one request at a time, the door served about 8 times
+  the requests of a TCP loopback connection driven by the same
   loop, at about a twentieth of the median latency and a fifth of the
   p99.
 - The rows against `valkey-benchmark` are larger because that tool does

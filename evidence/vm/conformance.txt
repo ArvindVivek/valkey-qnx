@@ -23,4 +23,20 @@ ok 21 - shrinking below maxfd is refused
 ok 22 - default limit: 1000 idle sockets report nothing
 ok 23 - default limit: one active among 1000 fires exactly once
 ok 24 - default limit: three active among 1000 all fire
-# 24/24 passed
+ok 25 - a reset connection wakes the reader
+ok 26 - read() then reports the reset or EOF
+ok 27 - a refused connect wakes the writer
+ok 28 - default limit: four busy among 1000 fire once per write, 80 rounds
+ok 29 - default limit: a quiet fd still fires after that
+ok 30 - default limit: one busy fd alone, 80 rounds
+ok 31 - default limit: fds that went quiet fire again
+ok 32 - default limit: and then nothing is left over
+ok 33 - the high-priority loop is available
+ok 34 - idle normal and high-priority sockets report nothing
+ok 35 - the high-priority handler runs before the normal one
+ok 36 - a blocked wait wakes for high-priority data
+ok 37 - and still wakes for normal data
+ok 38 - an fd moved to the normal loop fires there
+ok 39 - a second loop gets its own high-priority loop
+ok 40 - and it delivers
+# 40/40 passed

@@ -1,6 +1,7 @@
-# aarch64le cross-build, 2026-12-01T03:13:38Z, host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, qcc: 3 aarch64le targets
+# aarch64le cross-build, 2026-12-01T09:12:38Z, host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, qcc: 3 aarch64le targets
 === make qnx QNX_ARCH=aarch64le
 bash scripts/fetch-and-build.sh qnx
+fetching https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz
 tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
 applied 0000-ae-file-event-unit-tests.patch
 applied 0001-qnx-build-support.patch
@@ -15,24 +16,29 @@ baseline ok: /home/arvind/scratch/valkey-qnx/work-a64/out/qnx-aarch64le/valkey-s
 baseline ok: /home/arvind/scratch/valkey-qnx/work-a64/out/qnx-aarch64le/valkey-server-sel4096
 rc=0
 === make qnx-tests QNX_ARCH=aarch64le
-bash scripts/fetch-and-build.sh prepare
 tarball ok: valkey 9.2.1 sha256 fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71
 applied 0000-ae-file-event-unit-tests.patch
 applied 0001-qnx-build-support.patch
 applied 0002-ae-qnx-backend.patch
 patched tree ready: /home/arvind/scratch/valkey-qnx/work-a64/patched
-rm -f ae.o anet.o zmalloc.o monotonic.o serverassert.o ae_deps_shim.o
+	tests/gtest_lite/main.cpp ae.o anet.o zmalloc.o monotonic.o serverassert.o ae_deps_shim.o -lsocket
+awk '/^#if defined\(__QNX__\) \|\| defined\(LD2STRING_EXACT_FIXED\)$/ && !done {on=1} on {print} on && /^#endif$/ {on=0; done=1}' /home/arvind/scratch/valkey-qnx/work-a64/patched/src/util.c > /home/arvind/scratch/valkey-qnx/work-a64/out/qnx-aarch64le/ld_fixed17_gen.h
+/home/arvind/scratch/valkey-qnx/work-a64/out/qnx-aarch64le/ld_fixed17_test.host gen 20000 > /home/arvind/scratch/valkey-qnx/work-a64/out/qnx-aarch64le/ld_vectors.txt
 rc=0
-=== warnings in the build logs: 0
+=== make bundle QNX_ARCH=aarch64le
+bundle: /home/arvind/scratch/valkey-qnx/work-a64/valkey-qnx-vm.tgz
+rc=0
 === file
-ae_conformance:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-ae_file_events:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-ae_qnx_tu.o:           ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
-idlehold:              ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-ionotify_probe:        ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-valkey-benchmark:      ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-valkey-cli:            ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-valkey-server:         ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+ae_conformance: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+ae_file_events: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+ae_qnx_tu.o: ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), not stripped
+idlehold: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+ionotify_probe: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+ld_fixed17_test: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+guest-clock: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+valkey-benchmark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+valkey-cli: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+valkey-server: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
 valkey-server-sel4096: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-valkey-server-select:  ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
-(not run: no aarch64 QNX target here)
+valkey-server-select: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
+(not run: no aarch64 QNX target here; see docs/windows-runbook.md section 11)

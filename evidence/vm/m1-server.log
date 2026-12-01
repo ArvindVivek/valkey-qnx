@@ -1,13 +1,12 @@
-22982680:M 01 Dec 2026 04:15:16.224 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-22982680:M 01 Dec 2026 04:15:16.224 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=22982680, just started
-22982680:M 01 Dec 2026 04:15:16.224 * Configuration loaded
-22982680:M 01 Dec 2026 04:15:16.224 * monotonic clock: POSIX clock_gettime
-22982680:M 01 Dec 2026 04:15:16.225 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
-22982680:M 01 Dec 2026 04:15:16.225 * Running mode=standalone, port=6390.
-22982680:M 01 Dec 2026 04:15:16.225 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-22982680:M 01 Dec 2026 04:15:16.226 * Static Module 'lua' successfully loaded (version 1)
-22982680:M 01 Dec 2026 04:15:16.230 * Server initialized
-22982680:M 01 Dec 2026 04:15:16.230 * Ready to accept connections tcp
-22982680:M 01 Dec 2026 04:15:24.679 * User requested shutdown... (user request from 'id=8363 addr=127.0.0.1:42989 laddr=127.0.0.1:6390 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
-22982680:M 01 Dec 2026 04:15:24.679 * Module lua unloaded
-22982680:M 01 Dec 2026 04:15:24.679 # Valkey is now ready to exit, bye bye...
+165126167:M 01 Dec 2026 09:15:09.686 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+165126167:M 01 Dec 2026 09:15:09.686 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=165126167, just started
+165126167:M 01 Dec 2026 09:15:09.686 * Configuration loaded
+165126167:M 01 Dec 2026 09:15:09.687 * monotonic clock: POSIX clock_gettime
+165126167:M 01 Dec 2026 09:15:09.688 * Running mode=standalone, port=6390.
+165126167:M 01 Dec 2026 09:15:09.688 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+165126167:M 01 Dec 2026 09:15:09.689 * Static Module 'lua' successfully loaded (version 1)
+165126167:M 01 Dec 2026 09:15:09.691 * Server initialized
+165126167:M 01 Dec 2026 09:15:09.692 * Ready to accept connections tcp
+165126167:M 01 Dec 2026 09:15:17.819 * User requested shutdown... (user request from 'id=8363 addr=127.0.0.1:31629 laddr=127.0.0.1:6390 fd=11 name=*redacted* user=*redacted* lib-name= lib-ver=')
+165126167:M 01 Dec 2026 09:15:17.819 * Module lua unloaded
+165126167:M 01 Dec 2026 09:15:17.819 # Valkey is now ready to exit, bye bye...

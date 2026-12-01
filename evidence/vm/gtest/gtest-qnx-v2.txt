@@ -1,10 +1,10 @@
 # valkey-unit-gtests (upstream's GoogleTest binary) cross-built for QNX 8.0 x86_64 from Valkey 9.2.1 + patches 0000-0002
-# (repo commit 82a0d42f4894240a2af07f18dda7280157938a72, working tree: backend v2, long-double fix, listpack fix), run on a QNX 8.0 QEMU/KVM guest, 2 vCPUs,
-# net.inet.tcp.per_cpu_timers=0. Build workarounds outside the patches as in gtest-qnx-after.txt.
+# (final tree of 2026-12-01: backend v2 with AE_QNX_PROMOTE_FIRES 2, the long double fix, the listpack fix; built by scripts/gtest-qnx.sh), run on a QNX 8.0 QEMU/KVM guest, 2 vCPUs,
+# net.inet.tcp.per_cpu_timers=0. Build workarounds outside the patches: scripts/gtest-qnx.sh, docs/build-plan.md D6.
 # Verified by running. The 16 failures are the same 16 names that fail on pristine Linux (gtest-linux-pristine.txt): diff of the sorted lists is empty.
 
 $ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
-[==========] 964 tests from 57 test suites ran. (16649 ms total)
+[==========] 964 tests from 57 test suites ran. (8268 ms total)
 [  PASSED  ] 942 tests.
 [  FAILED  ] 16 tests, listed below:
 [  FAILED  ] ObjectTest.metadata_disabled
@@ -25,8 +25,8 @@ $ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
 [  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
 exit 1
 
-# the SocketPrioritization lines of the same run (the eight QoS tests that failed on backend v1)
-[       OK ] SocketPrioritizationTest.EventLoopDualInitialization (1 ms)
+$ ./valkey-unit-gtests --gtest_filter="*SocketPrioritization*"   (the eight QoS tests that failed on backend v1)
+[       OK ] SocketPrioritizationTest.EventLoopDualInitialization (0 ms)
 [       OK ] SocketPrioritizationTest.DynamicPreemptionIntervalThreshold (0 ms)
 [       OK ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop (0 ms)
 [       OK ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing (4 ms)
@@ -37,7 +37,7 @@ exit 1
 [       OK ] SocketPrioritizationTest.PostponedStateDynamicPriorityUpdate (0 ms)
 [       OK ] SocketPrioritizationTest.WriteBarrierPreservation (0 ms)
 [       OK ] SocketPrioritizationTest.QoSEventLoopStatsMetrics (0 ms)
-[       OK ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (0 ms)
+[       OK ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (1 ms)
 [       OK ] ConnTypes/SocketPrioritizationConnTest.ConnectionPriorityMetadataAndHelpers/0 (0 ms)
 [       OK ] ConnTypes/SocketPrioritizationConnTest.ConnectionPriorityMetadataAndHelpers/1 (0 ms)
 [       OK ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0 (0 ms)

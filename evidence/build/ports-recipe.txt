@@ -1,30 +1,57 @@
-# scripts/run-ports-recipe.sh, 2026-12-01T03:51:16Z, host Linux 6.6.87.2-microsoft-standard-WSL2 x86_64, build-files 44f0371
-# full make output trimmed to the recipe's own lines and the warning summary
-build-files at 44f0371
-applying build-files/ports/valkey/patches/0000-ae-file-event-unit-tests.patch
-applying build-files/ports/valkey/patches/0001-qnx-build-support.patch
-applying build-files/ports/valkey/patches/0002-ae-qnx-backend.patch
+# scripts/run-ports-recipe.sh, 2026-12-01T09:15:09Z, host Linux 6.6.87.2-microsoft-standard-WSL2 x86_64
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mltablib.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlstrlib.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mloadlib.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlinit.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlua_cjson.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlua_struct.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlua_cmsgpack.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlua_bit.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mlua.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mluac.c[0m
+    [32mCC[0m [38:5:250m(LUA Lib)[0m [33mprint.c[0m
+In function 'clusterSendMessage',
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5930:5,
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5924:6,
+    inlined from 'clusterCommandSpecial' at cluster_legacy.c:9134:13:
+cluster_legacy.c:5278:83: warning: array subscript 'struct clusterMsg[0]' is partly outside array bounds of 'unsigned char[2272]' [-Warray-bounds]
+ 5278 |     if (listLength(link->send_msg_queue) == 0 && getMessageFromSendBlock(msgblock)->totlen != 0)
+      |                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~
+In function 'createClusterMsgSendBlock',
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5928:37,
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5924:6,
+    inlined from 'clusterCommandSpecial' at cluster_legacy.c:9134:13:
+zmalloc.h:108:17: note: at offset 16 into object of size 2272 allocated by 'valkey_calloc'
+  108 | #define zcalloc valkey_calloc
+In function 'clusterSendMessage',
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5930:5,
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5924:6,
+    inlined from 'clusterCommandSpecial' at cluster_legacy.c:9134:13:
+cluster_legacy.c:5289:60: warning: array subscript 'struct clusterMsg[0]' is partly outside array bounds of 'unsigned char[2272]' [-Warray-bounds]
+ 5289 |     uint16_t type = ntohs(getMessageFromSendBlock(msgblock)->type) & ~CLUSTERMSG_MODIFIER_MASK;
+      |                                                            ^
+In function 'createClusterMsgSendBlock',
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5928:37,
+    inlined from 'clusterSendMFStart' at cluster_legacy.c:5924:6,
+    inlined from 'clusterCommandSpecial' at cluster_legacy.c:9134:13:
+zmalloc.h:108:17: note: at offset 16 into object of size 2272 allocated by 'valkey_calloc'
+  108 | #define zcalloc valkey_calloc
+    [32mARCHIVE[0m [35mliblua.a[0m
+    [32mARCHIVE[0m [35mliblua.a[0m
+    [36;1mLINK[0m [35mlua[0m
+    [36;1mLINK[0m [35mluac[0m
+    [36;1mLINK[0m [35mlibvalkeylua.a[0m
+    [34;1mLINK[0m [37;1mvalkey-benchmark[0m
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: warning: /tmp/ccWjmCoE.debug.temp.o: missing .note.GNU-stack section implies executable stack
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
+    [34;1mLINK[0m [37;1mvalkey-cli[0m
+    [34;1mLINK[0m [37;1mvalkey-server[0m
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: warning: /tmp/ccPf8ZV2.debug.temp.o: missing .note.GNU-stack section implies executable stack
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: warning: /tmp/ccXeKzYm.debug.temp.o: missing .note.GNU-stack section implies executable stack
+/home/arvind/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
 Installing...
 Done.
-applying build-files/ports/valkey/patches/0000-ae-file-event-unit-tests.patch
-applying build-files/ports/valkey/patches/0001-qnx-build-support.patch
-applying build-files/ports/valkey/patches/0002-ae-qnx-backend.patch
-Installing...
-Done.
-== warnings by kind
-      2 -j8 forced in submake: resetting jobserver mode.
-      3 /tmp/ccXXXX.debug.temp.o: missing .note.GNU-stack section implies executable stack
-     16 array subscript 'struct clusterMsg[0]' is partly outside array bounds of 'unsigned char[2272]' [-Warray-bounds]
-      2 ignoring old recipe for target 'check'
-      2 ignoring old recipe for target 'clean'
-      2 ignoring old recipe for target 'iclean'
-      2 ignoring old recipe for target 'install'
-      2 ignoring old recipe for target 'spotless'
-      2 overriding recipe for target 'check'
-      2 overriding recipe for target 'clean'
-      2 overriding recipe for target 'iclean'
-      2 overriding recipe for target 'install'
-      2 overriding recipe for target 'spotless'
 == installed
 ./aarch64le/usr/local/bin/valkey-benchmark: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2
 ./aarch64le/usr/local/bin/valkey-cli: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2

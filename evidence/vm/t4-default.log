@@ -1,6 +1,6 @@
-20041751:M 01 Dec 2026 04:14:57.900 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-20041751:M 01 Dec 2026 04:14:57.900 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=20041751, just started
-20041751:M 01 Dec 2026 04:14:57.900 * Configuration loaded
-20041751:M 01 Dec 2026 04:14:57.900 * Increased maximum number of open files to 10032 (it was originally set to 4200).
-20041751:M 01 Dec 2026 04:14:57.900 * monotonic clock: POSIX clock_gettime
-20041751:M 01 Dec 2026 04:14:57.901 # Failed creating the event loop. Error message: 'No such process'
+161693718:M 01 Dec 2026 09:14:47.361 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+161693718:M 01 Dec 2026 09:14:47.361 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=161693718, just started
+161693718:M 01 Dec 2026 09:14:47.361 * Configuration loaded
+161693718:M 01 Dec 2026 09:14:47.362 * Increased maximum number of open files to 10032 (it was originally set to 4200).
+161693718:M 01 Dec 2026 09:14:47.362 * monotonic clock: POSIX clock_gettime
+161693718:M 01 Dec 2026 09:14:47.362 # Failed creating the event loop. Error message: 'No such process'

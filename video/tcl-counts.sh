@@ -11,6 +11,7 @@ for f in t1-linux.txt t1-qnx.txt; do
         "$(count exception "$f")" "$(sed 's/\x1b\[[0-9;]*m//g' "$f" | grep -a 'All tests passed' | head -1)"
 done
 echo "# the tests that failed on QNX:"
-sed 's/\x1b\[[0-9;]*m//g' t1-qnx.txt | grep -a '^\[err\]' | sed 's/ in tests\/.*//' | cut -c1-100
+failed=$(sed 's/\x1b\[[0-9;]*m//g' t1-qnx.txt | grep -a '^\[err\]' | sed 's/ in tests\/.*//' | cut -c1-100)
+echo "${failed:-(none)}"
 echo "# server under test in t1-qnx.txt:"
 head -3 t1-qnx-server.txt

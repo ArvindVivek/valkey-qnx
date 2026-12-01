@@ -1,7 +1,7 @@
-# qnxmsg test, QNX 8.0.0 x86pc, 2026-12-01 06:09:07 UTC
-# server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=7da73af9219afdec
+# qnxmsg test, QNX 8.0.0 x86pc, 2026-12-01 09:20:19 UTC
+# server: Valkey server v=9.2.1 sha=00000000:1 malloc=libc bits=64 build=f1eb223a820e1743
 PASS 1 server starts with --loadmodule qnxmsg.so
-PASS 2 the name is attached: /dev/name/local/vk-test-15134741
+PASS 2 the name is attached: /dev/name/local/vk-test-4177941
 PASS 3 PING answers PONG
 PASS 4 SET of a value with spaces
 PASS 5 GET returns it unchanged
@@ -15,7 +15,7 @@ PASS 12 error reply: wrong arity, exit status 1
 PASS 13 error reply: unknown command, exit status 1
 PASS 14 error reply: wrong type
 PASS 15 empty argument is kept (SET k '')
-PASS 16 SET of 3018 binary bytes (11 of them NUL) from stdin
+PASS 16 SET of 3018 binary bytes (10 of them NUL) from stdin
 PASS 17 STRLEN sees every byte
 PASS 18 GET returns the same bytes
 PASS 19 the same bytes over TCP (valkey-cli)
@@ -75,4 +75,3 @@ PASS 69 the server exits on SHUTDOWN
 PASS 70 the module stopped cleanly both times (log)
 PASS 71 the name is gone after exit
 # 71 passed, 0 failed, 71 checks
-test.sh exit status: 0
