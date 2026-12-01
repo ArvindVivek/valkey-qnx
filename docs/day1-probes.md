@@ -1,15 +1,15 @@
 # Day-0 probes
 
 `probes/ionotify_probe.c` asks the QNX 8.0 kernel twelve questions
-(P0-P11) that `src/ae_qnx.c` depends on. It runs on the VMware guest on
-day 0, once, before any benchmark (build-plan task 15), and its output goes
-to `evidence/probe.txt`.
+(P0-P11) that `src/ae_qnx.c` depends on. It ran on the QNX 8.0 guest (a
+QEMU/KVM guest under WSL2 on Windows 11) on 2026-11-30, before any
+benchmark, and its output is in `evidence/vm/probe.txt`.
 
 Two tables follow, and they must not be mixed:
 
-- **Decisions on the VM** lists what each probe asks and what we change if
-  QNX answers differently from the design. Its "VM" column is empty until
-  day 0. Nothing in it is a result yet.
+- **Decisions on the VM** lists what each probe asks, what QNX 8.0
+  answered (the "VM" column, copied from `evidence/vm/probe.txt`), and
+  what we would have changed had it answered differently.
 - **Model output (not QNX)** lists what the same probe prints on the Mac
   over `tests/qnxsim/`, a model of the QNX calls written by the same author
   as the backend. It shows what the backend was written against. It is not
@@ -24,21 +24,41 @@ with the kernel we ship on.
 
 | Probe | Question | VM | If QNX answers differently |
 |---|---|---|---|
-| P0 | Private channel, side-channel connection, `MsgRegisterEvent()` | | Without registered events the design does not work. Fall back to one thread blocked in `poll()` that sends a pulse, and record it as a cut: the backend loses its point |
-| P1 | `ionotify(fd, _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &ev)` on an idle TCP socket, then the peer writes: is there a pulse? | | No pulse: stop. Re-read the ionotify page for io-sock, and try `_NOTIFY_ACTION_TRANARM` |
-| P2 | `POLLARM` when the fd is already ready: does it return the ready bits instead of arming? | | If it arms and pulses instead, the "ready now" branch in `aeQnxArmQueued` (`src/ae_qnx.c:327`) still works; only the extra pulse costs one wasted wake. No change |
-| P3 | TCP peer close and half-close while armed for input: pulse? what does `poll()` say? | | No pulse on close: set the default of `AE_QNX_SWEEP_MS` to 1000 so a periodic `poll()` over armed fds finds dead peers. Hang-ups still surface as readable (design.md section 6) |
-| P4 | Is the pulse value exactly what was registered? (the value is our bucket index) | | If the kernel rewrites it, store the bucket in `sigev_code` instead and check that P1 still pulses |
-| P5 | Pipes: arm, data, writer close | | qnx-async-rust reports no `POLLHUP` on QNX pipes when the writer closes. If the VM agrees, nothing in Valkey depends on it (pipes carry module and child notifications, which also carry data), but note it in the README |
-| P6 | One `ALLOW_ANY_SERVER` event armed on two sockets: one pulse or two? Event registered against fd a, armed on fd b? | | Matters only for the `-DAE_QNX_ANY_SERVER=1` build. If one event cannot cover two fds there, that build runs with `maxclients 200` (design.md section 4) |
-| P7 | Same fd armed twice, one write: how many pulses? | | 2 pulses: harmless (an extra empty wake), no change |
-| P8 | `RLIMIT_SIGEVENT_NP` soft and hard limit; where does `MsgRegisterEvent()` stop? Also `RLIMIT_NOFILE`, `FD_SETSIZE`. Reports only; it does not try to raise anything | | Sets the bucket budget in `aeQnxEventBudget` (`src/ae_qnx.c:134`): buckets = limit - 32 - 1. If registration stops below the limit, no change: `aeApiCreate` stops at the first failed registration and keeps the buckets it has. The limit is not raised: 256 is the hard limit, and raising it needs `PROCMGR_AID_RLIMIT` |
-| P9 | `TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, NULL, NULL)` and a zero time, then `MsgReceivePulse` on an empty channel: does it return at once? | | If a NULL time blocks, always pass a zero `uint64_t` for the "don't wait" case in `aeQnxReceive` (`src/ae_qnx.c:360`) |
-| P10 | Arm, then `poll()` the same fd, then the peer writes: does `poll()` cancel the arm? | | If the arm survives, re-queuing after `poll()` is unneeded but harmless. Keep it: correct either way |
-| P11 | Events registered **without** `ALLOW_ANY_SERVER`, against an anchor socket and an anchor pipe read end. a: armed on a TCP socket; b: on an AF_UNIX socket; c: pipe event on another pipe; d: one event on two sockets; e: socket event on a pipe (the wrong server); f: anchor closed, then armed. Also: does `fstat()` say `S_IFSOCK` and `S_IFIFO`? | | This decides the default build. a, b and c each need 1 pulse. If any of them fails, ship with `-DAE_QNX_ANY_SERVER=1` and the README's one-line cost note. If d gives 2 separate pulses, buckets still work (each fd still pulses); if d gives 0, run `maxclients 200`. e and f are information: e = 0 means the binding is enforced, f = 0 means the anchor must stay open (it does) |
+| P0 | Private channel, side-channel connection, `MsgRegisterEvent()` | All three work: channel 1, side connection, event registered | Without registered events the design does not work. Fall back to one thread blocked in `poll()` that sends a pulse, and record it as a cut: the backend loses its point |
+| P1 | `ionotify(fd, _NOTIFY_ACTION_POLLARM, _NOTIFY_COND_INPUT, &ev)` on an idle TCP socket, then the peer writes: is there a pulse? | Armed (returned 0); pulse 57 us after the write, code 5, value 0x7 | No pulse: stop. Re-read the ionotify page for io-sock, and try `_NOTIFY_ACTION_TRANARM` |
+| P2 | `POLLARM` when the fd is already ready: does it return the ready bits instead of arming? | Returned `0x30000000` (INPUT and OUTPUT bits), 0 pulses after. As designed | If it arms and pulses instead, the "ready now" branch in `aeQnxArmQueued` (`src/ae_qnx.c:327`) still works; only the extra pulse costs one wasted wake. No change |
+| P3 | TCP peer close and half-close while armed for input: pulse? what does `poll()` say? | Pulse for the close and for `SHUT_WR`; `poll()` says `IN` only, no `HUP`; `read()` returns 0. As on Linux: a hang-up arrives as readable | No pulse on close: set the default of `AE_QNX_SWEEP_MS` to 1000 so a periodic `poll()` over armed fds finds dead peers. Hang-ups still surface as readable (design.md section 6) |
+| P4 | Is the pulse value exactly what was registered? (the value is our bucket index) | Unchanged (sent 0x7, got 0x7) | If the kernel rewrites it, store the bucket in `sigev_code` instead and check that P1 still pulses |
+| P5 | Pipes: arm, data, writer close | Arm ok; data: pulse; writer close: pulse, `poll()` says `IN` only. So no `POLLHUP` on a QNX pipe, as qnx-async-rust reported | qnx-async-rust reports no `POLLHUP` on QNX pipes when the writer closes. If the VM agrees, nothing in Valkey depends on it (pipes carry module and child notifications, which also carry data), but note it in the README |
+| P6 | One `ALLOW_ANY_SERVER` event armed on two sockets: one pulse or two? Event registered against fd a, armed on fd b? | Both arms accepted; **2 separate pulses**; an event bound to a is delivered for b (1 pulse) | Matters only for the `-DAE_QNX_ANY_SERVER=1` build. If one event cannot cover two fds there, that build runs with `maxclients 200` (design.md section 4) |
+| P7 | Same fd armed twice, one write: how many pulses? | 1 pulse | 2 pulses: harmless (an extra empty wake), no change |
+| P8 | `RLIMIT_SIGEVENT_NP` soft and hard limit; where does `MsgRegisterEvent()` stop? Also `RLIMIT_NOFILE`, `FD_SETSIZE`. Reports only; it does not try to raise anything | Soft 256, hard 256; 255 registered, then `EAGAIN` (the probe itself holds one). `RLIMIT_NOFILE` 1000 by default (4200 after `ulimit -n 4200`), `FD_SETSIZE` 256 | Sets the bucket budget in `aeQnxEventBudget` (`src/ae_qnx.c:134`): buckets = limit - 32 - 1. If registration stops below the limit, no change: `aeApiCreate` stops at the first failed registration and keeps the buckets it has. The limit is not raised: 256 is the hard limit, and raising it needs `PROCMGR_AID_RLIMIT` |
+| P9 | `TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, NULL, NULL)` and a zero time, then `MsgReceivePulse` on an empty channel: does it return at once? | Both return `ETIMEDOUT` at once (3 us and 1 us) | If a NULL time blocks, always pass a zero `uint64_t` for the "don't wait" case in `aeQnxReceive` (`src/ae_qnx.c:360`) |
+| P10 | Arm, then `poll()` the same fd, then the peer writes: does `poll()` cancel the arm? | 0 pulses: `poll()` cancels the arm. As designed | If the arm survives, re-queuing after `poll()` is unneeded but harmless. Keep it: correct either way |
+| P11 | Events registered **without** `ALLOW_ANY_SERVER`, against an anchor socket and an anchor pipe read end. a: armed on a TCP socket; b: on an AF_UNIX socket; c: pipe event on another pipe; d: one event on two sockets; e: socket event on a pipe (the wrong server); f: anchor closed, then armed. Also: does `fstat()` say `S_IFSOCK` and `S_IFIFO`? | `fstat` yes / yes. a, b, c: 1 pulse each. d: **2 separate pulses**. e: accepted, 0 pulses (binding enforced). f: 1 pulse (bound to the server, not the anchor) | This decides the default build. a, b and c each need 1 pulse. If any of them fails, ship with `-DAE_QNX_ANY_SERVER=1` and the README's one-line cost note. If d gives 2 separate pulses, buckets still work (each fd still pulses); if d gives 0, run `maxclients 200`. e and f are information: e = 0 means the binding is enforced, f = 0 means the anchor must stay open (it does) |
 
-That evening (build-plan task 16): decide buckets or `maxclients 200`, and
-the default build or the `AE_QNX_ANY_SERVER` build, from P6 and P11.
+**Decisions taken from these answers (2026-11-30):**
+
+- **Buckets stay.** P11d and P6 give two separate pulses when one event
+  is armed on two sockets, so every fd of a bucket still wakes the loop.
+  The `maxclients 200` fallback is not needed. (`count_fds.sh` was run
+  anyway: 9 own descriptors, highest fd 208 with 200 clients, so the
+  fallback would have fitted with a margin of 14; `evidence/vm/fds.txt`.)
+- **The default build ships.** P11a, b and c each give one pulse, so no
+  event needs `_NTO_REGEVENT_ALLOW_ANY_SERVER`.
+- **One difference from the model.** The model merged two arms of one
+  event into one pulse; QNX sends two. The backend already treats a pulse
+  as a hint and checks the bucket with `poll()`, so a second pulse costs
+  one empty wake. The conformance suite passes on the guest with the real
+  kernel (24 of 24, `evidence/vm/conformance.txt`); the model's merged
+  pulse is the stricter case and stays in `make test`.
+- **No sweep.** P3 pulses on a peer close, so `AE_QNX_SWEEP_MS` stays off.
+
+Three facts the probe did not ask about came out of running the server
+and are recorded in `evidence/vm/port-probes.txt`: a mutex locked before
+`fork()` cannot be unlocked in the child, the main thread has 512 KB of
+stack, and arms and registered events of the parent survive a `fork()`
+(`probes/forkmutex.c`, `mainstack.c`, `forkarm.c`).
 
 ## Model output (not QNX)
 
