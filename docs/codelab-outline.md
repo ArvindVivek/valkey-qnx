@@ -23,7 +23,7 @@ title: From epoll to ionotify: port a Linux event loop to QNX 8.0
 summary: Learn how QNX reports socket readiness with ionotify and pulses, then use it to port a real event loop (Valkey's) that fails on QNX's 256-descriptor select().
 categories: Porting
 tags: intermediate
-platforms: QNX 8.0 x86_64 (VMware or QEMU)
+platforms: QNX 8.0 x86_64 (QEMU)
 published: 2026-12-15
 featured: false
 status: draft
@@ -121,7 +121,7 @@ Duration: 6:00
   (where it may not), side by side; five runs, order flipped each time.
 - Read `evidence/ab/ratios.csv`: only ratios between the two backends on
   the same guest, never absolute speeds or a QNX-versus-Linux row. Say
-  once, at the first number, that it comes from a VMware guest.
+  once, at the first number, that it comes from a QEMU/KVM guest.
 
 ## Wrap-up
 Duration: 2:00

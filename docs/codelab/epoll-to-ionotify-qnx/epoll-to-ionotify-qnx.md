@@ -3,7 +3,7 @@ title: From epoll to ionotify: port a Linux event loop to QNX 8.0
 summary: Learn how QNX reports socket readiness with ionotify and pulses, then use it to port a real event loop (Valkey's) that fails on QNX's 256-descriptor select().
 categories: Porting
 tags: intermediate
-platforms: QNX 8.0 x86_64 (VMware or QEMU)
+platforms: QNX 8.0 x86_64 (QEMU)
 published: 2026-12-15
 featured: false
 status: draft
@@ -28,13 +28,13 @@ Why `select()` is not enough on QNX, how `ionotify()` arms a file descriptor, wh
 ### What you'll need
 
 - QNX SDP 8.0 on a Windows host. The build scripts are Bash; run them from WSL2 or from Windows Git Bash. A Linux host works too.
-- A QNX 8.0 x86_64 target you can reach with `ssh`. This codelab uses a QNX 8.0 VMware guest.
+- A QNX 8.0 x86_64 target you can reach with `ssh`. This codelab uses a QNX 8.0 guest under QEMU/KVM, built with the SDP's `mkqnximage --type=qemu`. Give it 4 GB of RAM and a `/data` partition of 600 MB: io-sock sizes its socket table from the RAM, and the later steps hold thousands of connections.
 - Basic C, and a rough idea of what `poll()` or `epoll` does.
 - The `valkey-qnx` repo: patches, the `ionotify_probe` program, tests, and benchmark scripts.
 
-> aside negative
+> aside positive
 >
-> This is a draft. The backend passes its tests on a macOS host against a model of QNX, but nothing here has run on a real QNX target yet. Where a step shows target output, read it as "what to look for", not as a recorded result.
+> Every target output in this codelab was recorded on a QNX 8.0 x86_64 guest under QEMU/KVM on 2026-11-30. The logs are in the repo under `evidence/vm/`. It has not been run on hardware.
 
 Checkpoint: you know the goal (replace `select()` with `ionotify()` in one backend file) and you have the SDP, a target and the repo.
 
@@ -79,7 +79,7 @@ Checkpoint: you can name the eight `aeApi*` functions, and you know that the por
 ## See the problem on QNX
 Duration: 5:00
 
-Build stock Valkey 9.2.1 for QNX with only the build-support patch (`patches/0001-qnx-build-support.patch`), so it uses `ae_select.c`.
+Build stock Valkey 9.2.1 for QNX with only the build-support patch (`patches/0001-qnx-build-support.patch`), so it uses `ae_select.c`. Valkey does not compile for QNX without that patch; `patches/README.md` lists what it changes and why.
 
 1. Source the SDP environment in your Bash shell (WSL2 or Git Bash). The path depends on where you installed the SDP:
 
@@ -99,13 +99,13 @@ Build stock Valkey 9.2.1 for QNX with only the build-support patch (`patches/000
 3. Copy the bundle to the target, unpack it and start the stock build:
 
    ```bash
-   scp /tmp/valkey-qnx-work/valkey-qnx-vm.tgz root@<target-ip>:/tmp/
+   scp /tmp/valkey-qnx-work/valkey-qnx-vm.tgz root@<target-ip>:/data/
    ssh root@<target-ip>
-   cd /tmp && tar -xzf valkey-qnx-vm.tgz && cd qnx-x86_64
+   cd /data && tar -xzf valkey-qnx-vm.tgz && cd qnx-x86_64
    ./valkey-server-select --port 6379
    ```
 
-What to look for: the server exits at startup with a log line that contains `Failed creating the event loop`. Why: Valkey asks the event loop for `maxclients + 128` descriptors. The default `maxclients` is 10000, so the loop wants 10128 slots. On QNX `FD_SETSIZE` is 256, and the select backend cannot hold more than that.
+What to look for: the server exits at startup with the log line `Failed creating the event loop. Error message: 'No such process'` (the message after the colon is a stale `errno`; the first half is the point). Why: Valkey asks the event loop for `maxclients + 128` descriptors. The default `maxclients` is 10000, so the loop wants 10128 slots. On QNX `FD_SETSIZE` is 256, and the select backend cannot hold more than that.
 
 4. Lower the client limit until it starts:
 
@@ -113,7 +113,7 @@ What to look for: the server exits at startup with a log line that contains `Fai
    ./valkey-server-select --port 6379 --maxclients 127
    ```
 
-   127 + 128 = 255, which fits under 256. That is the ceiling: 127 clients.
+   127 + 128 = 255, which fits under 256. That is the ceiling: 127 clients. With `--maxclients 128` the server fails as before.
 
 > aside positive
 >
@@ -181,13 +181,13 @@ What to look for on each line:
 | --- | --- | --- | --- |
 | P1 | Does one arm give one pulse? | `pulse after peer write: yes` | The basic round trip. |
 | P2 | What does POLLARM do on a ready socket? | INPUT and OUTPUT bits `set`, then `0` pulses | Ready fds are reported at once, never lost. |
-| P3 | Does a peer close wake an armed fd? | `pulse yes`, and `poll()` shows `HUP` or `IN` | If `NO`, turn on the hang-up sweep (`AE_QNX_SWEEP_MS`). |
+| P3 | Does a peer close wake an armed fd? | `pulse yes`, and `poll()` shows `IN` (QNX 8.0 sets no `HUP` here) | If `NO`, turn on the hang-up sweep (`AE_QNX_SWEEP_MS`). |
 | P5 | Do pipes work the same way? | `pulse yes` for data and for writer close | Valkey talks to child processes over pipes. |
-| P6 | Can one event serve two sockets? | both arms accepted; `1` pulse means merged | Many fds will share one event. |
+| P6 | Can one event serve two sockets? | both arms accepted; QNX 8.0 sends `2` pulses, one per socket | Many fds will share one event. |
 | P7 | Does arming twice give two pulses? | `1 pulse(s)` | Re-arming a busy fd is harmless. |
 | P9 | Does `TimerTimeout()` with a NULL time mean "do not block"? | `Connection timed out` (ETIMEDOUT) after a few microseconds | The backend uses it for zero-timeout waits. |
 | P10 | Does `poll()` cancel an arm? | `0 pulse(s)` | Every fd that `poll()` checks must be armed again. |
-| P11 | Do events bound to an anchor work? | P11a to P11d print `1` (P11d may print `2`); P11e prints `0` | Decides the default binding (next step). |
+| P11 | Do events bound to an anchor work? | P11a to P11c print `1`, P11d prints `2`; P11e prints `0` | Decides the default binding (next step). |
 
 P9 also tries a time of 0 and says whether that blocks. The backend never relies on that case; it passes NULL instead.
 
@@ -474,15 +474,30 @@ Be clear about what this proves. The model proves the bookkeeping: masks, bucket
    ./valkey-cli -p 6379 info server | grep multiplexing_api
    ```
 
-   What to look for: `multiplexing_api:qnx`, with the default `maxclients`.
+   What to look for: `multiplexing_api:qnx`, with the default `maxclients` (10000 when you start it as root). Valkey 9.2.1 also logs that event prioritization is not supported on this backend and that it falls back to standard processing; the backend does not implement that hook.
 
 4. Run Valkey's own Tcl test suite from the host against the target, in external-server mode (the tests connect to a server that is already running instead of starting their own). From the Valkey source tree on the host:
 
    ```bash
-   ./runtest --host <target-ip> --port 6379
+   ./runtest --host <target-ip> --port 6379 --tags -slow
    ```
 
-   Some tests need to restart the server or read its log, and external mode skips them. For each failure, run the same test against a stock build on your host. A test that fails in both places is not a QNX problem.
+   Some tests need to restart the server or read its log, and external mode skips them. A few others quietly assume that the server runs on the test client's own machine: they connect to `::1`, occupy a local port and expect the server to trip over it, or tell clients apart by source address. Through a NAT to a guest those end the whole run with an exception. `scripts/tcl-external.sh` in the repo leaves them out and runs the same selection against a Linux server, so you can compare two counts. For each failure that remains, run the same test against a stock build on your host. A test that fails in both places is not a QNX problem.
+
+   What we recorded: 3260 passed and 9 failed on QNX; 3271 passed and 0 failed on Linux with the same selection. None of the nine is in the event loop. Five are `INCRBYFLOAT`-family tests: QNX's `printf("%.17Lf")` prints 17179869185.5 as 17179869185.499999999999 (`probes/longdouble.c` shows it in isolation). Two compare an absolute expiry time with the test client's clock, and the guest's clock was 93 ms behind. Two have `valkey-cli` write a file into the server's directory, which does not exist on the client's machine.
+
+### What only the target could teach
+
+The model cannot know what it was not told. Running the real server on QNX found four problems that had nothing to do with the event loop, and each took a small probe program to pin down:
+
+| Symptom on QNX | Cause | Fix in the port |
+| --- | --- | --- |
+| The server crashed at startup | `gettimeofday(NULL, &tz)` crashes on QNX | read `timezone` instead |
+| `--daemonize yes` hung | a mutex locked before `fork()` cannot be unlocked by the child (`EPERM`) | create the lock again in the child |
+| A save died with signal 32 as soon as a value was long enough to compress | the main thread's stack is 512 KB, and the compressor keeps a 512 KB table on it | link with `-Wl,-z,stack-size=8388608` |
+| The 3900-client check stopped near 3600 on a 2 GB guest | io-sock sizes its socket table from the RAM | give the guest 4 GB |
+
+The last two were found by Valkey's own test suite and by the idle-client check, not by anything written for the backend. Run the big, boring, upstream tests on the target early.
 
 Checkpoint: the host gate passes over qnxsim, and on the target you have a probe log, `evidence/summary.txt`, and a Tcl pass count you can explain.
 
@@ -508,23 +523,32 @@ The defaults are 5 repetitions; 0, 100, 1000 and 3000 idle clients; 1, 50 and 50
 
 The target is a virtual machine. Its absolute numbers depend on the host CPU, the hypervisor and whatever else the host is doing, so they cannot be compared with anyone else's. A ratio between two builds measured on the same guest in the same run cancels most of that out. So this codelab reports only ratios, QNX divided by SEL.
 
-All numbers in this step come from a QNX 8.0 VMware guest. The results below are placeholders until the runs are done:
+All numbers in this step come from one QNX 8.0 x86_64 guest under QEMU/KVM, measured on 2026-11-30 with 3 repetitions while other guests were running on the same PC. Treat them as development numbers. Each cell is QNX divided by SEL, and each range covers `SET` and `GET` at pipeline depths 1 and 16:
 
-| Setting | Metric | QNX / SEL |
-| --- | --- | --- |
-| 3000 idle, 1 active, pipeline 1 | p99 latency | `<ratio>` |
-| 3000 idle, 50 active, pipeline 1 | p99 latency | `<ratio>` |
-| 3000 idle, 50 active, pipeline 1 | throughput | `<ratio>` |
-| 0 idle, 500 active, pipeline 16 | throughput | `<ratio>` |
-| 3000 idle, 50 active, pipeline 1 | server CPU per 100k requests | `<ratio>` |
+| Idle clients | Active clients | Throughput | p99 latency | Server CPU per request |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | 0.89 to 0.94 | 1.05 to 1.12 | 0.98 to 1.02 |
+| 0 | 50 | 0.78 to 0.97 | 0.90 to 1.14 | 1.09 to 1.24 |
+| 0 | 500 | 0.89 to 1.07 | 0.88 to 1.17 | 1.13 to 1.49 |
+| 100 | 1 | 0.93 to 0.95 | 0.95 to 0.96 | 0.84 to 0.93 |
+| 100 | 50 | 0.65 to 1.01 | 0.92 to 1.08 | 1.09 to 1.43 |
+| 100 | 500 | 0.86 to 1.03 | 0.88 to 1.25 | 1.10 to 1.51 |
+| 1000 | 1 | 3.85 to 4.60 | 0.27 to 0.30 | 0.77 to 0.87 |
+| 1000 | 50 | 1.05 to 1.17 | 0.76 to 0.85 | 1.19 to 1.64 |
+| 1000 | 500 | 0.75 to 0.96 | 1.02 to 1.26 | 1.19 to 1.79 |
+| 3000 | 1 | 9.15 to 9.92 | 0.13 | 0.64 to 0.74 |
+| 3000 | 50 | 0.83 to 0.93 | 1.27 to 1.44 | 1.44 to 2.39 |
+| 3000 | 500 | 0.57 to 0.65 | 1.43 to 2.71 | 1.38 to 2.20 |
 
-For latency and CPU, a ratio below 1 favors the QNX backend; for throughput, a ratio above 1 does. Idle clients are where `ionotify()` is expected to help, because `select()` scans every idle fd on every call while the QNX backend checks only the buckets that pulsed. Busy runs with few idle clients are where it may not help: each round may pulse many buckets, and each pulse adds a `poll()`.
+For latency and CPU, a ratio below 1 favors the QNX backend; for throughput, a ratio above 1 does.
+
+The table has two halves, and both are the lesson. With one active client among thousands of idle ones, the QNX backend serves 9 to 10 times the requests: `select()` scans every idle fd on every call, while the QNX backend checks only the bucket that pulsed. With hundreds of busy clients on top of thousands of idle ones, it is slower, 0.57 to 0.65 of the throughput at 500 active and 3000 idle. A likely reason, not yet tested: each pulse costs one `poll()` over the whole bucket and one `ionotify()` per fd in it, and with 3500 connections in 223 buckets that is about 16 fds per pulse. Sharing events has a price, and the price grows with the number of fds per bucket.
 
 > aside negative
 >
 > Do not compare these ratios with numbers from a different machine or operating system. They describe two event loops on one guest, nothing more.
 
-Checkpoint: you have `evidence/ab/ratios.csv` and can fill each `<ratio>` from the same run.
+Checkpoint: you have `evidence/ab/ratios.csv`, and you can say where your backend wins and where it loses.
 
 ## Wrap-up
 Duration: 2:00
