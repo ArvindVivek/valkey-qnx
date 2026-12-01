@@ -1,44 +1,55 @@
-# Video script
+# Video plan
 
 The rules say the video "should be less than three (3) minutes. Judges are
 not required to watch beyond three minutes", must show the project
 "functioning on the device for which it was built", must be public on
 YouTube, and must not include third-party trademarks or copyrighted music.
-So: **target 2:45, hard stop 2:55**, no music, no other products' logos,
-and every QNX result is real footage from the VM.
+So: **target 2:50, hard stop 2:58**, no music, no other products' logos.
 
-Clips 1-4 are captured on the Windows PC (windows-runbook.md section 8,
-build-plan task 27); editing, the title cards and the upload are done on
-the Mac (task 32). Every number on screen comes from a file in
-`evidence/`, and every one comes from a VMware guest: the words say so at
-the first measured number (Clip 2). Benchmark results are ratios between
-our two backends on the same guest; no absolute speeds of QNX and no
-comparison with Linux speeds are shown. Where the script says `<...>`, paste the real value from
-that file and do not round it up. About 150 spoken words per minute:
-each row's words fit its time slot when read at a normal pace.
+The words are in [voiceover-script.md](voiceover-script.md). This file
+says which picture goes with each scene. The video itself is not made in
+this repo; what is here are the real captures it is cut from.
 
-| Time | Picture | Words |
-|---|---|---|
-| 0:00-0:10 | Title card: "Valkey on QNX 8.0", the repo URL | "This is Valkey 9.2.1, the open-source in-memory database, running on QNX 8.0 with a new event-loop backend built on ionotify." |
-| 0:10-0:35 | **Clip 1.** On the VM: `./valkey-server-select --save ''` and the log line "Failed creating the event loop", then `--maxclients 127` starting | "Stock Valkey built for QNX falls back to select(), because QNX has no epoll. On QNX, select() stops at 256 file descriptors. Valkey asks for about a thousand, so it refuses to start. It only starts if you cap it at 127 clients." |
-| 0:35-1:05 | `src/ae_qnx.c` next to the diagram from design.md section 3 | "The fix is a new backend. Each socket is armed with ionotify, and the kernel sends a pulse to our channel when it is ready. A process can only register 256 events, so sockets share them in groups. A pulse says which group; one zero-timeout poll() over that group says which sockets. That idea comes from qnx-async-rust; credit to its author." |
-| 1:05-1:25 | **Clip 2.** `INFO server` showing `multiplexing_api:qnx`; `idlehold` holding 3000 clients; `PING` answering | "Patched Valkey on the same VM, a QNX guest in VMware, where every number in this video comes from. The event loop reports 'qnx'. Three thousand idle clients connected, and it still answers at once. Stock select: 127." |
-| 1:25-1:55 | **Clip 3.** WSL terminal: `ok/err/skip` counts for the Linux run and the QNX run | "We ran Valkey's own test suite from the host against the server on QNX, the way upstream tests external servers. Linux: `<ok>` passed. QNX: `<ok>` passed, `<err>` failed, each one explained in the README." |
-| 1:55-2:30 | **Clip 4.** `evidence/ab/ratios.csv` as a table of ionotify-to-select ratios: idle rows on top, busy rows below | "Against select() rebuilt for 4096 sockets on the same guest, five runs each. With 3000 idle clients, ionotify's p99 latency is `<ratio>` times select's. With 500 busy clients, its throughput is `<ratio>` times select's." Then say the true direction for the busy rows, in one sentence, whatever it is. |
-| 2:30-2:45 | Title card: repo URL, the PR links, the codelab title | "Patches against a pinned upstream tag, tested on a Mac model and on QNX, going upstream to Valkey and qnx-ports, with a codelab: From epoll to ionotify." |
+## The captures
 
-Spoken words: about 260 (counted from the table, including the stage
-note in the Clip 4 row), which is under 2:00 of speech and leaves room to
-let each clip play.
+`video/make-clips.sh` records each clip with asciinema on the QNX 8.0
+guest (a QEMU/KVM guest under WSL2 on Windows 11) and writes two files per
+clip to `video/clips/`: a `.cast` recording (`asciinema play <file>`) and
+a plain-text transcript. Nothing in a clip is typed in afterwards; the
+commands run as the recording shows them.
 
-## Rules for the recording
+| Clip | File in `video/clips/` | Shows | Evidence behind it |
+|---|---|---|---|
+| 1 | `1-stock-valkey-does-not-start` | `uname -a` on QNX; Valkey with its `select()` loop exits with "Failed creating the event loop"; it starts with `--maxclients 127` | `evidence/vm/t4-default.log`, `t4-127.log` |
+| 2 | `2-the-port-starts-and-holds-clients` | The port starts with default settings; `multiplexing_api:qnx`; 3000 idle clients connect; `PING`, `SET`, `GET` answer | `evidence/vm/smoke.txt`, `m1.txt` |
+| 3 | `3-event-loop-tests-on-qnx` | The conformance suite and the unit-test file run on QNX against the real `ae_qnx.c` | `evidence/vm/conformance.txt`, `gtest.txt` |
+| 4 | `4-valkey-test-suite-counts` | Counts of Valkey's own Tcl suite, Linux and QNX | `evidence/vm/t1-linux.txt`, `t1-qnx.txt` |
+| 5 | `5-ionotify-to-select-ratios` | The ionotify-to-select ratio table | `media/ab-ratios.csv` (a copy of `evidence/vm/ab/ratios.csv`) |
+
+Chart data for a drawn version of clip 5 is `media/ab-ratios.csv`.
+
+## Scene by scene
+
+| Scene (see the voiceover) | Picture |
+|---|---|
+| 1. The problem | A plain title card, then the first seconds of clip 1 with the failure line held on screen |
+| 2. The demo of the failure | Clip 1 to the end: the 127-client start |
+| 3. What is QNX-specific | The data-flow diagram from design.md section 3, then `src/ae_qnx.c` at `aeApiPoll` |
+| 4. The result | Clip 2, then clip 3 and clip 4 briefly |
+| 5. The numbers | Clip 5, or a chart drawn from `media/ab-ratios.csv`, with the words "QEMU guest, development numbers" on screen |
+| 6. Close | Title card: the repo URL and the codelab title |
+
+## Rules for the edit
 
 - Terminal font at least 16 pt, so it reads at 720p.
 - No claim of "first": qnx-async-rust used ionotify first.
 - Do not name other database products; Valkey's own name is fine.
-- Say "about" for any ratio, and keep `evidence/ab/ratios.csv` visible
-  while the ratios are spoken. Never show `runs.csv` or `medians.csv`:
-  they hold absolute numbers.
-- If a clip fails on the day, cut its row; never narrate a result that is
-  not on screen.
-- If M5 (`modules/qnxmsg`) was cut, it is not mentioned.
+- Say "about" for any ratio, and keep the ratio table visible while the
+  ratios are spoken. Never show `runs.csv` or `medians.csv`: they hold
+  absolute numbers.
+- Every number spoken or shown is in `evidence/`. If the quiet-machine
+  rerun (windows-runbook.md section 6) changes a ratio, change the words
+  and record clip 5 again.
+- Pull requests are mentioned only if they exist by then. As of
+  2026-11-30 none has been opened.
+- M5 (`modules/qnxmsg`) was cut and is not mentioned.
