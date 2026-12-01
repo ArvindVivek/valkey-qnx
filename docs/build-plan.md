@@ -46,7 +46,64 @@ QNX-versus-Linux comparison. Every number comes from a VMware guest, and
 each published form says so once, next to its first number. `runs.csv`
 keeps the raw rows in `evidence/` for our own checks only.
 
-## Status (end of the Mac phase, 2026-11-29)
+## Status (Windows session, first pass, 2026-11-30)
+
+A fresh session resumes from this section. "Verified" means run in this
+session; logs are in `evidence/host/`.
+
+**Machine state.** Windows 11 with WSL2 Ubuntu 26.04 (gcc 15.2, no Linux
+user yet, so everything ran as root). **No QNX SDP and no VMware yet**, so
+nothing below touched `qcc` or a QNX guest. This repo lives at
+`C:\Users\arvin\Documents\Hackathons\QNX Global Hackathon 2026\valkey-qnx`
+(a path with spaces: clone it into WSL before building, for example to
+`/srv/qnx/valkey-qnx`; never build on `/mnt/c`). WSL packages added for
+this repo: `pkg-config libgtest-dev libgmock-dev tcl clang-format
+clang-format-18`.
+
+**Done and verified in WSL (no QNX needed):**
+
+- The host half of task 16: `make test` on Linux gives **21 passed, 0
+  failed** (epoll native), from a fresh clone, 4 runs in a row. It did not
+  pass as it came from the Mac (9 passed, 13 failed): the gate had never
+  run on Linux. Fixed in the test harness and the build script, not in the
+  backend (commits `6a59ab4`, `d515cbb`). The `qcc -V` half of task 16
+  still needs the SDP.
+- Windows native (Git Bash, no `make`, no compiler): 3 passed, 19 failed,
+  every failure "cc: command not found". As first cloned it was 1 passed,
+  1 failed, because of CRLF checkouts; `.gitattributes` fixes that.
+- Upstream checks for task 14: the three patches apply to 9.2.1 and to
+  `unstable` (`5804dbf`); the patched tree builds on Linux with no new
+  warnings; patch 0000's tests pass 8/8 on real GoogleTest (epoll);
+  upstream's other unit tests give the same result with and without the
+  patches; clang-format-18 is clean after patches 0001 and 0002 were
+  reformatted (whitespace only) and regenerated.
+- The codelab author is set. `bench/count_fds.sh` is ready for the Day 0
+  item "count Valkey's own fds" (runbook section 4); it has run only on
+  Linux.
+
+**Open:**
+
+- **14 (owner).** The PR texts are checked; `docs/upstream-pr.md` has an
+  "Accuracy check" section with 11 points. The main one: the PR 2 issue
+  says "I have a working port", which is not true until Day 0 passes. PR 1
+  can go first; the issue should wait for tasks 17-22 or be reworded.
+  Nobody but the owner opens anything.
+- **15-28 (Windows).** All blocked on the SDP and the VMware guest. First
+  commands once they exist: `source ~/qnx800/qnxsdp-env.sh`, `qcc -V`,
+  then `make qnx qnx-baseline qnx-tests bundle` (runbook section 2).
+- **Not yet tried, to watch on Day 0:** `scripts/fetch-and-build.sh qnx`
+  now builds in `src/` with one `make` (the fix for a parallel-build race
+  seen on Linux); the same change is untested with `qcc`.
+  `tests/ae_conformance.c` and gtest_lite now include `fmacros.h` first,
+  which is how Valkey's own files compile, but is new for the `qnx-tests`
+  build. If `make qnx-tests` fails there, look at these two first.
+- 29 and 31-33 wait for the VM runs.
+
+**Next step:** the owner reads the accuracy check and decides about PR 1
+(task 14); in parallel he installs VMware and the SDP (handoff Part 1),
+and then Day 0 starts at task 15.
+
+### Status at the end of the Mac phase (2026-11-29), kept for reference
 
 - **Done:** tasks 1-13 (the Mac gate: 21 passed, 0 failed), plus 30 as a
   draft. The conformance flake is fixed and its cause proven (see
@@ -54,9 +111,6 @@ keeps the raw rows in `evidence/` for our own checks only.
 - **Open:** 14 (owner), 15-28 (Windows), 29 and 31-33 (after the VM runs).
   `docs/upstream-pr.md` is final except for the result placeholders, which
   only the VM runs can fill.
-- **Next step (task 14):** team-lead shows the owner the PR text in
-  `docs/upstream-pr.md`; the owner opens PR 1 and the PR 2 design issue,
-  then Day 0 (tasks 15-21) boots the VM and runs probes P0-P11.
 
 ## Phase 1: Mac (2026-11-28 to 12-02)
 
@@ -91,12 +145,12 @@ fallback column says what to do before moving on.
 | # | Tag | Task | Acceptance check | Fallback |
 |---|---|---|---|---|
 | 15 | [WIN] Day 0 | Boot the QNX 8.0 x86_64 VMware image; networking and ssh from WSL | `ssh root@$VM uname -a` prints `QNX ... 8.0.0 ... x86_64` | QEMU image from the SDP |
-| 16 | [WIN] Day 0 | SDP 8.0 in WSL2; repo cloned to a path without spaces | `qcc -V` lists `gcc_ntox86_64`; `make test` in WSL: 0 failed (epoll native) | Windows-host SDP plus Git Bash |
+| 16 | [WIN] Day 0 | SDP 8.0 in WSL2; repo cloned to a path without spaces | `qcc -V` lists `gcc_ntox86_64`; `make test` in WSL: 0 failed (epoll native; this half done 2026-11-30, 21 passed) | Windows-host SDP plus Git Bash |
 | 17 | [WIN] | **D1** `make qnx` | `out/qnx-x86_64/valkey-server`, `valkey-cli`, `valkey-benchmark` exist; `file` says QNX x86-64 | AR not found: set `QNX_AR` |
 | 18 | [WIN] | `make qnx-baseline` | `valkey-server-select` and `valkey-server-sel4096` exist | if `FD_SETSIZE` override is ignored, SEL is dropped and M2-M4 compare against stock select at `maxclients 127` |
 | 19 | [WIN] | `make qnx-tests` (probe, conformance, gtest file, idlehold, strict `ae_qnx_tu.o`) | all five outputs; `ae_qnx_tu.o` builds with `-Werror` on real QNX headers | fix warnings in `src/ae_qnx.c`, regenerate 0002, rerun `make test` |
 | 20 | [WIN] | `make bundle`, copy to the VM, unpack | `ls` on the VM shows the binaries and both scripts | |
-| 21 | [WIN] | **D3** run `./ionotify_probe` | `evidence/probe.txt`; every row in `docs/day1-probes.md` filled in | see the decision column in day1-probes.md |
+| 21 | [WIN] | **D3** run `./ionotify_probe`, then `./count_fds.sh` | `evidence/probe.txt`; every row in `docs/day1-probes.md` filled in; `evidence/fds.txt` says PASS or gives the lower `maxclients` | see the decision column in day1-probes.md |
 | 22 | [WIN] | `./run_vm_tests.sh` (**T2, T3, T4/D2, S, M1, D4**) | `evidence/summary.txt` has no FAIL | each FAIL has a row in day1-probes.md or the risk list in design.md |
 | 23 | [WIN] | **D5/T1** Tcl suite from WSL against the VM, and the same run against a Linux server in WSL | both counts of `[ok]`, `[err]`, `[skip]` saved; QNX `[err]` explained one by one | `--tags -slow` first; then the full external set |
 | 24 | [WIN] | **D6** upstream gtest build for QNX | `make valkey-unit-gtests` links with `--wrap`, or the failure is recorded | keep T2 on gtest_lite (already built) |

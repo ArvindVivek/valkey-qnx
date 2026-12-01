@@ -7,7 +7,9 @@ pulses instead of `select()`.
 pinned release, the backend passes the shared ae test suite against a model
 of the QNX calls (`qnxsim`, written by the same author, so it shows the
 bookkeeping is consistent, not that QNX behaves this way), and the day-0
-probe is ready (`make test`: 21 passed, 0 failed, on macOS). Nothing has
+probe is ready (`make test`: 21 passed, 0 failed, on macOS, and since
+2026-11-30 on Linux in WSL2 as well; the patched tree also builds and
+passes its new unit tests on Linux, see `evidence/host/`). Nothing has
 run on QNX yet; that happens on the QNX 8.0 x86_64 VMware guest (see
 [docs/windows-runbook.md](docs/windows-runbook.md)). Every number this
 project will publish comes from that guest, and benchmark results are
@@ -78,11 +80,11 @@ no claim to be the first ionotify event loop.
 | `tests/gtest_lite/` | A tiny GoogleTest stand-in to run patch 0000's tests without gtest |
 | `probes/ionotify_probe.c` | Day-0 checks of the kernel behavior the design assumes |
 | `tools/idlehold.c` | Opens N idle clients and holds them, for the idle-client metrics |
-| `bench/` | `run_vm_tests.sh` (on-target checks) and `run_ab.sh` (select vs ionotify benchmark) |
+| `bench/` | `run_vm_tests.sh` (on-target checks), `count_fds.sh` (the `maxclients 200` fallback, counted) and `run_ab.sh` (select vs ionotify benchmark) |
 | `build/` | QNX toolchain names and `qnx.mk` for the test programs |
 | `scripts/` | Fetch, patch, build and the host gate |
 | `docs/` | Research, design, plan, runbook, probes, video, form, PR texts, codelab |
-| `evidence/` | Logs and captures from the VM (filled in the Windows phase) |
+| `evidence/` | `host/`: gate and upstream-check logs from WSL2 and Git Bash (no QNX). `vm/`: logs and captures from the VM (filled in the Windows phase) |
 
 Upstream source is never committed. It is fetched by URL, checked against a
 pinned sha256, and patched in a work dir (`/tmp/valkey-qnx-work` by
@@ -96,7 +98,9 @@ default; it must not contain spaces).
 - **Toolchain:** `qcc -Vgcc_ntox86_64` from SDP 8.0. Either the Linux-host
   SDP (WSL2 on Windows, which the runbook uses) or the Windows-host SDP
   with Git Bash should work: the scripts need only POSIX `sh` and `make`
-  (Git Bash is inferred, not tried). The host gate needs only `cc`, `c++`, `make` and `curl`;
+  (Git Bash with an SDP is inferred, not tried; Git for Windows alone has
+  no `make` and no compiler, so the host gate runs in WSL). The host gate
+  needs only `cc`, `c++`, `make` and `curl`;
   Tcl is needed only to run upstream's test suite against the target.
 
 ```sh
