@@ -1,0 +1,37 @@
+--- mainstack (default link)
+./mainstack: 256 KB of stack in the main thread of a forked child: ok
+./mainstack: 1024 KB of stack in the main thread of a forked child: killed
+  (signal 11)
+./mainstack: 4096 KB of stack in the main thread of a forked child: killed
+  (signal 11)
+./mainstack: 7168 KB of stack in the main thread of a forked child: killed
+  (signal 11)
+--- mainstack-8m (-Wl,-z,stack-size=8388608)
+./mainstack-8m: 256 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 1024 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 4096 KB of stack in the main thread of a forked child: ok
+./mainstack-8m: 7168 KB of stack in the main thread of a forked child: ok
+--- forkarm e (child exits at once)
+mode e: arm a before fork: 0
+child done (status 0)
+a armed before the fork, peer writes after the child is gone: 1 pulse(s)
+poll(a) says revents 0x1
+re-arm a after the fork: 0
+a re-armed after the fork, peer writes: 1 pulse(s)
+arm new socket b after the fork: 0
+b, peer writes: 1 pulse(s)
+register a new event after the fork: 0
+arm b with the new event: 0
+b with the new event, peer writes: 1 pulse(s)
+--- forkarm c (child closes its copies first)
+mode c: arm a before fork: 0
+child done (status 0)
+a armed before the fork, peer writes after the child is gone: 1 pulse(s)
+poll(a) says revents 0x1
+re-arm a after the fork: 0
+a re-armed after the fork, peer writes: 1 pulse(s)
+arm new socket b after the fork: 0
+b, peer writes: 1 pulse(s)
+register a new event after the fork: 0
+arm b with the new event: 0
+b with the new event, peer writes: 1 pulse(s)

@@ -1,0 +1,4 @@
+# clock of the test client (WSL) and of the server (QNX guest), read back to back
+host 1796098483776 ms .. 1796098483781 ms   guest 1796098483685 ms   guest is 93 ms behind the midpoint (round trip 5.1 ms)
+host 1796098483793 ms .. 1796098483798 ms   guest 1796098483702 ms   guest is 93 ms behind the midpoint (round trip 4.8 ms)
+host 1796098483809 ms .. 1796098483814 ms   guest 1796098483718 ms   guest is 93 ms behind the midpoint (round trip 5.3 ms)

@@ -1,0 +1,10 @@
+# valkey-server installed by the qnx-ports recipe (scripts/run-ports-recipe.sh), on the guest
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+valkey_version:9.2.1
+os:QNX 8.0.0 x86pc
+multiplexing_api:qnx
+gcc_version:12.2.0
+maxclients
+10000
+OK
+v

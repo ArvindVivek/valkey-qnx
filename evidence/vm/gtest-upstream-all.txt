@@ -1,0 +1,61 @@
+# upstream's whole GoogleTest binary (valkey-unit-gtests), cross-built for QNX, on the guest
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+exit status 139
+Memory fault (core dumped) 
+167
+[==========] Running 965 tests from 58 test suites.
+last lines:
+[       OK ] ClusterSlotStatsTest.DescCmpEqual (0 ms)
+[----------] 12 tests from ClusterSlotStatsTest (0 ms total)
+
+[----------] 1 test from CmdFlagsTest
+[ RUN      ] CmdFlagsTest.TestWriteFirstkeyOnly
+
+# second pass: the same binary without the suite that crashed (--gtest_filter=-CmdFlagsTest.*)
+exit status 1
+OK lines: 933
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt (0 ms)
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache (0 ms)
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0 (0 ms)
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0 (0 ms)
+[==========] 964 tests from 57 test suites ran. (7882 ms total)
+[  PASSED  ] 933 tests.
+[  SKIPPED ] 6 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] EntryTest.entryUpdate
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 25 tests, listed below:
+[  FAILED  ] ListpackTest.listpackLpNextRandomCC
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] SocketPrioritizationTest.EventLoopDualInitialization
+[  FAILED  ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop
+[  FAILED  ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing
+[  FAILED  ] SocketPrioritizationTest.DualEventLoopResize
+[  FAILED  ] SocketPrioritizationTest.QoSEventLoopStatsMetrics
+[  FAILED  ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.DynamicPriorityUpdateOnActiveConnection/0, where GetParam() = 0
+[  FAILED  ] ConnTypes/SocketPrioritizationConnTest.WriteHandlerPriorityPreemption/0, where GetParam() = 0
+25 FAILED TESTS
+last lines:
+
+25 FAILED TESTS
+  YOU HAVE 25 DISABLED TESTS
+

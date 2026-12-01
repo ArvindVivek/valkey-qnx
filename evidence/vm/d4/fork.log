@@ -1,18 +1,19 @@
-4943895:M 01 Dec 2026 03:10:14.761 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-4943895:M 01 Dec 2026 03:10:14.761 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=4943895, just started
-4943895:M 01 Dec 2026 03:10:14.761 * Configuration loaded
-4943895:M 01 Dec 2026 03:10:14.762 * Increased maximum number of open files to 10032 (it was originally set to 4200).
-4943895:M 01 Dec 2026 03:10:14.762 * monotonic clock: POSIX clock_gettime
-4943895:M 01 Dec 2026 03:10:14.763 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
-4943895:M 01 Dec 2026 03:10:14.763 * Running mode=standalone, port=6390.
-4943895:M 01 Dec 2026 03:10:14.763 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-4943895:M 01 Dec 2026 03:10:14.763 * Static Module 'lua' successfully loaded (version 1)
-4943895:M 01 Dec 2026 03:10:14.765 * Server initialized
-4943895:M 01 Dec 2026 03:10:14.766 * Ready to accept connections tcp
-4943895:M 01 Dec 2026 03:10:14.972 * Background saving started by pid 5038106
-5038106:C 01 Dec 2026 03:10:15.510 * DB saved on disk
-5038106:C 01 Dec 2026 03:10:15.510 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
-4943895:M 01 Dec 2026 03:10:15.577 * Background saving terminated with success
-4943895:M 01 Dec 2026 03:10:15.643 * User requested shutdown... (user request from 'id=11 addr=127.0.0.1:29223 laddr=127.0.0.1:6390 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
-4943895:M 01 Dec 2026 03:10:15.643 * Module lua unloaded
-4943895:M 01 Dec 2026 03:10:15.643 # Valkey is now ready to exit, bye bye...
+24014871:M 01 Dec 2026 04:15:24.697 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+24014871:M 01 Dec 2026 04:15:24.697 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=24014871, just started
+24014871:M 01 Dec 2026 04:15:24.697 * Configuration loaded
+24014871:M 01 Dec 2026 04:15:24.698 * Increased maximum number of open files to 10032 (it was originally set to 4200).
+24014871:M 01 Dec 2026 04:15:24.698 * monotonic clock: POSIX clock_gettime
+24014871:M 01 Dec 2026 04:15:24.698 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
+24014871:M 01 Dec 2026 04:15:24.699 * Running mode=standalone, port=6390.
+24014871:M 01 Dec 2026 04:15:24.699 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+24014871:M 01 Dec 2026 04:15:24.699 * Static Module 'lua' successfully loaded (version 1)
+24014871:M 01 Dec 2026 04:15:24.704 * Server initialized
+24014871:M 01 Dec 2026 04:15:24.704 * Ready to accept connections tcp
+24014871:M 01 Dec 2026 04:15:24.878 * Background saving started by pid 24125466
+24125466:C 01 Dec 2026 04:15:24.980 * DB saved on disk
+24125466:C 01 Dec 2026 04:15:24.980 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+24014871:M 01 Dec 2026 04:15:25.006 * Background saving terminated with success
+24014871:M 01 Dec 2026 04:15:25.222 * DB saved on disk
+24014871:M 01 Dec 2026 04:15:25.234 * User requested shutdown... (user request from 'id=14 addr=127.0.0.1:42139 laddr=127.0.0.1:6390 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
+24014871:M 01 Dec 2026 04:15:25.234 * Module lua unloaded
+24014871:M 01 Dec 2026 04:15:25.234 # Valkey is now ready to exit, bye bye...

@@ -1,0 +1,34 @@
+# Built outside this repo's Makefile, from the patched 9.2.1 tree, with
+# workarounds that are not in the patches (docs/build-plan.md, D6):
+# GoogleTest and GoogleMock cross-built with q++ from /usr/src/googletest;
+# CFLAGS "-D_QNX_SOURCE -include qnx_bzero.h"; empty libdl.a and librt.a;
+# GTEST_LIBS with -lsocket -lregex; -Wl,-z,stack-size=8388608.
+# Command on the guest: ./valkey-unit-gtests --gtest_filter='AeFileEventsTest.*'
+# upstream's GoogleTest binary (valkey-unit-gtests), cross-built for QNX, on the guest
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+Note: Google Test filter = AeFileEventsTest.*
+[==========] Running 8 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 8 tests from AeFileEventsTest
+[ RUN      ] AeFileEventsTest.IdleSocketReportsNothing
+[       OK ] AeFileEventsTest.IdleSocketReportsNothing (0 ms)
+[ RUN      ] AeFileEventsTest.ReadableIsLevelTriggered
+[       OK ] AeFileEventsTest.ReadableIsLevelTriggered (0 ms)
+[ RUN      ] AeFileEventsTest.DeletedEventStaysQuiet
+[       OK ] AeFileEventsTest.DeletedEventStaysQuiet (0 ms)
+[ RUN      ] AeFileEventsTest.WritableFiresAtOnce
+[       OK ] AeFileEventsTest.WritableFiresAtOnce (0 ms)
+[ RUN      ] AeFileEventsTest.PeerCloseWakesReader
+[       OK ] AeFileEventsTest.PeerCloseWakesReader (0 ms)
+[ RUN      ] AeFileEventsTest.PipeWriterCloseWakesReader
+[       OK ] AeFileEventsTest.PipeWriterCloseWakesReader (0 ms)
+[ RUN      ] AeFileEventsTest.OneActiveAmongManyIdle
+[       OK ] AeFileEventsTest.OneActiveAmongManyIdle (24 ms)
+[ RUN      ] AeFileEventsTest.ResizeKeepsEventsWorking
+[       OK ] AeFileEventsTest.ResizeKeepsEventsWorking (0 ms)
+[----------] 8 tests from AeFileEventsTest (28 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 1 test suite ran. (28 ms total)
+[  PASSED  ] 8 tests.
+All UNIT TESTS PASSED!

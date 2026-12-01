@@ -1,0 +1,4 @@
+valkey_version:9.2.1
+os:QNX 8.0.0 x86pc
+arch_bits:64
+multiplexing_api:qnx

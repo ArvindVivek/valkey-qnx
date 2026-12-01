@@ -1,0 +1,34 @@
+--- longdouble on QNX 8.0 (guest)
+sizeof(long double)=16 LDBL_MANT_DIG=64 LDBL_DIG=18
+strtold(17179869184)         bytes:40218000000000000000
+strtold(1.5)                 bytes:3fffc000000000000000
+sum                          bytes:40218000000030000000
+literal 17179869185.5L       bytes:40218000000030000000
+sum == literal: yes
+%.17Lf of literal : 17179869185.49999999999900000
+%.17Lf of sum     : 17179869185.49999999999900000
+%.17Lg of literal : 17179869185.5
+%.17g of (double) : 17179869185.5
+%.17Lf of 2^35    : 34359738367.99999999999900000
+%.10Lf of literal : 17179869185.5000000000
+%.12Lf of literal : 17179869185.499999999999
+%.0Lf of 1e30     : 1000000000000000000024600000000
+%.17Lf of 0.5     : 0.50000000000000000
+%.17Lf of 1.5     : 1.50000000000000000
+--- longdouble on Linux (WSL, glibc), for comparison
+sizeof(long double)=16 LDBL_MANT_DIG=64 LDBL_DIG=18
+strtold(17179869184)         bytes:40218000000000000000
+strtold(1.5)                 bytes:3fffc000000000000000
+sum                          bytes:40218000000030000000
+literal 17179869185.5L       bytes:40218000000030000000
+sum == literal: yes
+%.17Lf of literal : 17179869185.50000000000000000
+%.17Lf of sum     : 17179869185.50000000000000000
+%.17Lg of literal : 17179869185.5
+%.17g of (double) : 17179869185.5
+%.17Lf of 2^35    : 34359738368.00000000000000000
+%.10Lf of literal : 17179869185.5000000000
+%.12Lf of literal : 17179869185.500000000000
+%.0Lf of 1e30     : 1000000000000000000024696061952
+%.17Lf of 0.5     : 0.50000000000000000
+%.17Lf of 1.5     : 1.50000000000000000

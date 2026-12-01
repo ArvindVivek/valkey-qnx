@@ -1,13 +1,13 @@
-5705751:M 01 Dec 2026 03:10:22.259 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-5705751:M 01 Dec 2026 03:10:22.259 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=5705751, just started
-5705751:M 01 Dec 2026 03:10:22.259 * Configuration loaded
-5705751:M 01 Dec 2026 03:10:22.260 * monotonic clock: POSIX clock_gettime
-5705751:M 01 Dec 2026 03:10:22.260 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
-5705751:M 01 Dec 2026 03:10:22.260 * Running mode=standalone, port=6391.
-5705751:M 01 Dec 2026 03:10:22.261 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-5705751:M 01 Dec 2026 03:10:22.261 * Static Module 'lua' successfully loaded (version 1)
-5705751:M 01 Dec 2026 03:10:22.267 * Server initialized
-5705751:M 01 Dec 2026 03:10:22.267 * Ready to accept connections tcp
-5705751:M 01 Dec 2026 03:10:22.538 * User requested shutdown... (user request from 'id=208 addr=127.0.0.1:49647 laddr=127.0.0.1:6391 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
-5705751:M 01 Dec 2026 03:10:22.538 * Module lua unloaded
-5705751:M 01 Dec 2026 03:10:22.538 # Valkey is now ready to exit, bye bye...
+24932375:M 01 Dec 2026 04:15:26.246 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+24932375:M 01 Dec 2026 04:15:26.246 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=24932375, just started
+24932375:M 01 Dec 2026 04:15:26.246 * Configuration loaded
+24932375:M 01 Dec 2026 04:15:26.246 * monotonic clock: POSIX clock_gettime
+24932375:M 01 Dec 2026 04:15:26.247 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
+24932375:M 01 Dec 2026 04:15:26.247 * Running mode=standalone, port=6391.
+24932375:M 01 Dec 2026 04:15:26.247 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+24932375:M 01 Dec 2026 04:15:26.248 * Static Module 'lua' successfully loaded (version 1)
+24932375:M 01 Dec 2026 04:15:26.251 * Server initialized
+24932375:M 01 Dec 2026 04:15:26.251 * Ready to accept connections tcp
+24932375:M 01 Dec 2026 04:15:26.541 * User requested shutdown... (user request from 'id=208 addr=127.0.0.1:11354 laddr=127.0.0.1:6391 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
+24932375:M 01 Dec 2026 04:15:26.541 * Module lua unloaded
+24932375:M 01 Dec 2026 04:15:26.541 # Valkey is now ready to exit, bye bye...

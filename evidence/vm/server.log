@@ -1,14 +1,14 @@
-1294359:M 01 Dec 2026 03:09:48.584 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-1294359:M 01 Dec 2026 03:09:48.584 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=1294359, just started
-1294359:M 01 Dec 2026 03:09:48.584 * Configuration loaded
-1294359:M 01 Dec 2026 03:09:48.585 * Increased maximum number of open files to 10032 (it was originally set to 4200).
-1294359:M 01 Dec 2026 03:09:48.585 * monotonic clock: POSIX clock_gettime
-1294359:M 01 Dec 2026 03:09:48.586 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
-1294359:M 01 Dec 2026 03:09:48.586 * Running mode=standalone, port=6390.
-1294359:M 01 Dec 2026 03:09:48.586 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-1294359:M 01 Dec 2026 03:09:48.586 * Static Module 'lua' successfully loaded (version 1)
-1294359:M 01 Dec 2026 03:09:48.589 * Server initialized
-1294359:M 01 Dec 2026 03:09:48.589 * Ready to accept connections tcp
-1294359:M 01 Dec 2026 03:09:48.697 * User requested shutdown... (user request from 'id=8 addr=127.0.0.1:56726 laddr=127.0.0.1:6390 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
-1294359:M 01 Dec 2026 03:09:48.697 * Module lua unloaded
-1294359:M 01 Dec 2026 03:09:48.697 # Valkey is now ready to exit, bye bye...
+20332567:M 01 Dec 2026 04:14:58.297 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+20332567:M 01 Dec 2026 04:14:58.297 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=20332567, just started
+20332567:M 01 Dec 2026 04:14:58.297 * Configuration loaded
+20332567:M 01 Dec 2026 04:14:58.298 * Increased maximum number of open files to 10032 (it was originally set to 4200).
+20332567:M 01 Dec 2026 04:14:58.298 * monotonic clock: POSIX clock_gettime
+20332567:M 01 Dec 2026 04:14:58.299 * QoS event prioritization not supported on qnx multiplexer, falling back to standard event processing
+20332567:M 01 Dec 2026 04:14:58.299 * Running mode=standalone, port=6390.
+20332567:M 01 Dec 2026 04:14:58.299 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+20332567:M 01 Dec 2026 04:14:58.300 * Static Module 'lua' successfully loaded (version 1)
+20332567:M 01 Dec 2026 04:14:58.303 * Server initialized
+20332567:M 01 Dec 2026 04:14:58.303 * Ready to accept connections tcp
+20332567:M 01 Dec 2026 04:14:58.418 * User requested shutdown... (user request from 'id=8 addr=127.0.0.1:35861 laddr=127.0.0.1:6390 fd=9 name=*redacted* user=*redacted* lib-name= lib-ver=')
+20332567:M 01 Dec 2026 04:14:58.418 * Module lua unloaded
+20332567:M 01 Dec 2026 04:14:58.418 # Valkey is now ready to exit, bye bye...
