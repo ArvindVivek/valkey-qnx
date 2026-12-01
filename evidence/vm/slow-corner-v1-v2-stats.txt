@@ -1,0 +1,15 @@
+net.inet.tcp.per_cpu_timers: 1 -> 0
+# backend: qnx
+# 40/40 passed
+[ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking
+# gtest_lite: 8/8 passed, 0 skipped
+== v1stats
+pid 2273303 v1 rounds 6721 pulses 68369 arm_calls 1104648 poll_calls 6700 poll_fds 1104645 fired 210122
+idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel
+3000,500,1,GET,0.45,2.73,2.41
+3000,500,1,SET,0.44,2.95,2.41
+== v2stats
+pid 3706903 rounds 27198 pulses 204102 arm_calls 210131 scan_calls 322649 fired 210128 quiet_bucket_scans 329 busy_bucket_scans 75995 promoted 6503 demoted 3002
+idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel
+3000,500,1,GET,0.66,0.94,1.74
+3000,500,1,SET,0.63,2.49,1.74

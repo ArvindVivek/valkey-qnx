@@ -11,6 +11,8 @@
 #include "fmacros.h" /* first, as in every Valkey source file (glibc: no _XOPEN_SOURCE redefinition) */
 
 #include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -318,6 +320,228 @@ static void testManyFds(int npairs, const char *label) {
     aeDeleteEventLoop(el);
 }
 
+/* A connected TCP pair on loopback: sv[0] accepted, sv[1] connected. */
+static void tcpPairOrDie(int sv[2]) {
+    struct sockaddr_in sa;
+    socklen_t len = sizeof(sa);
+    int l = socket(AF_INET, SOCK_STREAM, 0);
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (l == -1 || bind(l, (struct sockaddr *)&sa, sizeof(sa)) == -1 || listen(l, 4) == -1 ||
+        getsockname(l, (struct sockaddr *)&sa, &len) == -1) {
+        perror("tcp listener");
+        exit(100);
+    }
+    sv[1] = socket(AF_INET, SOCK_STREAM, 0);
+    if (sv[1] == -1 || connect(sv[1], (struct sockaddr *)&sa, sizeof(sa)) == -1 || (sv[0] = accept(l, NULL, NULL)) == -1) {
+        perror("tcp pair");
+        exit(100);
+    }
+    close(l);
+}
+
+/* Errors must wake a handler without any poll() behind the backend: a
+ * reset wakes the reader, a refused connect wakes the writer. */
+static void testErrors(void) {
+    aeEventLoop *el = aeCreateEventLoop(64);
+    int sv[2];
+    struct linger lg = {1, 0};
+    char c;
+
+    tcpPairOrDie(sv);
+    aeCreateFileEvent(el, sv[0], AE_READABLE, onFile, NULL);
+    roundNow(el);
+    setsockopt(sv[1], SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));
+    close(sv[1]); /* linger 0: sends a reset */
+    roundWait(el, 1000);
+    check(firedCount(sv[0], AE_READABLE) == 1, "a reset connection wakes the reader");
+    check(read(sv[0], &c, 1) <= 0, "read() then reports the reset or EOF");
+    aeDeleteFileEvent(el, sv[0], AE_READABLE);
+    close(sv[0]);
+
+    /* A port nobody listens on: bind one, read its number, close it. */
+    struct sockaddr_in sa;
+    socklen_t len = sizeof(sa);
+    int tmp = socket(AF_INET, SOCK_STREAM, 0);
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(tmp, (struct sockaddr *)&sa, sizeof(sa)) == -1 || getsockname(tmp, (struct sockaddr *)&sa, &len) == -1) exit(100);
+    close(tmp);
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
+    int rc = connect(s, (struct sockaddr *)&sa, sizeof(sa));
+    if (rc == -1 && errno == EINPROGRESS) {
+        int err = 0;
+        len = sizeof(err);
+        aeCreateFileEvent(el, s, AE_WRITABLE, onFile, NULL);
+        roundWait(el, 2000);
+        getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &len);
+        check(firedCount(s, AE_WRITABLE) == 1 && err == ECONNREFUSED, "a refused connect wakes the writer");
+        aeDeleteFileEvent(el, s, AE_WRITABLE);
+    } else {
+        check(rc == -1, "a refused connect fails at once on this system");
+    }
+    close(s);
+    aeDeleteEventLoop(el);
+}
+
+struct burstJob {
+    int (*sv)[2];
+    const int *who;
+    int n;
+};
+
+static void *burstWriter(void *arg) {
+    struct burstJob *job = arg;
+    usleep(2 * 1000);
+    for (int k = 0; k < job->n; k++) writeByte(job->sv[job->who[k]][1]);
+    return NULL;
+}
+
+/* Write one byte to each listed pair, then collect: every one must fire
+ * exactly once and nothing else may fire. With late set, the bytes are
+ * written by another thread while the loop is already waiting. Returns 1
+ * if all went well. */
+static int burst(aeEventLoop *el, int (*sv)[2], const int *who, int n, int late) {
+    struct burstJob job = {sv, who, n};
+    pthread_t t;
+    int seen = 0, stray = 0;
+    char c;
+
+    if (late)
+        pthread_create(&t, NULL, burstWriter, &job);
+    else
+        burstWriter(&job);
+    for (int tries = 0; tries < 8 && seen < n; tries++) {
+        roundWait(el, 500);
+        for (int i = 0; i < nfired; i++) {
+            int mine = 0;
+            for (int k = 0; k < n; k++)
+                if (fired_fd[i] == sv[who[k]][0]) mine = 1;
+            if (mine && read(fired_fd[i], &c, 1) == 1)
+                seen++;
+            else
+                stray++;
+        }
+    }
+    if (late) pthread_join(t, NULL);
+    return seen == n && stray == 0;
+}
+
+/* Long-lived mix of busy and quiet fds. On ae_qnx.c with shared events
+ * this walks fds into busy buckets and back out (rule 3 in ae_qnx.c). */
+static void testBusyAndQuiet(int npairs, const char *label) {
+    char name[160];
+    aeEventLoop *el = aeCreateEventLoop(npairs * 2 + 64);
+    int (*sv)[2] = calloc(npairs, sizeof(*sv));
+    int busy[4] = {1, npairs / 4, npairs / 2, npairs - 2};
+    int quiet = npairs / 3, good = 1;
+
+    for (int i = 0; i < npairs; i++) {
+        pairOrDie(sv[i]);
+        aeCreateFileEvent(el, sv[i][0], AE_READABLE, onFile, NULL);
+    }
+    roundNow(el);
+
+    for (int r = 0; r < 80; r++) good &= burst(el, sv, busy, 4, r % 2);
+    snprintf(name, sizeof(name), "%s: four busy among %d fire once per write, 80 rounds", label, npairs);
+    check(good, name);
+
+    snprintf(name, sizeof(name), "%s: a quiet fd still fires after that", label);
+    check(burst(el, sv, &quiet, 1, 1), name);
+
+    /* One stays busy; the other three go quiet for 80 rounds. */
+    good = 1;
+    for (int r = 0; r < 80; r++) good &= burst(el, sv, busy, 1, 1);
+    snprintf(name, sizeof(name), "%s: one busy fd alone, 80 rounds", label);
+    check(good, name);
+
+    snprintf(name, sizeof(name), "%s: fds that went quiet fire again", label);
+    check(burst(el, sv, busy + 1, 3, 1), name);
+
+    roundNow(el);
+    snprintf(name, sizeof(name), "%s: and then nothing is left over", label);
+    check(nfired == 0, name);
+
+    for (int i = 0; i < npairs; i++) {
+        aeDeleteFileEvent(el, sv[i][0], AE_READABLE);
+        close(sv[i][0]);
+        close(sv[i][1]);
+    }
+    free(sv);
+    aeDeleteEventLoop(el);
+}
+
+/* The high-priority (QoS) loop of 9.2: a second multiplexer state whose
+ * events are handled before the normal ones. */
+static void testQoS(void) {
+    aeEventLoop *el = aeCreateEventLoop(128);
+    int n[2], h[2];
+    pthread_t t;
+    char c;
+
+    pairOrDie(n);
+    pairOrDie(h);
+    check(aeActuateQoSEventLoopIfSupported(el, 0, NULL) == AE_OK, "the high-priority loop is available");
+    aeCreateFileEvent(el, n[0], AE_READABLE, onFile, NULL);
+    aeCreateFileEvent(el, h[0], AE_READABLE | AE_HIGH_PRIORITY, onFile, NULL);
+    roundNow(el);
+    check(nfired == 0, "idle normal and high-priority sockets report nothing");
+
+    writeByte(n[1]);
+    writeByte(h[1]);
+    usleep(20 * 1000);
+    roundWait(el, 1000);
+    check(nfired == 2 && fired_fd[0] == h[0] && fired_fd[1] == n[0], "the high-priority handler runs before the normal one");
+    if (read(n[0], &c, 1) != 1 || read(h[0], &c, 1) != 1) exit(100);
+
+    wake_fd = h[1];
+    pthread_create(&t, NULL, lateWriter, NULL);
+    long long ms = roundWait(el, 3000);
+    pthread_join(t, NULL);
+    check(firedCount(h[0], AE_READABLE) == 1 && nfired == 1 && ms < 1000, "a blocked wait wakes for high-priority data");
+    if (read(h[0], &c, 1) != 1) exit(100);
+
+    wake_fd = n[1];
+    pthread_create(&t, NULL, lateWriter, NULL);
+    ms = roundWait(el, 3000);
+    pthread_join(t, NULL);
+    check(firedCount(n[0], AE_READABLE) == 1 && nfired == 1 && ms < 1000, "and still wakes for normal data");
+    if (read(n[0], &c, 1) != 1) exit(100);
+
+    /* Moving an fd between the two loops keeps it working. */
+    aeDeleteFileEvent(el, h[0], AE_READABLE);
+    aeCreateFileEvent(el, h[0], AE_READABLE, onFile, NULL);
+    writeByte(h[1]);
+    roundWait(el, 1000);
+    check(firedCount(h[0], AE_READABLE) == 1, "an fd moved to the normal loop fires there");
+    if (read(h[0], &c, 1) != 1) exit(100);
+
+    aeDeleteFileEvent(el, n[0], AE_READABLE);
+    aeDeleteFileEvent(el, h[0], AE_READABLE);
+    close(n[0]);
+    close(n[1]);
+    close(h[0]);
+    close(h[1]);
+    aeDeleteEventLoop(el);
+
+    /* The loop can be made and torn down again. */
+    el = aeCreateEventLoop(64);
+    pairOrDie(n);
+    check(aeActuateQoSEventLoopIfSupported(el, 0, NULL) == AE_OK, "a second loop gets its own high-priority loop");
+    aeCreateFileEvent(el, n[0], AE_READABLE | AE_HIGH_PRIORITY, onFile, NULL);
+    writeByte(n[1]);
+    roundWait(el, 1000);
+    check(firedCount(n[0], AE_READABLE) == 1, "and it delivers");
+    aeDeleteFileEvent(el, n[0], AE_READABLE);
+    close(n[0]);
+    close(n[1]);
+    aeDeleteEventLoop(el);
+}
+
 #ifdef QNXSIM
 /* ae_qnx.c binds each registered event to one server (io-sock or the pipe
  * manager), so it refuses descriptors that neither serves, the way epoll
@@ -362,10 +586,16 @@ int main(int argc, char **argv) {
     testReuseAndDelete();
     testResize();
     testManyFds(npairs, "default limit");
+    testErrors();
+    testBusyAndQuiet(npairs, "default limit");
+#if !defined(AE_QNX_ANY_SERVER) || !AE_QNX_ANY_SERVER
+    testQoS();
+#endif
 #ifdef QNXSIM
     /* 40 registered events for 2,000+ fds: buckets are shared ~50 ways. */
     qnxsim_set_event_limit(40);
     testManyFds(npairs, "40 registered events");
+    testBusyAndQuiet(npairs, "40 registered events");
     testRefusedKinds();
     struct qnxsim_stats st;
     qnxsim_get_stats(&st);

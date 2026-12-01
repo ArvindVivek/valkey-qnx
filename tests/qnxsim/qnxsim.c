@@ -258,7 +258,9 @@ int ionotify(int fd, int action, int flags, const struct sigevent *event) {
     pthread_mutex_lock(&sim_lock);
     int slot = -1;
     for (int i = 0; i < sim_narms; i++) {
-        if (sim_arms[i].fd == fd && sim_arms[i].chid == chid && sim_arms[i].value == event->sigev_value.sival_int) {
+        /* One arm per fd: a new one replaces the old one, whatever event
+         * that named (measured on QNX by probes/ionotify_semantics.c, S1). */
+        if (sim_arms[i].fd == fd) {
             slot = i;
             break;
         }
