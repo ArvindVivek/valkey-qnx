@@ -1,0 +1,7 @@
+# vq-hang2, 2 vCPUs, 2 GB, net.inet.tcp.per_cpu_timers=1 (the default), iosock_soak 300 3000 50 2000, host clock times
+--- monitor start 23:05:46 /data/hang/soak.log
+23:05:47 iter 3/300 ok: 100000 round trips in 2.2 s  07:05:45
+23:06:07 iter 12/300 ok: 100000 round trips in 2.2 s  07:06:05
+23:06:35 NO ANSWER rc=255 (1)
+23:07:04 NO ANSWER rc=255 (2)
+23:07:32 NO ANSWER rc=255 (3)
