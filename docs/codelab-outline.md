@@ -27,7 +27,7 @@ platforms: QNX 8.0 x86_64 (VMware or QEMU)
 published: 2026-12-15
 featured: false
 status: draft
-authors: <owner's name>
+authors: Arvind Vivekanandan
 feedback_link: https://github.com/qnx/codelabs/issues
 ```
 
