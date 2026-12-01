@@ -27,8 +27,10 @@
  *
  * 3. Busy fds and quiet fds do not share buckets. When fds must share,
  *    a quarter of the buckets hold the quiet fds and the rest hold the
- *    busy ones. An fd starts quiet, becomes busy the first time it fires,
- *    and turns quiet again after AE_QNX_DEMOTE_SCANS checks in a row found
+ *    busy ones. An fd starts quiet, becomes busy the second time it fires
+ *    (AE_QNX_PROMOTE_FIRES; a client that sends one request and then idles
+ *    stays quiet), and
+ *    turns quiet again after AE_QNX_DEMOTE_SCANS checks in a row found
  *    nothing. A pulse for a busy client then costs a check of the few busy
  *    fds in its bucket and never touches the idle connections, however
  *    many there are. Arming an fd replaces its previous arm, so an fd can
@@ -96,6 +98,14 @@
 
 /* Rule 3. Fewer buckets than this are not split into quiet and busy. */
 #define AE_QNX_SPLIT_MIN 16
+/* Rule 3. How often a quiet fd fires before it moves to a busy bucket. With 1
+ * every client that sends its first request becomes busy, including the idle
+ * clients that connect, send one request and then sit; they stay in busy
+ * buckets until AE_QNX_DEMOTE_SCANS checks have found nothing, and each of
+ * those checks is a kernel message (evidence/vm/slow-corner-timing.txt). */
+#ifndef AE_QNX_PROMOTE_FIRES
+#define AE_QNX_PROMOTE_FIRES 2
+#endif
 /* Rule 3. Checks in a row that find nothing before a busy fd turns quiet. */
 #define AE_QNX_DEMOTE_SCANS 32
 
@@ -126,22 +136,42 @@
 #include <stdlib.h>
 static struct {
     unsigned long long rounds, pulses, arm_calls, scan_calls, fired, quiet_scans, busy_scans, demoted, promoted;
+    /* nanoseconds: inside ionotify(), blocked waiting for a pulse, and from
+     * the first to the last call of aeApiPoll() */
+    unsigned long long ns_ionotify, ns_wait, t_first, t_last;
 } aeQnxStats;
+static unsigned long long aeQnxStatsNow(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (unsigned long long)ts.tv_sec * 1000000000ULL + (unsigned long long)ts.tv_nsec;
+}
 static void aeQnxStatsDump(void) {
     const char *path = getenv("AE_QNX_STATS");
     FILE *f = path ? fopen(path, "a") : NULL;
     if (f == NULL) return;
     fprintf(f,
             "pid %d rounds %llu pulses %llu arm_calls %llu scan_calls %llu fired %llu "
-            "quiet_bucket_scans %llu busy_bucket_scans %llu promoted %llu demoted %llu\n",
+            "quiet_bucket_scans %llu busy_bucket_scans %llu promoted %llu demoted %llu "
+            "ns_ionotify %llu ns_wait %llu ns_loop %llu\n",
             (int)getpid(), aeQnxStats.rounds, aeQnxStats.pulses, aeQnxStats.arm_calls, aeQnxStats.scan_calls,
             aeQnxStats.fired, aeQnxStats.quiet_scans, aeQnxStats.busy_scans, aeQnxStats.promoted,
-            aeQnxStats.demoted);
+            aeQnxStats.demoted, aeQnxStats.ns_ionotify, aeQnxStats.ns_wait,
+            aeQnxStats.t_last - aeQnxStats.t_first);
     fclose(f);
 }
 #define AE_QNX_COUNT(field) (aeQnxStats.field++)
+#define AE_QNX_TIME_START(var) unsigned long long var = aeQnxStatsNow()
+#define AE_QNX_TIME_ADD(field, var) (aeQnxStats.field += aeQnxStatsNow() - (var))
+#define AE_QNX_ROUND_TIME()                                                  \
+    do {                                                                     \
+        aeQnxStats.t_last = aeQnxStatsNow();                                 \
+        if (aeQnxStats.t_first == 0) aeQnxStats.t_first = aeQnxStats.t_last; \
+    } while (0)
 #else
 #define AE_QNX_COUNT(field) ((void)0)
+#define AE_QNX_TIME_START(var) ((void)0)
+#define AE_QNX_TIME_ADD(field, var) ((void)0)
+#define AE_QNX_ROUND_TIME() ((void)0)
 #endif
 
 /* Per-fd flags. */
@@ -173,7 +203,7 @@ typedef struct aeApiState {
     unsigned char *armed; /* mask covered by an ionotify() arm in flight */
     unsigned char *flags; /* AE_QNX_* per-fd flags */
     unsigned char *rmask; /* for an fd on the ready list: what is ready */
-    unsigned char *quiet; /* for a busy fd: checks in a row that found nothing */
+    unsigned char *quiet; /* busy fd: checks in a row that found nothing; quiet fd: how often it has fired */
     int *rearm;           /* fds to arm at the start of the next round */
     int nrearm;
     int *ready; /* fds found ready and not yet reported */
@@ -441,6 +471,7 @@ static int aeApiAddEvent(aeApiState *state, int fd, int curr_mask, int add_mask)
         if (route == -1) return -1;
         state->flags[fd] = (state->flags[fd] & ~AE_QNX_PIPE) | route;
         if (route) state->flags[fd] &= ~AE_QNX_BUSY;
+        if (!(state->flags[fd] & AE_QNX_BUSY)) state->quiet[fd] = 0; /* has not fired yet */
     }
     state->mask[fd] = (curr_mask | add_mask) & (AE_READABLE | AE_WRITABLE);
     /* An arm in flight that already covers the new mask is enough. */
@@ -475,9 +506,11 @@ static int aeQnxCheck(aeApiState *state, int fd) {
     int conds = aeQnxConditions(mask);
     int met, found = 0;
 
+    AE_QNX_TIME_START(t0);
     do {
         met = ionotify(fd, _NOTIFY_ACTION_POLLARM, conds, aeQnxEventOf(state, fd));
     } while (met == -1 && errno == EINTR);
+    AE_QNX_TIME_ADD(ns_ionotify, t0);
     if (met == -1) {
         found = mask;
     } else {
@@ -639,7 +672,11 @@ static int aeApiPoll(aeApiState *state,
     }
 #endif
 
-    if (aeQnxReceive(rx, wait)) {
+    AE_QNX_ROUND_TIME();
+    AE_QNX_TIME_START(tw);
+    int received = aeQnxReceive(rx, wait);
+    AE_QNX_TIME_ADD(ns_wait, tw);
+    if (received) {
         /* Drain what else is queued without blocking. Identical pending
          * pulses are merged by the kernel, so there are at most one per
          * registered event; the cap only guards against a flood of foreign
@@ -679,10 +716,15 @@ static int aeApiPoll(aeApiState *state,
         fired[numevents].mask = mask;
         numevents++;
         AE_QNX_COUNT(fired);
-        state->quiet[fd] = 0;
-        if (state->nquiet != state->nbuckets && !(state->flags[fd] & (AE_QNX_BUSY | AE_QNX_PIPE))) {
-            state->flags[fd] |= AE_QNX_BUSY; /* rule 3 */
-            AE_QNX_COUNT(promoted);
+        if (state->flags[fd] & AE_QNX_BUSY) {
+            state->quiet[fd] = 0;
+        } else if (state->nquiet != state->nbuckets && !(state->flags[fd] & AE_QNX_PIPE)) {
+            /* Rule 3: for a quiet fd, quiet[] counts how often it has fired. */
+            if (++state->quiet[fd] >= AE_QNX_PROMOTE_FIRES) {
+                state->flags[fd] |= AE_QNX_BUSY;
+                state->quiet[fd] = 0;
+                AE_QNX_COUNT(promoted);
+            }
         }
     }
     state->nready = 0;

@@ -1,0 +1,15 @@
+# probes/ionotify_semantics.c on a QNX 8.0.0 guest (QEMU/KVM), 2026-12-01. Verified by running.
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+S1 arm A: none
+S1 arm B: none
+S1 after data: pulses A=0 B=1  => the second arm REPLACES the first
+S4 armed twice with A, then data: pulses A=1
+S2a data waiting: ionotify=INPUT OUTPUT   poll=1 IN OUT 
+S3 arm IN|OUT on an idle writable socket: OUTPUT 
+S3 then data arrives: pulses A=0  => input was NOT armed when POLLARM returned OUTPUT
+S2b peer closed: armed before (none) -> pulses A=1; ionotify now=INPUT   poll=1 IN 
+S2c peer reset: armed before (none) -> pulses A=1; ionotify IN now=INPUT  OUT now=OUTPUT   poll=1 IN OUT HUP 
+S2d connect to a closed port: -1 (Operation now in progress)
+S2d refused: arm OUT returned OUTPUT  -> pulses A=0; ionotify OUT now=OUTPUT   poll=1 OUT HUP   SO_ERROR=Connection refused
+S2e pipe data: armed before (none) -> pulses A=1; ionotify now=INPUT   poll=1 IN 
+S2f pipe writer closed: armed before (none) -> pulses A=1; ionotify now=INPUT   poll=1 IN 

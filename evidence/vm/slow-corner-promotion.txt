@@ -1,0 +1,95 @@
+# Where the time goes in the slow corner (3000 idle clients, 500 active, pipeline 1 and 16) and the one tuning that helped.
+# Development numbers: other guests were running on the same host. REPS=2, interleaved with the select(4096) build,
+# stats builds of ae_qnx.c (-DAE_QNX_STATS=1, which adds two clock reads around every ionotify() and every wait).
+# Verified by running (2026-12-01).
+#
+# Three builds of the same source, differing in AE_QNX_PROMOTE_FIRES, how often a quiet fd fires before it moves to a
+# busy bucket (rule 3): 1 = the first time (backend v2 as first written), 2 = the second time (now the default), 3.
+# idlehold's clients each send one PING after connecting, so with 1 all 3000 "idle" clients became busy at the start and
+# stayed in busy buckets until 32 checks of their bucket had found nothing: 32 x 3000 = 96,000 wasted kernel messages.
+#
+# Each stats line is one server process, in the order: clients 1, 50, 500 (idle 3000), each at pipeline 1 then 16,
+# repetition 1, then the same six for repetition 2. Fields: arm_calls and scan_calls are ionotify() calls; ns_ionotify is
+# time inside ionotify(), ns_wait time blocked waiting for a pulse, ns_loop time from the first to the last round.
+# Columns of the ratio rows: QNX build over select(4096) (above 1 is higher: good for throughput, bad for p99 and CPU).
+#
+net.inet.tcp.per_cpu_timers: 0 -> 0
+== PROMOTE_FIRES 1
+pid 115290130 rounds 412365 pulses 205753 arm_calls 209021 scan_calls 209770 fired 209018 quiet_bucket_scans 37 busy_bucket_scans 203198 promoted 3036 demoted 34 ns_ionotify 2319880002 ns_wait 13259518297 ns_loop 24435589662
+pid 116588562 rounds 37134 pulses 18502 arm_calls 21521 scan_calls 22515 fired 21518 quiet_bucket_scans 37 busy_bucket_scans 15981 promoted 3036 demoted 34 ns_ionotify 242268974 ns_wait 1216075860 ns_loop 2778300848
+pid 117788690 rounds 154419 pulses 205785 arm_calls 209128 scan_calls 236572 fired 209125 quiet_bucket_scans 182 busy_bucket_scans 203081 promoted 3929 demoted 878 ns_ionotify 2735774350 ns_wait 2577974481 ns_loop 10163362557
+pid 118988818 rounds 13668 pulses 17798 arm_calls 21627 scan_calls 48878 fired 21624 quiet_bucket_scans 193 busy_bucket_scans 15098 promoted 3929 demoted 878 ns_ionotify 454373248 ns_wait 422673358 ns_loop 1977040618
+pid 120135698 rounds 23984 pulses 204688 arm_calls 210132 scan_calls 385283 fired 210129 quiet_bucket_scans 304 busy_bucket_scans 97331 promoted 6503 demoted 3002 ns_ionotify 3549605097 ns_wait 3074951731 ns_loop 11475866157
+pid 121335826 rounds 12672 pulses 18466 arm_calls 22632 scan_calls 105637 fired 22629 quiet_bucket_scans 208 busy_bucket_scans 8156 promoted 3774 demoted 273 ns_ionotify 815578590 ns_wait 1114540773 ns_loop 3238100578
+pid 121663506 rounds 412385 pulses 205830 arm_calls 209021 scan_calls 209809 fired 209018 quiet_bucket_scans 37 busy_bucket_scans 203319 promoted 3036 demoted 34 ns_ionotify 2207059585 ns_wait 12856845883 ns_loop 23752834218
+pid 123314194 rounds 37126 pulses 18503 arm_calls 21521 scan_calls 22478 fired 21518 quiet_bucket_scans 36 busy_bucket_scans 15990 promoted 3036 demoted 34 ns_ionotify 249629652 ns_wait 1249024751 ns_loop 2837631293
+pid 124563474 rounds 142317 pulses 205710 arm_calls 209128 scan_calls 236916 fired 209125 quiet_bucket_scans 180 busy_bucket_scans 203001 promoted 3929 demoted 878 ns_ionotify 2653938042 ns_wait 2655721814 ns_loop 10141723256
+pid 125935634 rounds 13457 pulses 17704 arm_calls 21628 scan_calls 48869 fired 21625 quiet_bucket_scans 181 busy_bucket_scans 14950 promoted 3929 demoted 878 ns_ionotify 472621236 ns_wait 407148042 ns_loop 2012790047
+pid 127107090 rounds 24799 pulses 205142 arm_calls 210129 scan_calls 406409 fired 210126 quiet_bucket_scans 312 busy_bucket_scans 104205 promoted 6503 demoted 3002 ns_ionotify 3676066813 ns_wait 2801153112 ns_loop 11267361851
+pid 128299026 rounds 12667 pulses 18349 arm_calls 22631 scan_calls 107025 fired 22628 quiet_bucket_scans 227 busy_bucket_scans 8148 promoted 3975 demoted 474 ns_ionotify 845552203 ns_wait 1019427193 ns_loop 3211702396
+idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel
+3000,1,1,GET,10.54,0.11,0.43
+3000,1,1,SET,10.14,0.11,0.43
+3000,1,16,GET,10.85,0.12,0.59
+3000,1,16,SET,10.22,0.12,0.59
+3000,50,1,GET,1.17,0.61,2.00
+3000,50,1,SET,1.14,2.40,2.00
+3000,50,16,GET,1.60,0.64,1.41
+3000,50,16,SET,0.82,2.10,1.41
+3000,500,1,GET,0.65,0.94,1.96
+3000,500,1,SET,0.60,3.01,1.96
+3000,500,16,GET,0.41,2.46,1.74
+3000,500,16,SET,0.41,2.20,1.74
+== PROMOTE_FIRES 2
+pid 131039250 rounds 412373 pulses 205839 arm_calls 209021 scan_calls 208837 fired 209018 quiet_bucket_scans 173 busy_bucket_scans 202835 promoted 3002 demoted 0 ns_ionotify 2249373870 ns_wait 13397347293 ns_loop 24390594160
+pid 132276242 rounds 37137 pulses 18503 arm_calls 21521 scan_calls 21755 fired 21518 quiet_bucket_scans 160 busy_bucket_scans 15499 promoted 3002 demoted 0 ns_ionotify 245684085 ns_wait 1252968351 ns_loop 2840469208
+pid 133566482 rounds 140325 pulses 206060 arm_calls 209127 scan_calls 214043 fired 209124 quiet_bucket_scans 222 busy_bucket_scans 202967 promoted 3053 demoted 3 ns_ionotify 2458294914 ns_wait 2713183686 ns_loop 9916605921
+pid 134729746 rounds 13536 pulses 17790 arm_calls 21628 scan_calls 25695 fired 21625 quiet_bucket_scans 226 busy_bucket_scans 14696 promoted 3053 demoted 3 ns_ionotify 316882791 ns_wait 404847077 ns_loop 1808808442
+pid 135929874 rounds 27376 pulses 206904 arm_calls 210129 scan_calls 385963 fired 210126 quiet_bucket_scans 352 busy_bucket_scans 125880 promoted 3503 demoted 3 ns_ionotify 3510271831 ns_wait 2568168472 ns_loop 10760522747
+pid 137093138 rounds 12702 pulses 18877 arm_calls 22628 scan_calls 34286 fired 22625 quiet_bucket_scans 302 busy_bucket_scans 8272 promoted 3501 demoted 1 ns_ionotify 346053776 ns_wait 1108513082 ns_loop 2650527698
+pid 137457682 rounds 412423 pulses 205816 arm_calls 209021 scan_calls 208797 fired 209018 quiet_bucket_scans 175 busy_bucket_scans 202812 promoted 3002 demoted 0 ns_ionotify 2253099269 ns_wait 12899019020 ns_loop 23932573026
+pid 139169810 rounds 37142 pulses 18502 arm_calls 21521 scan_calls 21608 fired 21518 quiet_bucket_scans 166 busy_bucket_scans 15499 promoted 3002 demoted 0 ns_ionotify 262683294 ns_wait 1252391110 ns_loop 2877843620
+pid 140369938 rounds 147039 pulses 206058 arm_calls 209127 scan_calls 214072 fired 209124 quiet_bucket_scans 255 busy_bucket_scans 202963 promoted 3053 demoted 3 ns_ionotify 2386668734 ns_wait 2718568700 ns_loop 9840821510
+pid 141651986 rounds 13593 pulses 17830 arm_calls 21628 scan_calls 25113 fired 21625 quiet_bucket_scans 212 busy_bucket_scans 14750 promoted 3053 demoted 3 ns_ionotify 302510365 ns_wait 414905549 ns_loop 1801906491
+pid 142815250 rounds 24994 pulses 206866 arm_calls 210130 scan_calls 391351 fired 210127 quiet_bucket_scans 319 busy_bucket_scans 127802 promoted 3503 demoted 3 ns_ionotify 3542769370 ns_wait 2557900624 ns_loop 10798483945
+pid 144015378 rounds 12675 pulses 19014 arm_calls 22631 scan_calls 36642 fired 22628 quiet_bucket_scans 353 busy_bucket_scans 8840 promoted 3501 demoted 0 ns_ionotify 354057114 ns_wait 1088155322 ns_loop 2631132878
+idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel
+3000,1,1,GET,10.58,0.11,0.43
+3000,1,1,SET,10.50,0.11,0.43
+3000,1,16,GET,9.48,0.13,0.59
+3000,1,16,SET,9.18,0.12,0.59
+3000,50,1,GET,1.20,0.53,1.91
+3000,50,1,SET,1.24,0.60,1.91
+3000,50,16,GET,1.54,0.61,1.29
+3000,50,16,SET,1.26,3.82,1.29
+3000,500,1,GET,0.67,1.10,1.96
+3000,500,1,SET,0.67,1.97,1.96
+3000,500,16,GET,0.79,1.18,1.25
+3000,500,16,SET,0.70,2.56,1.25
+== PROMOTE_FIRES 3
+pid 146747410 rounds 412361 pulses 205826 arm_calls 209021 scan_calls 209108 fired 209018 quiet_bucket_scans 140 busy_bucket_scans 202818 promoted 2 demoted 0 ns_ionotify 2216224323 ns_wait 13359867543 ns_loop 24325757272
+pid 148066322 rounds 37131 pulses 18510 arm_calls 21521 scan_calls 21856 fired 21518 quiet_bucket_scans 145 busy_bucket_scans 15500 promoted 2 demoted 0 ns_ionotify 247802904 ns_wait 1163996511 ns_loop 2726445061
+pid 149229586 rounds 149376 pulses 206036 arm_calls 209127 scan_calls 215829 fired 209124 quiet_bucket_scans 305 busy_bucket_scans 202897 promoted 52 demoted 2 ns_ionotify 2481624184 ns_wait 2632289545 ns_loop 9884331923
+pid 150503442 rounds 13211 pulses 17507 arm_calls 21627 scan_calls 28128 fired 21624 quiet_bucket_scans 295 busy_bucket_scans 14365 promoted 52 demoted 2 ns_ionotify 282388957 ns_wait 369763298 ns_loop 1761208303
+pid 151666706 rounds 24918 pulses 206821 arm_calls 210130 scan_calls 384812 fired 210127 quiet_bucket_scans 363 busy_bucket_scans 125252 promoted 502 demoted 2 ns_ionotify 3487476001 ns_wait 2586109411 ns_loop 10750216078
+pid 152883218 rounds 12665 pulses 18954 arm_calls 22629 scan_calls 35793 fired 22626 quiet_bucket_scans 347 busy_bucket_scans 7966 promoted 501 demoted 0 ns_ionotify 356175783 ns_wait 1042956129 ns_loop 2588672185
+pid 153210898 rounds 412465 pulses 205780 arm_calls 209021 scan_calls 209180 fired 209018 quiet_bucket_scans 162 busy_bucket_scans 202771 promoted 2 demoted 0 ns_ionotify 2215484581 ns_wait 13188662827 ns_loop 24085074982
+pid 154853394 rounds 37128 pulses 18505 arm_calls 21521 scan_calls 21782 fired 21518 quiet_bucket_scans 166 busy_bucket_scans 15496 promoted 2 demoted 0 ns_ionotify 253248618 ns_wait 1177374598 ns_loop 2778543568
+pid 156086290 rounds 143890 pulses 206051 arm_calls 209127 scan_calls 216355 fired 209124 quiet_bucket_scans 269 busy_bucket_scans 202914 promoted 52 demoted 2 ns_ionotify 2527220141 ns_wait 2644172055 ns_loop 9955976184
+pid 157286418 rounds 13515 pulses 17810 arm_calls 21627 scan_calls 28236 fired 21624 quiet_bucket_scans 296 busy_bucket_scans 14671 promoted 52 demoted 2 ns_ionotify 309458124 ns_wait 347850329 ns_loop 1744796469
+pid 158523410 rounds 26970 pulses 206853 arm_calls 210129 scan_calls 399493 fired 210126 quiet_bucket_scans 368 busy_bucket_scans 129997 promoted 502 demoted 2 ns_ionotify 3566145711 ns_wait 2405477044 ns_loop 10693713723
+pid 159723538 rounds 12670 pulses 19031 arm_calls 22630 scan_calls 36682 fired 22627 quiet_bucket_scans 348 busy_bucket_scans 8252 promoted 501 demoted 0 ns_ionotify 369235481 ns_wait 1045713464 ns_loop 2625162897
+idle,clients,pipeline,test,rps_qnx_over_sel,p99_qnx_over_sel,cpu_qnx_over_sel
+3000,1,1,GET,10.69,0.11,0.43
+3000,1,1,SET,10.47,0.11,0.43
+3000,1,16,GET,10.44,0.11,0.60
+3000,1,16,SET,10.23,0.12,0.60
+3000,50,1,GET,1.19,0.58,1.92
+3000,50,1,SET,1.20,0.63,1.92
+3000,50,16,GET,1.63,0.61,1.28
+3000,50,16,SET,1.22,5.28,1.28
+3000,500,1,GET,0.67,0.98,1.97
+3000,500,1,SET,0.67,1.68,1.97
+3000,500,16,GET,0.77,1.12,1.35
+3000,500,16,SET,0.63,2.64,1.35
+ALLDONE
