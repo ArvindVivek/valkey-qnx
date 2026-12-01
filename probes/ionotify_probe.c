@@ -371,7 +371,7 @@ static void p10PollCancels(struct sigevent *ev) {
 
 int main(void) {
 #ifdef QNXSIM
-    printf("# ionotify_probe on the qnxsim model (macOS): results describe the model, not QNX\n");
+    printf("# ionotify_probe on the qnxsim model (host build): results describe the model, not QNX\n");
 #else
     printf("# ionotify_probe on QNX\n");
 #endif
