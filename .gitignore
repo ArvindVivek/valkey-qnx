@@ -5,6 +5,8 @@ dl/
 
 # Build outputs
 out/
+# ...except the draft video render (video/out/*.mp4; the review frames stay ignored, see video/.gitignore)
+!video/out/
 *.o
 *.d
 *.a

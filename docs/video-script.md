@@ -7,8 +7,11 @@ YouTube, and must not include third-party trademarks or copyrighted music.
 So: **target 2:50, hard stop 2:58**, no music, no other products' logos.
 
 The words are in [voiceover-script.md](voiceover-script.md). This file
-says which picture goes with each scene. The video itself is not made in
-this repo; what is here are the real captures it is cut from.
+says which picture goes with each scene. The video is a program in
+[`../video/`](../video/README.md) (Remotion): it replays the real captures
+below and draws the rest from `evidence/`. The scene table at the end is the
+original plan; the video follows it, with the picture design in
+`video/README.md`.
 
 ## The captures
 
