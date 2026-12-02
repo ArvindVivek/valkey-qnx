@@ -196,8 +196,12 @@ has the table. The ones that took a probe program to find:
 - **Upstream's `CmdFlagsTest` crashes the whole gtest binary.** It does the
   same on pristine Linux (`evidence/vm/gtest/cmdflags-crash-linux.txt`): upstream's
   `BgIterationTest` fills the command table that `CmdFlagsTest` fills again.
-- **Nothing is upstream yet.** No pull request or issue has been opened.
-  The texts are in [docs/upstream-pr.md](docs/upstream-pr.md).
+- **Upstream status.** The unit tests are proposed in
+  [valkey-io/valkey#5723](https://github.com/valkey-io/valkey/pull/5723),
+  QNX support in [valkey-io/valkey#5722](https://github.com/valkey-io/valkey/issues/5722)
+  (Valkey asks for an issue before a large feature's pull request), and the
+  recipe in [qnx-ports/build-files#356](https://github.com/qnx-ports/build-files/pull/356).
+  See [docs/upstream-pr.md](docs/upstream-pr.md).
 
 ## Layout
 

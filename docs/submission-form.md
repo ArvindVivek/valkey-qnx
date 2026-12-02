@@ -12,10 +12,7 @@ guest under QEMU/KVM (inside WSL2 on Windows 11), not from hardware.
 
 | What | Why |
 |---|---|
-| Make the repository public | The rules ask for a public repo with a detectable license. It is private today |
-| Record and upload the video, paste its URL | `docs/voiceover-script.md` and `video/clips/` are ready; the video is not made |
-
-| Decide about the pull requests | None is open. If one is opened, paste its URL; if not, leave the field as written below |
+| Record the voice, render, upload the video, paste its URL | The no-voice draft is in `video/out/`; record `video/voiceover.mp3` from `docs/voiceover-script.md` and run `npm run render` in `video/` |
 | Publish the codelab or open its PR, paste the URL | Needed only for the codelab bonus |
 
 ## Checklist against the rules
@@ -24,11 +21,11 @@ guest under QEMU/KVM (inside WSL2 on Windows 11), not from hardware.
 |---|---|
 | New repository created during the Submission Period, not a fork; upstream referenced by URL | this repo (created 2026-11-28); README "Upstream"; `patches/` against tag 9.2.1 |
 | Contains the patches or porting layer, QNX build files, build and run instructions, documentation | `patches/`, `build/`, `Makefile`, `qnx-ports/valkey/`, README "Use", `docs/` |
-| Public, with an open-source license detectable at the top of the repo page | `LICENSE` (BSD 3-Clause). **Not public yet** |
+| Public, with an open-source license detectable at the top of the repo page | `LICENSE` (BSD 3-Clause); public since 2026-12-02 |
 | Shows it genuinely builds for or runs on QNX 8.0 | `evidence/vm/`: `summary.txt`, `probe.txt`, `t1-qnx.txt`, `ab/ratios.csv`; `video/clips/` |
 | Build and run instructions state QNX version, target and toolchain | README "Use" |
 | One category | Open-Source Contribution & Ports |
-| Video under 3 minutes, public on YouTube, footage on the device, no third-party marks or music | `docs/video-script.md`, `docs/voiceover-script.md`. **Not made yet** |
+| Video under 3 minutes, public on YouTube, footage on the device, no third-party marks or music | `docs/video-script.md`, `docs/voiceover-script.md`, `video/` (draft 2:50 without voice; final render on the Mac) |
 | Ports category: upstream URL, PR URL if opened | below |
 | Codelab bonus: codelab URL | below |
 
@@ -41,18 +38,16 @@ loop that holds thousands of clients where stock Valkey will not start.
 
 **Category:** Open-Source Contribution & Ports
 
-**Repository URL:** https://github.com/ArvindVivek/valkey-qnx (private
-until the owner makes it public)
+**Repository URL:** https://github.com/ArvindVivek/valkey-qnx
 
 **Video URL (YouTube, public):** not made yet
 
 **Upstream project URL:** https://github.com/valkey-io/valkey
 
-**Pull request URLs:** none opened as of 2026-11-30. The final texts for
-valkey-io/valkey (unit tests; QNX support, issue first) and for
-qnx-ports/build-files (a `ports/valkey` recipe) are in
-`docs/upstream-pr.md`. If the field must not be empty, write: "Not opened
-yet; the patches and the proposed PR texts are in the repository."
+**Pull request URLs:**
+- https://github.com/valkey-io/valkey/pull/5723 (unit tests for ae file events)
+- https://github.com/valkey-io/valkey/issues/5722 (QNX 8.0 support; Valkey asks for an issue and a maintainer's go-ahead before a large feature's pull request)
+- https://github.com/qnx-ports/build-files/pull/356 (the `ports/valkey` recipe)
 
 **Codelab URL (Best Codelab/Tutorial bonus):** not published yet. The
 codelab is "From epoll to ionotify: port a Linux event loop to QNX 8.0"
@@ -157,9 +152,10 @@ upstream source.
 
 ### What's next
 
-Open the pull requests: the unit tests and the
-QNX support to valkey-io/valkey, and the recipe to qnx-ports/build-files
-(the recipe already builds x86_64 and aarch64le). The aarch64le build is
+The unit tests (valkey-io/valkey#5723) and the recipe
+(qnx-ports/build-files#356) are open as pull requests, and QNX support is
+proposed in valkey-io/valkey#5722; the support pull request follows once a
+maintainer replies there, as Valkey's contribution rules ask. The aarch64le build is
 cross-compiled and was not run; the port is tested on x86_64 (QNX 8.0 under
 QEMU).
 

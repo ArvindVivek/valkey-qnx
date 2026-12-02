@@ -1,9 +1,46 @@
 # Upstream pull requests
 
 Four texts: PR 1 (unit tests), the PR 2 issue, the PR 2 pull request that
-follows it, and PR 3 (the qnx-ports recipe). **None has been opened.** The
-owner opens each one from his own GitHub account; nothing here is posted
-automatically. Paste each link into its "Link" line once it exists.
+follows it, and PR 3 (the qnx-ports recipe).
+
+## Status, 2026-12-02
+
+Opened from the ArvindVivek account with the owner's approval:
+
+| What | Link | Branch |
+|---|---|---|
+| PR 1, unit tests | https://github.com/valkey-io/valkey/pull/5723 | `ArvindVivek/valkey:ae-file-event-tests` (one signed-off commit on `unstable` e3a958b) |
+| PR 2 issue, QNX support | https://github.com/valkey-io/valkey/issues/5722 | none |
+| PR 3, qnx-ports recipe | https://github.com/qnx-ports/build-files/pull/356 | `ArvindVivek/build-files:valkey` (one signed-off commit on `main` 44f0371) |
+
+**The PR 2 pull request waits for a maintainer's reply on #5722.** That is
+Valkey's rule for large features (CONTRIBUTING.md, "Large features"), not a
+gap in the work: the patches apply to `unstable` e3a958b as they are.
+
+The texts as posted differ from the drafts below. They follow each
+project's own format: Valkey's feature-request template for the issue; a
+short body for PR 1; and, for qnx-ports, the "<port>: add build files"
+title and short body of its recent ports (#309, #311, #319). Changes made
+while opening them, each checked:
+
+- **Patch 0000** uses file-level `static` instead of an anonymous
+  namespace, as every other file in `src/unit` does. clang-format-18 is
+  clean. On Linux at `unstable` e3a958b, `make test-unit` (how CI runs
+  it) passes 990 of 990, and `AeFileEventsTest.*` passes 200 repeats.
+  In a single process the binary has the same 16 failures with and
+  without the new file (`evidence/host/pr1-unstable.txt`). CI's macOS job
+  runs `make test-unit`, so kqueue is covered there.
+- **PR 3** follows the layout of the other ports. It adds
+  `.github/workflows/valkey.yml`, a copy of `tree.yml` that checks out
+  `valkey-io/valkey` at 9.2.1 and builds on their SDP 8.0 runner, and a
+  row in the top-level README. It ships patches 0001 and 0002 only,
+  because 0000 adds a unit-test file the recipe never builds. The port
+  README uses the other ports' template.
+- **PR 3 was built as the workflow builds it**, with Valkey 9.2.1 next to
+  the branch: x86_64 and aarch64le, both patches applied in both
+  variants. Its x86_64 `valkey-server` answered on the QNX 8.0 guest with
+  `multiplexing_api:qnx` and the default `maxclients` of 10000
+  (`evidence/vm/recipe-smoke-pr.txt`).
 
 Every claim in the texts below was checked on 2026-12-01 against the
 patches as they are now and against the logs in `evidence/`. The section
