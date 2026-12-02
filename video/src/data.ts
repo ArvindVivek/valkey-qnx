@@ -2,7 +2,8 @@
 // Each number names the file it came from. Ratios are from the quiet-machine run of 2026-12-01.
 import clipsJson from './generated/clips.json';
 import type { ClipData } from './kit/Terminal';
-import type { SceneSpec } from './kit/timing';
+import { withVoice, type SceneSpec } from './kit/timing';
+import voiceTiming from './voice-timing.json';
 
 export const clips = clipsJson as unknown as Record<'stock' | 'port' | 'loop' | 'suite' | 'ratios', ClipData>;
 
@@ -19,7 +20,7 @@ export const product = {
 
 // The scene times and the words are copied from docs/voiceover-script.md. To re-time a scene, change its start
 // and end here (and the scenes after it); every cue inside a scene follows the words.
-export const scenes: SceneSpec[] = [
+const baseScenes: SceneSpec[] = [
   {
     id: 'problem',
     label: "The problem",
@@ -69,6 +70,9 @@ export const scenes: SceneSpec[] = [
       "The repository holds the patches, the logs behind every number, and a codelab on porting an event loop to QNX.",
   },
 ];
+
+// With a recording (npm run voice), every scene's start and end follow its real voice: see video/README.md.
+export const scenes: SceneSpec[] = withVoice(baseScenes, voiceTiming as never);
 
 export const scene = (id: string): SceneSpec => {
   const s = scenes.find((x) => x.id === id);

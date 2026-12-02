@@ -128,7 +128,7 @@ export const Captions: React.FC<{ scenes: SceneSpec[] }> = ({ scenes }) => {
   const a = Math.min(tw(frame, c.from, 5), 1 - tw(frame, c.to - 4, 4));
   return (
     <div style={{ position: 'absolute', left: 0, width: W, top: band.captionTop, height: band.captionBottom - band.captionTop, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div data-fit="free" style={{ maxWidth: 1500, boxSizing: 'border-box', padding: '4px 28px', borderRadius: 12, background: `${color.bg}99`, textAlign: 'center', fontFamily: font.sans, fontSize: 40, fontWeight: 500, lineHeight: '58px', color: color.ink, opacity: a, ...noBreak }}>
+      <div data-fit="free" style={{ maxWidth: 1500, boxSizing: 'border-box', padding: '4px 28px', borderRadius: 12, background: `${color.bg}99`, textAlign: 'center', fontFamily: font.sans, fontSize: 40, fontWeight: 500, lineHeight: '58px', color: color.ink, opacity: a, ...noBreak, whiteSpace: 'pre-line' }}>
         {c.text}
       </div>
     </div>

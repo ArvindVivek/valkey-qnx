@@ -60,7 +60,7 @@ export const Video: React.FC<VideoProps> = ({ captions }) => {
       })}
       <Header product={product.name} label={current.label} target={product.target} />
       {showCaptions ? <Captions scenes={scenes} /> : null}
-      {hasVoiceover ? <Audio src={staticFile('voiceover.mp3')} /> : null}
+      {hasVoiceover ? <Audio src={staticFile('voiceover.wav')} /> : null}
       <LayoutGuard />
     </Backdrop>
   );

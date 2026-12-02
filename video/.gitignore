@@ -3,8 +3,11 @@ public/
 src/generated/
 out/frames/
 out/sheets/
-# The narration is recorded on the Mac and dropped in; commit it only on purpose.
-voiceover.mp3
+# voiceover.mp3 (the one recording), voice-splits.json and src/voice-timing.json ARE committed:
+# they are the inputs that make the render reproducible. out/voice-clean.wav and the .srt are rebuilt.
 out/dev/
 out/*.log
 out/*.time
+# Everything else in out/ is rebuilt (only the silent draft is kept).
+out/*
+!out/valkey-qnx-demo-draft.mp4
