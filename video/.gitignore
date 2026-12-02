@@ -1,0 +1,10 @@
+node_modules/
+public/
+src/generated/
+out/frames/
+out/sheets/
+# The narration is recorded on the Mac and dropped in; commit it only on purpose.
+voiceover.mp3
+out/dev/
+out/*.log
+out/*.time
