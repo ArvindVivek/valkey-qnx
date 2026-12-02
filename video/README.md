@@ -34,7 +34,7 @@ Scenes (times from the voiceover script):
 | 2 The failure | 0:26 to 0:56 | clip 1 with the failure boxed; the magenta wall at 256; chips for `no epoll`, `select: 256 descriptors`, `127 clients: starts`, `128 clients: fails` |
 | 3 What is specific to QNX | 0:56 to 1:26 | the 256 groups, three wake-ups, the path socket, `ionotify`, kernel, pulse, channel, group |
 | 4 The result | 1:26 to 2:03 | clip 2 with the field lit; clip 3 (40/40 and 8/8); clip 4 with the first run (3,267 passed, 9 failed, split 5 and 4) and the passing run (3,276 passed); both counts are the ones the test logs report in their own summary lines |
-| 5 The numbers | 2:03 to 2:42 | clip 5 scrolling, then the `RatioChart` (9.52 to 10.60x and 0.65 to 0.77x), then the cost of one `ionotify` call against `select` (7,075 to 7,283 ns, 338 ns, 21x) |
+| 5 The numbers | 2:03 to 2:42 | the first table of clip 5 (about 6 s, tagged "measured results"), then the `RatioChart` (9.52 to 10.60x and 0.65 to 0.77x), then the cost of one `ionotify` call against `select` (7,075 to 7,283 ns, 338 ns, 21x) |
 | 6 Close | 2:42 to 2:50 | the end card over the dimmed field |
 
 `media/thumbnail.png` (1280x720) is the same field with one pulse on its way to the ring. The stills in
@@ -209,7 +209,9 @@ The common rules of the five videos are code, not habit. A violation stops the r
 - **Minimum holds.** A label stays at least 1.8 s, a terminal highlight at least 1.8 s, a terminal camera
   move holds 2.5 s before the next one, and a counter finishes at least 1.0 s before its card leaves.
 - **Dense first 3 s.** Frame 0 already shows the header with the target badge, the product name, the dot
-  field building and the title typing in.
+  field already built to half at frame 0 with a pulse flying to the channel, and the title typing in from frame 6.
+- **Counters** count from 0 and land on the true value by the cue of the word that says it; the ratio chart lands with a
+  plain ease-out, no overshoot.
 - **Nothing under 28 px, a 24 px gutter between labels, contrast at least 4.5:1** (muted text on the
   background 8.5:1; the magenta on the lightest surface 4.6:1).
 
@@ -219,7 +221,9 @@ Choices made while building it:
   need 1,800 px for 100 columns; the content width is 1,700 px.
 - The recordings arrive in bursts (a command and its output within milliseconds), so `prep.mjs` splits the
   output into lines and spaces them out (at least 0.14 to 0.6 s apart, a long wait cut to 1.5 s). The text
-  is exactly what was recorded and nothing is added; the terminal bar says "real recording".
+  is exactly what was recorded and nothing is added. Clips 1 to 3 are sessions on the QNX guest and the bar says "real
+  recording"; clips 4 and 5 are host scripts that print the result files in `evidence/`, so their bar says "test results"
+  and "measured results".
 - The landing overshoot is used on cards and bars and never on a printed number, so no figure that is not in
   `evidence/` flashes past.
 - "About 12 sockets, not 3,000" in scene 3 is arithmetic (3000 / 256 = 11.7), marked as such in `data.ts`.
