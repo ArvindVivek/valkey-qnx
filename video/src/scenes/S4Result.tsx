@@ -19,7 +19,7 @@ const cKeeps = cue(s, 'it keeps answering');
 const c3000 = cue(s, 'three thousand idle clients');
 const cSuite = cue(s, "Valkey's own test suite");
 const cFirst = cue(s, 'The first run failed nine tests');
-const cFive = cue(s, 'Five were caused by QNX printing');
+const cFive = cue(s, 'Five were caused by the C library');
 const cFour = cue(s, 'four arose because');
 const cAll = cue(s, 'All three thousand two hundred');
 

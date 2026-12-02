@@ -1,7 +1,7 @@
 # Voiceover script
 
 The words for the video, written in a formal, explanatory register for a
-single speaker. 413 words, which is about 2:50 at 145 words a minute, a
+single speaker. 417 words, which is about 2:50 at 145 words a minute, a
 natural speaking pace; the scene times below are worked out from the
 word counts and end under the three-minute limit. The pictures for each
 scene are in [video-script.md](video-script.md).
@@ -30,7 +30,7 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 
 ### Scene 2: live on QNX, the failure (0:26 to 0:56)
 
-> This part uses a real QNX 8.0 system. Valkey needed a patch to compile, and once built it
+> The recording that follows is from a QNX 8.0 system. Valkey needed a patch to compile, and once built it
 > stops at startup because it cannot create its event loop, the part of a server that
 > watches many sockets at once. QNX has no epoll, so Valkey falls back to select, and on QNX
 > select can watch only 256 descriptors. The server therefore starts only when limited to
@@ -51,7 +51,7 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 > With the new loop, the same server starts normally. It reports its event loop as qnx, and
 > it keeps answering while three thousand idle clients hold their connections open. Valkey's
 > own test suite was then run against it. The first run failed nine tests, none of them in
-> the event loop. Five were caused by QNX printing long decimal numbers incorrectly, which
+> the event loop. Five were caused by the C library's printing of long double values, which
 > was corrected, and four arose because the test client and the QNX system were two separate
 > machines. All three thousand two hundred and seventy-six tests now pass.
 
@@ -84,7 +84,7 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 | "its event loop is called qnx" | `evidence/vm/smoke.txt`; clip 2 |
 | three thousand idle clients | `evidence/vm/m1.txt` (3000 and 3900 both held), `client-limit.txt` (4700); clip 2 |
 | nine failed in the first run | `git show 82a0d42:evidence/vm/t1-qnx.txt` (its summary line: 3267 passed, 9 failed), the table of the nine in the README |
-| five from printing long decimals, fixed | `evidence/vm/longdouble.txt`, `tests/ld_fixed17_test.c` (T5 in `summary.txt`) |
+| five from the C library's printing of long double values, fixed | `evidence/vm/longdouble.txt`, `tests/ld_fixed17_test.c` (T5 in `summary.txt`) |
 | four from two machines | `evidence/vm/clock-offset.txt`, `clock-sync.txt` and `scripts/tcl-cli-proxy.sh` |
 | 3,276 pass | `evidence/vm/t1-qnx.txt` (its summary line: 3276 passed, 0 failed); clip 4 |
 | select rebuilt for about four thousand sockets | `bench/run_ab.sh` (`FD_SETSIZE=4096`), `evidence/vm/ab/meta.txt` |

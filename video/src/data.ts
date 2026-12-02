@@ -35,7 +35,7 @@ const baseScenes: SceneSpec[] = [
     start: 26,
     end: 56,
     narration:
-      "This part uses a real QNX 8.0 system. Valkey needed a patch to compile, and once built it stops at startup because it cannot create its event loop, the part of a server that watches many sockets at once. QNX has no epoll, so Valkey falls back to select, and on QNX select can watch only 256 descriptors. The server therefore starts only when limited to 127 clients, and with 128 it fails.",
+      "The recording that follows is from a QNX 8.0 system. Valkey needed a patch to compile, and once built it stops at startup because it cannot create its event loop, the part of a server that watches many sockets at once. QNX has no epoll, so Valkey falls back to select, and on QNX select can watch only 256 descriptors. The server therefore starts only when limited to 127 clients, and with 128 it fails.",
   },
   {
     id: 'qnx',
@@ -51,7 +51,7 @@ const baseScenes: SceneSpec[] = [
     start: 86,
     end: 123,
     narration:
-      "With the new loop, the same server starts normally. It reports its event loop as qnx, and it keeps answering while three thousand idle clients hold their connections open. Valkey's own test suite was then run against it. The first run failed nine tests, none of them in the event loop. Five were caused by QNX printing long decimal numbers incorrectly, which was corrected, and four arose because the test client and the QNX system were two separate machines. All three thousand two hundred and seventy-six tests now pass.",
+      "With the new loop, the same server starts normally. It reports its event loop as qnx, and it keeps answering while three thousand idle clients hold their connections open. Valkey's own test suite was then run against it. The first run failed nine tests, none of them in the event loop. Five were caused by the C library's printing of long double values, which was corrected, and four arose because the test client and the QNX system were two separate machines. All three thousand two hundred and seventy-six tests now pass.",
   },
   {
     id: 'numbers',

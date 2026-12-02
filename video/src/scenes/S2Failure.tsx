@@ -13,7 +13,7 @@ import { SLOTS, TERM } from './layout';
 const s = scene('failure');
 const dur = sceneFrames(s);
 const clip = clips.stock;
-const cUname = cue(s, 'This part uses');
+const cUname = cue(s, 'The recording that follows');
 const cFail = cue(s, 'it stops at startup');
 const cEpoll = cue(s, 'QNX has no epoll');
 const c256 = cue(s, 'on QNX select can watch');
