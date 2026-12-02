@@ -28,10 +28,10 @@ export const S1Problem: React.FC = () => {
   const words = TITLE.split(' ');
   return (
     <AbsoluteFill>
-      <div data-fit style={{ position: 'absolute', left: space.margin, top: band.contentTop + 150, width: 1340, boxSizing: 'border-box', padding: '34px 44px 40px', borderRadius: space.radius, background: `${color.bg}d9`, border: `2px solid ${color.line}`, ...noBreak }}>
+      <div data-fit style={{ position: 'absolute', left: space.margin, top: band.contentTop + 150, width: 1340, boxSizing: 'border-box', padding: '34px 44px 40px', borderRadius: space.radius, background: `${color.bg}d9`, border: `2px solid ${color.line}`, opacity: tw(frame, 0, 8), ...noBreak }}>
         <div style={{ fontFamily: font.title, fontWeight: 800, fontSize: 72, lineHeight: '80px', letterSpacing: -2.5, color: color.ink }}>
           {words.map((w, i) => (
-            <span key={i} style={{ opacity: tw(frame, 2 + i * 3, 8), display: 'inline-block', transform: `translateY(${(1 - tw(frame, 2 + i * 3, 8)) * 14}px)`, color: w.startsWith('QNX') ? color.accent : color.ink, marginRight: '0.26em' }}>
+            <span key={i} style={{ opacity: tw(frame, 6 + i * 3, 8), display: 'inline-block', transform: `translateY(${(1 - tw(frame, 6 + i * 3, 8)) * 14}px)`, color: w.startsWith('QNX') ? color.accent : color.ink, marginRight: '0.26em' }}>
               {w}
             </span>
           ))}
@@ -47,7 +47,7 @@ export const S1Problem: React.FC = () => {
       <Chip start={cNoStart} tone={color.fail} filled style={{ position: 'absolute', left: SLOTS.s1c.x, top: SLOTS.s1c.y }}>
         Valkey does not start on QNX
       </Chip>
-      <div style={{ position: 'absolute', left: space.margin, top: band.contentBottom - 36, fontSize: type.small, color: color.muted, opacity: tw(frame, 30, 14), lineHeight: '36px', background: color.bg, padding: '0 12px 0 0', borderRadius: 6 }}>
+      <div style={{ position: 'absolute', left: space.margin, top: band.contentBottom - 36, fontSize: type.small, color: color.muted, opacity: tw(frame, 4, 12), lineHeight: '36px', background: color.bg, padding: '0 12px 0 0', borderRadius: 6 }}>
         each dot is one client connection · {numbers.connections.shown.toLocaleString('en-US')} shown
       </div>
     </AbsoluteFill>

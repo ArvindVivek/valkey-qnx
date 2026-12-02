@@ -25,6 +25,10 @@ const end = (s: typeof s1) => sceneFrom(s) + sceneFrames(s);
 
 // Three wake-ups, 300 ms each; the last group stays lit to the end of the scene (held more than 2.5 s).
 export const wakes: Wake[] = [
+  // the field is already waking in the first second: three connections send a pulse to the channel
+  { index: 640, at: -6 },
+  { index: 2120, at: 12 },
+  { index: 1190, at: 30 },
   { index: 1234, at: fieldCues.wake1 },
   { index: 2210, at: fieldCues.wake2, group: true, until: fieldCues.wake3 + 6 },
   { index: 1503, at: fieldCues.wake3, group: true, until: end(s3) - 14 },
@@ -42,8 +46,8 @@ export function fieldState(frame: number): FieldState {
     [0, 1],
     [fieldCues.dimsAt - 6, 1],
     [fieldCues.dimsAt + 18, 0.12],
-    [a2 + 20, 0.2],
-    [fieldCues.wallAt, 0.2],
+    [a2 + 20, 0.4],
+    [fieldCues.wallAt, 0.4],
     [fieldCues.wallAt + 24, 0.7],
     [a3, 0.7],
     [a3 + 20, 1],

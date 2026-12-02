@@ -2,7 +2,7 @@
 // Every component animates from a `start` frame and takes its values from the entry's data file.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
-import { color, font, lerp, space, tw, twLand, type } from './theme';
+import { color, font, lerp, space, tw, type } from './theme';
 
 export const fmt = (v: number, decimals = 0) => v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
@@ -221,7 +221,7 @@ export const RatioChart: React.FC<{ rows: RatioRow[]; min: number; max: number; 
       ))}
       <div style={{ position: 'absolute', left: x1 - 2, top: top - 8, width: 4, height: (plotH + 16) * a0, background: color.ink, borderRadius: 2 }} />
       {rows.map((r, i) => {
-        const g = twLand(frame, r.start + 4, 22);
+        const g = tw(frame, r.start + 4, 22); // plain ease-out: no overshoot on a log axis
         const a = tw(frame, r.start, 12);
         const y = top + i * rowH;
         const lo = px(r.lo);

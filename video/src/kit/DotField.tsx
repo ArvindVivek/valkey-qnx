@@ -62,27 +62,28 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
     for (let i = 0; i < g.count; i++) {
       const col = i % g.cols;
       const row = Math.floor(i / g.cols);
-      const built = prebuilt ? 1 : clamp((frame - (-12 + (row / rows) * 50 + (col / g.cols) * 22)) / 8, 0, 1);
+      const built = prebuilt ? 1 : clamp((frame - (-40 + (row / rows) * 40 + (col / g.cols) * 14)) / 8, 0, 1);
       if (built <= 0) continue;
       let c = MUTED;
-      let a = 0.55;
+      let a = 1;
       if (st.wall > 0) {
-        if (i >= g.wallAt) a = 0.55 + (0.1 - 0.55) * st.wall;
+        if (i >= g.wallAt) a = 1 + (0.12 - 1) * st.wall;
         else {
-          c = mix(MUTED, MAGENTA, st.wall * 0.85);
-          a = 0.55 + 0.4 * st.wall;
+          c = mix(MUTED, MAGENTA, st.wall);
+          a = 1;
         }
       }
       if (st.groups > 0) {
         const grp = groupOf(g, i);
         c = mix(c, grp % 2 ? MINT : MINT2, st.groups);
-        a = a + (0.85 - a) * st.groups;
+        a = a + (1 - a) * st.groups;
       }
       if (st.lit > 0) {
         c = mix(c, MINT, st.lit);
-        a = a + (0.9 - a) * st.lit;
+        a = a + (1 - a) * st.lit;
       }
       a *= st.dim;
+      let glow = false;
       let r = (size / 2) * (0.5 + 0.5 * built);
       a *= built;
       if (st.ambient > 0) {
@@ -95,11 +96,12 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
           r *= 1 + 0.5 * k;
         }
       }
-      if (litGroups.size && !litGroups.has(groupOf(g, i))) a *= 0.4;
+      if (litGroups.size && !litGroups.has(groupOf(g, i))) a *= 0.28;
       if (litGroups.size && litGroups.has(groupOf(g, i))) {
-        c = mix(MINT, WHITE, 0.55);
+        c = MINT;
         a = 1;
-        r = size * 0.62;
+        r = size * 1.05;
+        glow = true;
       }
       const wk = wakeDots.get(i);
       if (wk) {
@@ -108,9 +110,14 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
         r = (size / 2) * (1 + 1.6 * wk);
       }
       ctx.fillStyle = rgba(c, clamp(a, 0, 1));
+      if (glow) {
+        ctx.shadowColor = color.accent;
+        ctx.shadowBlur = 14;
+      }
       ctx.beginPath();
       ctx.arc(g.gx0 + (col + 0.5) * px, (row + 0.5) * py, r, 0, Math.PI * 2);
       ctx.fill();
+      if (glow) ctx.shadowBlur = 0;
     }
 
     // The wall: a stair-step line between dot wallAt-1 and dot wallAt, drawn left to right.
@@ -122,7 +129,7 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
       const lens = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k][0], p[1] - pts[k][1]));
       let left = lens.reduce((s, v) => s + v, 0) * st.wall;
       ctx.strokeStyle = color.accent2;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(pts[0][0], pts[0][1]);
@@ -148,6 +155,17 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
         ctx.quadraticCurveTo((s0.x + ch.x) / 2, Math.min(s0.y, ch.y) - 110, ch.x, ch.y);
         ctx.stroke();
       }
+      if (frame >= t0 - 2 && frame <= t0 + 20) {
+        // The arc the pulse flies on stays visible while it flies and fades out after it lands.
+        const s0 = dotCenter(g, w.index);
+        const fadeA = frame <= t0 + 9 ? 1 : 1 - (frame - t0 - 9) / 11;
+        ctx.strokeStyle = `rgba(255,255,255,${(0.7 * fadeA).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.quadraticCurveTo((s0.x + ch.x) / 2, Math.min(s0.y, ch.y) - 110, ch.x, ch.y);
+        ctx.stroke();
+      }
       if (frame >= t0 && frame <= t0 + 9) {
         const p = easeInOut((frame - t0) / 9);
         const s = dotCenter(g, w.index);
@@ -156,10 +174,10 @@ export const DotField: React.FC<{ geometry: FieldGeometry; size?: number; state:
         const x = (1 - p) * (1 - p) * s.x + 2 * (1 - p) * p * cx + p * p * ch.x;
         const y = (1 - p) * (1 - p) * s.y + 2 * (1 - p) * p * cy + p * p * ch.y;
         ctx.shadowColor = '#ffffff';
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = 20;
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(5, size * 0.85), 0, Math.PI * 2);
+        ctx.arc(x, y, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       }

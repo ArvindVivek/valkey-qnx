@@ -34,15 +34,15 @@ assertHold('lit group in the QNX scene', fieldCues.wake3 + 15, sceneFrom(s) + du
 
 const NW = 240;
 const nodes: ArchNode[] = [
-  { id: 'sock', x: 0, y: 26, w: NW, h: 128, title: 'socket', sub: 'one per client', mono: true, at: cArmed },
-  { id: 'io', x: 292, y: 26, w: NW, h: 128, title: 'ionotify', sub: 'QNX call', mono: true, tone: 'accent', at: cArmed + 8 },
+  { id: 'sock', x: 0, y: 26, w: NW, h: 128, title: 'socket', sub: 'one per client', mono: true, at: 0 },
+  { id: 'io', x: 292, y: 26, w: NW, h: 128, title: 'ionotify', sub: 'QNX call', mono: true, tone: 'accent', at: 4 },
   { id: 'kern', x: 584, y: 26, w: NW, h: 128, title: 'kernel', sub: 'sees the data', mono: true, at: cData },
   { id: 'pulse', x: 876, y: 26, w: NW, h: 128, title: 'pulse', sub: 'small message', mono: true, tone: 'accent', at: cKernel },
   { id: 'chan', x: 1168, y: 26, w: NW, h: 128, title: 'channel', sub: 'loop waits', mono: true, at: cChannel },
   { id: 'grp', x: 1460, y: 26, w: NW, h: 128, title: 'one group', sub: 'ready?', mono: true, tone: 'accent', at: cOnly - 10 },
 ];
 const edges: ArchEdge[] = [
-  { from: 'sock', to: 'io', at: cArmed + 4, tone: 'accent' },
+  { from: 'sock', to: 'io', at: 2, tone: 'accent' },
   { from: 'io', to: 'kern', at: cData + 2, tone: 'accent', packets: { from: cData + 8, to: cData + 70, period: 20 } },
   { from: 'kern', to: 'pulse', at: cKernel + 2, tone: 'accent' },
   { from: 'pulse', to: 'chan', at: cChannel + 2, tone: 'accent', packets: { from: cChannel + 8, to: cChannel + 64, period: 20 } },
