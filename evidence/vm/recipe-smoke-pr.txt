@@ -1,0 +1,9 @@
+# valkey-server built by the qnx-ports recipe on the build-files PR branch (qnx-ports/build-files#356),
+# Valkey tag 9.2.1 plus patches 0001 and 0002, run on the QNX 8.0 x86_64 guest, 2026-12-02
+QNX valkey-qnx 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+PONG
+OK
+v
+valkey_version:9.2.1
+multiplexing_api:qnx
+10000

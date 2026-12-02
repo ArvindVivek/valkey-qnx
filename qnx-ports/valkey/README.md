@@ -1,63 +1,82 @@
-# valkey
+# valkey [![Build](https://github.com/qnx-ports/build-files/actions/workflows/valkey.yml/badge.svg)](https://github.com/qnx-ports/build-files/actions/workflows/valkey.yml)
 
-[Valkey](https://github.com/valkey-io/valkey) 9.2.1, the open-source
-in-memory key-value database, for QNX 8.0.
+**Note**: QNX ports are only supported from a **Linux host** operating system
 
-Valkey does not build for QNX as it is, and with its `select()` event
-loop it only starts when capped at 127 clients (QNX's `FD_SETSIZE` is
-256). The three patches in `patches/` add QNX build support and an event
-loop built on `ionotify()` and pulses. They come from
-https://github.com/ArvindVivek/valkey-qnx, which also holds the tests and
-the measurements, and they are meant to go upstream; once they are merged
-there, this directory needs no patches.
+[Valkey](https://github.com/valkey-io/valkey) is an open-source in-memory
+key-value database. This port builds Valkey 9.2.1 for QNX 8.0.
 
-## Build
+Valkey needs two patches to build and run on QNX. They are in `patches/`
+and are applied to a copy of the source in each variant's `build/`
+directory; your Valkey checkout is not modified.
 
-Like the other ports, the recipe expects the upstream source next to
-`build-files`. It never changes that checkout: each variant copies it
-into its own `build/` directory and applies the patches to the copy.
+- `0001-qnx-build-support.patch`: the QNX branch of the Makefile and the
+  header and libc differences.
+- `0002-ae-qnx-backend.patch`: an event loop built on `ionotify()` and
+  pulses. Without it Valkey falls back to `select()`, and since QNX's
+  `FD_SETSIZE` is 256 the server only starts with `maxclients 127` or less.
+
+If the source tree already contains `src/ae_qnx.c`, the patches are skipped.
+
+jemalloc and TLS are not built (`MALLOC=libc`, `BUILD_TLS=no`).
+
+Use `$(nproc)` instead of `4` after `-j` if you want to use the maximum number of cores to build this project.
+
+# Compile the port for QNX in a Docker container
+
+Pre-requisite: Install Docker on Ubuntu https://docs.docker.com/engine/install/ubuntu/
 
 ```bash
-# on a Linux host, or in the qnx-ports Docker container
+# Create a workspace
 mkdir -p ~/qnx_workspace && cd ~/qnx_workspace
 git clone https://github.com/qnx-ports/build-files.git
-git clone --depth 1 --branch 9.2.1 https://github.com/valkey-io/valkey.git
 
+# Build the Docker image and create a container
+cd build-files/docker
+./docker-build-qnx-image.sh
+./docker-create-container.sh
+
+# Now you are in the Docker container
+
+# Source qnxsdp-env.sh in
+cd ~/qnx_workspace
 source ~/qnx800/qnxsdp-env.sh
+
+# Clone valkey
+git clone --branch 9.2.1 https://github.com/valkey-io/valkey.git
+
+# Build valkey
 make -C build-files/ports/valkey install -j4
 ```
 
-This installs `valkey-server`, `valkey-cli` and `valkey-benchmark` to
-`$QNX_TARGET/<cpu>/usr/local/bin` for x86_64 and aarch64le. To install
-somewhere else:
+# Compile the port for QNX on Ubuntu Host
 
 ```bash
-make -C build-files/ports/valkey install -j4 \
-    INSTALL_ROOT_nto=/path/to/staging USE_INSTALL_ROOT=true
+# Clone the repositories
+mkdir -p ~/qnx_workspace && cd ~/qnx_workspace
+git clone https://github.com/qnx-ports/build-files.git
+git clone --branch 9.2.1 https://github.com/valkey-io/valkey.git
+
+# Source qnxsdp-env.sh
+source ~/qnx800/qnxsdp-env.sh
+
+# Build valkey
+make -C build-files/ports/valkey install -j4
 ```
 
-jemalloc and TLS are left out (`MALLOC=libc`, `BUILD_TLS=no`).
+`valkey-server`, `valkey-cli` and `valkey-benchmark` are installed to
+`$QNX_TARGET/<cpu>/usr/local/bin`. To install to a staging directory
+instead, add `INSTALL_ROOT_nto=<path> USE_INSTALL_ROOT=true`.
 
-## Run
+# How to run
 
-Copy the three binaries to the target and start the server:
+Copy the binaries to the target, then:
 
 ```bash
-./valkey-server --save '' &
-./valkey-cli info server | grep multiplexing_api      # multiplexing_api:qnx
+./valkey-server --save '' --daemonize yes
+./valkey-cli ping
+./valkey-cli info server | grep multiplexing_api    # multiplexing_api:qnx
 ```
 
-Notes for QNX:
-
-- io-sock sizes `kern.ipc.maxsockets` from the RAM (9456 on a 4 GB guest)
-  and it cannot be raised at run time. That is the practical client limit
-  on a small target, not the event loop.
-- `accept4()` is not used; Valkey falls back to `accept()` and `fcntl()`.
-
-## Status
-
-- x86_64: built with this recipe and run on a QNX 8.0 guest under
-  QEMU/KVM. The upstream Tcl test suite was run against the same sources
-  built by the valkey-qnx repo; see its README for the counts.
-- aarch64le: builds with this recipe. The aarch64le build is cross-compiled and
-  was not run.
+On a small target the number of clients is limited by io-sock's socket
+table (`sysctl kern.ipc.maxsockets`, sized from RAM at boot) rather than
+by the event loop.

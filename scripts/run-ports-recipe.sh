@@ -4,7 +4,7 @@
 # Lays out a workspace the way qnx-ports expects it,
 #
 #   $PORTS_WORK/build-files   clone of qnx-ports/build-files, plus our
-#                             ports/valkey (recipe and the three patches)
+#                             ports/valkey (recipe, patches 0001 and 0002)
 #   $PORTS_WORK/valkey        upstream Valkey 9.2.1, unpatched
 #   $PORTS_WORK/stage         install root (so the SDP is not touched)
 #
@@ -28,7 +28,7 @@ mkdir -p valkey stage
 tar -xzf "$WORK/dl/valkey-9.2.1.tar.gz" -C valkey --strip-components=1
 cp -r "$ROOT/qnx-ports/valkey" build-files/ports/valkey
 mkdir -p build-files/ports/valkey/patches
-cp "$ROOT"/patches/000*.patch build-files/ports/valkey/patches/
+cp "$ROOT"/patches/0001-*.patch "$ROOT"/patches/0002-*.patch build-files/ports/valkey/patches/
 
 make -C build-files/ports/valkey install -j"$JOBS" \
     INSTALL_ROOT_nto="$PORTS_WORK/stage" USE_INSTALL_ROOT=true
