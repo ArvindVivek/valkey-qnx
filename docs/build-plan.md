@@ -46,6 +46,13 @@ QNX-versus-Linux comparison. Every number comes from a QEMU/KVM guest, and
 each published form says so once, next to its first number. `runs.csv`
 keeps the raw rows in `evidence/` for our own checks only.
 
+**Status 2026-12-02: the Windows phase is finished; resume on the Mac.** The QNX work and the demo
+video are done. The no-voice draft `video/out/valkey-qnx-demo-draft.mp4` (2:50) includes the fixes from the
+final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
+`video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
+file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
+rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/submission-form.md`.
+
 ## Status (QNX phase done, 2026-12-01)
 
 A fresh session resumes from this section. "Verified" means run in this
