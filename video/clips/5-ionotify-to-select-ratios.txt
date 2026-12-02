@@ -1,9 +1,5 @@
 # ionotify / select(4096) on the same QNX 8.0 guest (QEMU/KVM), 49 lines incl. header
-# Measured 2026-12-01 on a quiet machine: one QNX 8.0 x86_64 guest under
-# QEMU 10.2.1 with KVM (2 vCPUs, 4 GB) inside WSL2 on Windows 11 (nested under Hyper-V),
-# the only guest running, nothing else heavy on the PC (evidence/vm/ab/host-load.txt).
-# 5 repetitions (medians), net.inet.tcp.per_cpu_timers=0, the final backend
-# (AE_QNX_PROMOTE_FIRES 2). Command: scripts/quiet-ab.sh
+# Measured 2026-12-01 on a quiet PC: one QNX 8.0 guest in QEMU/KVM, 5 repetitions (medians).
 # A virtual machine, not device hardware. Ratios only: QNX backend divided by select(4096).
 
 # GET, pipeline 1

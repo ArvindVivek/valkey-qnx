@@ -4,7 +4,6 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { numbers, scene } from '../data';
 import { ArchDiagram, ArchEdge, ArchNode } from '../kit/ArchDiagram';
-import { SourceLine } from '../kit/Charts';
 import { assertHold, checkLabels } from '../kit/rules';
 import { band, color, fade, font, space, tw, type } from '../kit/theme';
 import { cue, sceneFrames, sceneFrom } from '../kit/timing';
@@ -73,9 +72,6 @@ export const S3Qnx: React.FC = () => {
       <div style={{ position: 'absolute', left: space.margin, top: 692, width: 1760, height: 198, borderRadius: space.radius, background: `${color.bg}f2`, border: `2px solid ${color.line}`, boxSizing: 'border-box' }} />
       <div style={{ position: 'absolute', left: space.margin + 30, top: 692 + 8 }}>
         <ArchDiagram width={1700} height={180} nodes={nodes} edges={edges} />
-      </div>
-      <div style={{ position: 'absolute', right: space.margin, top: band.contentTop + 20, padding: '2px 14px', background: color.bg, borderRadius: 8 }}>
-        <SourceLine start={cArmed}>patches/README.md · ae_qnx.c · evidence/vm/probe.txt (P8)</SourceLine>
       </div>
     </AbsoluteFill>
   );

@@ -6,7 +6,8 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 f="$ROOT/media/ab-ratios.csv"
 echo "# ionotify / select(4096) on the same QNX 8.0 guest (QEMU/KVM), $(grep -c . "$f") lines incl. header"
-grep '^#' "$ROOT/media/ab-ratios.meta.txt" 2>/dev/null
+echo "# Measured 2026-12-01 on a quiet PC: one QNX 8.0 guest in QEMU/KVM, 5 repetitions (medians)."
+echo "# A virtual machine, not device hardware. Ratios only: QNX backend divided by select(4096)."
 echo
 echo "# GET, pipeline 1"
 awk -F, 'NR == 1 || ($3 == 1 && $4 == "GET")' "$f" | column -s, -t

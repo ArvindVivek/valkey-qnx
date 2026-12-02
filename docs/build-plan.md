@@ -77,7 +77,7 @@ session.
 | 20 | bundle unpacked in `/data/qnx-x86_64` | |
 | 21 D3 | probe: 30 observations, table filled, decisions taken: buckets stay, the default build ships, no sweep. `count_fds.sh`: 9 own descriptors, margin 14 | `evidence/vm/probe.txt`, `fds.txt`, `docs/day1-probes.md` |
 | 22 | `summary.txt`: 13 PASS, 0 FAIL. T3 40/40, T2 8/8, T5 (20000 `%.17Lf` vectors) 0 mismatches, T4 (default fails, 127 starts, 128 fails), S, M1 3900, D4 fork and forkless, BGSAVE and SAVE | `evidence/vm/summary.txt` |
-| 23 T1 | QNX: 3269 ok, 0 err. Linux, same selection: 3271 ok, 0 err (two jemalloc-only tests). The first QNX run had 9 errors, all explained and fixed: 5 `long double` (patch 0001), 2 PXAT (clock sync), 2 RDB dump (cli proxy) | `evidence/vm/t1-qnx.txt`, `t1-linux.txt`, `clock-sync.txt` |
+| 23 T1 | QNX: 3276 ok, 0 err. Linux, same selection: 3278 ok, 0 err (two jemalloc-only tests). The first QNX run had 9 errors, all explained and fixed: 5 `long double` (patch 0001), 2 PXAT (clock sync), 2 RDB dump (cli proxy) | `evidence/vm/t1-qnx.txt`, `t1-linux.txt`, `clock-sync.txt` |
 | 24 D6 | upstream's `valkey-unit-gtests` links for QNX with `--wrap`: 942 passed, 16 failed (the same 16 that fail on pristine Linux), 6 skipped; the eight QoS tests pass; `CmdFlagsTest` crashes the binary on QNX and on Linux alike | `evidence/vm/gtest/gtest-qnx-v2.txt` |
 | 25 | `ratios.csv`, 48 rows, **5 repetitions**, quiet machine (one guest, idle PC, 2026-12-01) | `evidence/vm/ab/` |
 | 26 | aarch64le cross-builds (`make qnx qnx-baseline qnx-tests QNX_ARCH=aarch64le` and the recipe). Cross-built, not run (handoff item 8) | `evidence/build/`, `evidence/aarch64le/` |

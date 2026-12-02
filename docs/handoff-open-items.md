@@ -55,7 +55,7 @@ final patches with `scripts/gtest-qnx.sh`.
 
 ## Item 3. The nine Tcl failures: all gone
 
-**Status: closed, fixed.** QNX **3269 ok, 0 err**; Linux 3271 ok, 0 err (two
+**Status: closed, fixed.** QNX **3276 ok, 0 err**; Linux 3278 ok, 0 err (two
 jemalloc-only tests). `evidence/vm/t1-qnx.txt`, `t1-linux.txt`.
 
 - Five long-double failures: patch 0001, `ld2stringFixed17()` (exact `%.17Lf`).

@@ -3,7 +3,6 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { numbers, product, scene } from '../data';
-import { SourceLine } from '../kit/Charts';
 import { checkLabels } from '../kit/rules';
 import { band, color, font, space, tw, type } from '../kit/theme';
 import { cue, sceneFrames } from '../kit/timing';
@@ -51,9 +50,6 @@ export const S1Problem: React.FC = () => {
       <div style={{ position: 'absolute', left: space.margin, top: band.contentBottom - 36, fontSize: type.small, color: color.muted, opacity: tw(frame, 30, 14), lineHeight: '36px', background: color.bg, padding: '0 12px 0 0', borderRadius: 6 }}>
         each dot is one client connection · {numbers.connections.shown.toLocaleString('en-US')} shown
       </div>
-      <SourceLine start={cNoStart + 10} style={{ position: 'absolute', right: space.margin, top: band.contentBottom - 36, lineHeight: '36px' }}>
-        evidence/vm/summary.txt
-      </SourceLine>
     </AbsoluteFill>
   );
 };

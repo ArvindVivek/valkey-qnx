@@ -50,7 +50,7 @@ export const scenes: SceneSpec[] = [
     start: 86,
     end: 123,
     narration:
-      "With the new loop, the same server starts normally. It reports its event loop as qnx, and it keeps answering while three thousand idle clients hold their connections open. Valkey's own test suite was then run against it. The first run failed nine tests, none of them in the event loop. Five were caused by QNX printing long decimal numbers incorrectly, which was corrected, and four arose because the test client and the QNX system were two separate machines. All three thousand two hundred and sixty-nine tests now pass.",
+      "With the new loop, the same server starts normally. It reports its event loop as qnx, and it keeps answering while three thousand idle clients hold their connections open. Valkey's own test suite was then run against it. The first run failed nine tests, none of them in the event loop. Five were caused by QNX printing long decimal numbers incorrectly, which was corrected, and four arose because the test client and the QNX system were two separate machines. All three thousand two hundred and seventy-six tests now pass.",
   },
   {
     id: 'numbers',
@@ -76,7 +76,7 @@ export const scene = (id: string): SceneSpec => {
   return s;
 };
 
-export const TARGET_CAPTION = 'QNX 8.0 x86_64 guest · QEMU 10.2.1/KVM under WSL2 · not device hardware';
+export const TARGET_CAPTION = 'QNX 8.0 in a QEMU/KVM virtual machine, not device hardware';
 
 // ---- numbers -----------------------------------------------------------------------------------
 // Every figure drawn in the video is here, with the evidence file it came from.
@@ -89,8 +89,8 @@ export const numbers = {
   // 3000 sockets in 256 groups is 11.7 sockets a group: arithmetic on the two numbers above, not a measurement.
   perGroup: { sockets: 12, of: 3000, groups: 256, source: 'arithmetic: 3000 / 256 = 11.7' },
   suite: {
-    first: { ok: 3260, err: 9, source: 'git show 82a0d42:evidence/vm/t1-qnx.txt (counted as video/tcl-counts.sh counts)' },
-    now: { ok: 3269, err: 0, source: 'evidence/vm/t1-qnx.txt; clip 4' },
+    first: { ok: 3267, err: 9, source: 'git show 82a0d42:evidence/vm/t1-qnx.txt, its own summary line: "3267 passed, 9 failed"' },
+    now: { ok: 3276, err: 0, source: 'evidence/vm/t1-qnx.txt, its own summary line: "3276 passed, 0 failed"; clip 4' },
     causes: [
       { count: 5, text: 'long doubles printed wrongly, fixed', source: 'evidence/vm/longdouble.txt, ld_fixed17.txt' },
       { count: 4, text: 'test client and QNX on two machines', source: 'evidence/vm/clock-offset.txt, clock-sync.txt' },

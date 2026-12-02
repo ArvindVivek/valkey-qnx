@@ -2,7 +2,6 @@
 import React from 'react';
 import { AbsoluteFill } from 'remotion';
 import { clips, numbers, scene, TARGET_CAPTION } from '../data';
-import { SourceLine } from '../kit/Charts';
 import { checkLabels } from '../kit/rules';
 import { Terminal } from '../kit/Terminal';
 import { band, color, contentW, space } from '../kit/theme';
@@ -49,7 +48,7 @@ export const S2Failure: React.FC = () => (
   <AbsoluteFill>
     <div style={{ position: 'absolute', left: space.margin, top: 218, display: 'flex', gap: 24 }}>
       <Chip start={cEpoll} tone={color.muted} style={{ color: color.ink }}>no epoll</Chip>
-      <Chip start={c256} tone={color.accent2}>select: {numbers.selectLimit.descriptors} descriptors (P8)</Chip>
+      <Chip start={c256} tone={color.accent2}>select: {numbers.selectLimit.descriptors} descriptors</Chip>
       <Chip start={c127} tone={color.pass}>127 clients: starts</Chip>
       <Chip start={c128} tone={color.fail}>128 clients: fails</Chip>
     </div>
@@ -72,9 +71,6 @@ export const S2Failure: React.FC = () => (
         ]}
       />
     </div>
-    <SourceLine start={cFail} style={{ position: 'absolute', left: SLOTS.source.x, top: SLOTS.source.y, lineHeight: '36px' }}>
-      evidence/vm/probe.txt (P8) · t4-default.log · t4-127.log · t4-128.log
-    </SourceLine>
     <Rise start={4} fit style={{ position: 'absolute', left: SLOTS.target.x, top: SLOTS.target.y }}>
       <Chip tone={color.muted} style={{ color: color.muted }}>{TARGET_CAPTION}</Chip>
     </Rise>

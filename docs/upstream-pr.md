@@ -173,8 +173,8 @@ after a maintainer replies.
 >   Linux, and the eight `SocketPrioritization` tests pass.
 > - The Tcl suite in external-server mode, test client on Linux, with
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
->   the server on the client's own machine: 3269 passed and 0 failed on
->   QNX; the same selection against a Linux server: 3271 passed and
+>   the server on the client's own machine: 3276 passed and 0 failed on
+>   QNX; the same selection against a Linux server: 3278 passed and
 >   0 failed (two tests run only with jemalloc). Two of the tests compare
 >   an absolute expiry time with the test client's clock, and two have
 >   `valkey-cli` write a file the server then reloads, so the run keeps
@@ -282,8 +282,8 @@ off: patch 0001 (`Add QNX build support`) and patch 0002
 >   `SocketPrioritization` tests pass.
 > - Tcl suite, external-server mode, client on Linux,
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
->   the server on the client's machine: 3269 passed, 0 failed; Linux
->   with the same selection: 3271 passed, 0 failed (two jemalloc-only
+>   the server on the client's machine: 3276 passed, 0 failed; Linux
+>   with the same selection: 3278 passed, 0 failed (two jemalloc-only
 >   tests). The run keeps the guest's clock within a few milliseconds of
 >   the client's, and runs two `valkey-cli --rdb` calls on the guest,
 >   because both tests assume that client and server share a filesystem.
@@ -390,7 +390,7 @@ under QEMU/KVM in WSL2 on Windows 11.
 | 3900 idle clients in the on-target check, 4700 when pushed, the socket table (`kern.ipc.maxsockets` 9456) full at 4800 | `evidence/vm/m1.txt`, `client-limit.txt`, `env.txt` |
 | `AeFileEventsTest.*` 8 of 8 on the guest with GoogleTest; conformance 40 of 40 | `evidence/vm/gtest-real.txt`, `gtest/gtest-qnx-v2.txt`, `conformance.txt` |
 | Upstream's whole unit-test binary: 942 passed, 16 failed (the same 16 as pristine Linux), 6 skipped; the QoS tests pass | `evidence/vm/gtest/gtest-qnx-v2.txt`, `gtest-linux-pristine.txt` |
-| Tcl counts, QNX and Linux | `evidence/vm/t1-qnx.txt` (3269 ok, 0 err), `t1-linux.txt` (3271 ok, 0 err; `video/tcl-counts.sh` counts them). Linux has two more results than QNX: two tests in `unit/type/string.tcl` run only with jemalloc, and the QNX build uses libc's allocator |
+| Tcl counts, QNX and Linux | `evidence/vm/t1-qnx.txt` (3276 ok, 0 err), `t1-linux.txt` (3278 ok, 0 err; `video/tcl-counts.sh` counts them). Linux has two more results than QNX: two tests in `unit/type/string.tcl` run only with jemalloc, and the QNX build uses libc's allocator |
 | The `%.17Lf` output, and that `ld2stringFixed17()` matches glibc | `evidence/vm/longdouble.txt`; `tests/ld_fixed17_test.c` (T5 in `evidence/vm/summary.txt`) |
 | The guest's clock was 93 ms behind, and how it was kept within a few ms | `evidence/vm/clock-offset.txt`, `clock-sync.txt` |
 | `BGSAVE` and `SAVE`, fork and forkless | `evidence/vm/summary.txt`, `d4/` |
@@ -421,7 +421,7 @@ Not verified, and worded that way in the texts:
 
 What changed on 2026-12-01 (backend v2, the Tcl fixes, the measurements): the
 issue and PR bodies now describe `ionotify(POLLARM)` checks, busy and quiet
-buckets and the QoS hook instead of `poll()`; the counts are 3269 passed and
+buckets and the QoS hook instead of `poll()`; the counts are 3276 passed and
 0 failed on QNX, 942 and 16 for the whole unit-test binary, and 12 files
 +179/-4 for patch 0001; the "Not done" list lost the QoS hook and the long
 double failures; the claim that `unstable` was not built for QNX is gone.

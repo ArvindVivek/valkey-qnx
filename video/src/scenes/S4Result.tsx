@@ -3,7 +3,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { clips, numbers, scene, TARGET_CAPTION } from '../data';
-import { Counter, SourceLine } from '../kit/Charts';
+import { Counter } from '../kit/Charts';
 import { checkCounter, checkLabels } from '../kit/rules';
 import { Terminal } from '../kit/Terminal';
 import { color, contentW, fade, font, space, tw, twLand, type } from '../kit/theme';
@@ -74,7 +74,7 @@ const Tally: React.FC<{ at: number; x: number; label: string; ok: number; err: n
         <span style={{ fontFamily: font.title, fontSize: 88, fontWeight: 800, color: tone, lineHeight: '100px', letterSpacing: -2, fontVariantNumeric: 'tabular-nums' }}>
           <Counter value={ok} start={at + 6} />
         </span>
-        <span style={{ fontSize: 40, fontWeight: 500, color: color.muted }}>ok</span>
+        <span style={{ fontSize: 40, fontWeight: 500, color: color.muted }}>passed</span>
         <span style={{ flex: 1 }} />
         <span style={{ fontFamily: font.title, fontSize: 64, fontWeight: 800, color: errTone, fontVariantNumeric: 'tabular-nums' }}>
           <Counter value={err} start={at + 10} dur={20} />
@@ -158,11 +158,11 @@ export const S4Result: React.FC = () => {
           width={contentW}
           height={T_H}
           title="Valkey's own Tcl test suite, run against the server on QNX"
-          badge="from evidence/vm"
+          badge="test results"
           typing={false}
           timeMap={suiteMap}
           camera={[{ at: 0, top: 0, fontSize: 28 }]}
-          highlights={[{ from: cAll + 4, to: dur - 6, match: 'ok=3269', tone: 'pass', dim: false }]}
+          highlights={[{ from: cAll + 4, to: dur - 6, match: '3276 passed', tone: 'pass', dim: false }]}
         />
       </div>
 
@@ -170,9 +170,6 @@ export const S4Result: React.FC = () => {
       <Tally x={space.margin + W2 + GAP} at={cAll + 4} label="NOW" ok={numbers.suite.now.ok} err={numbers.suite.now.err} tone={color.pass} errTone={color.pass} />
       <Cause at={cFive} n={numbers.suite.causes[0].count} text={numbers.suite.causes[0].text} x={space.margin} />
       <Cause at={cFour} n={numbers.suite.causes[1].count} text={numbers.suite.causes[1].text} x={space.margin + W2 + GAP} />
-      <SourceLine start={cSuite} style={{ position: 'absolute', left: SLOTS.source.x, top: SLOTS.source.y, lineHeight: '36px' }}>
-        evidence/vm/t1-qnx.txt · longdouble.txt · clock-offset.txt · first run: git 82a0d42
-      </SourceLine>
       <Rise start={4} fit style={{ position: 'absolute', left: SLOTS.target.x, top: SLOTS.target.y }}>
         <Chip tone={color.muted} style={{ color: color.muted }}>{TARGET_CAPTION}</Chip>
       </Rise>

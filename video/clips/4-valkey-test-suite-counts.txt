@@ -1,9 +1,9 @@
 # Valkey's own test suite, external-server mode, same tests on both sides
-t1-linux.txt   ok=3271 err=0 exception=0   \o/ All tests passed without errors!
-t1-qnx.txt     ok=3269 err=0 exception=0   \o/ All tests passed without errors!
+Linux  3278 passed, 0 failed   \o/ All tests passed without errors!
+QNX    3276 passed, 0 failed   \o/ All tests passed without errors!
 # the tests that failed on QNX:
 (none)
-# server under test in t1-qnx.txt:
+# server under test on QNX:
 valkey_version:9.2.1
 os:QNX 8.0.0 x86pc
 arch_bits:64

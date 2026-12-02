@@ -22,8 +22,8 @@ named next to it; the performance figures are from the quiet-machine run of
 | Event prioritization (QoS) hook | the fallback log line is gone; the high-priority loop runs | `qos-check.txt` |
 | Kernel probe | 30 observations; the design's assumptions hold, three details differ | `probe.txt`, [docs/day1-probes.md](docs/day1-probes.md) |
 | `BGSAVE` and `SAVE`, with `fork()` and forkless | all four ok | `summary.txt`, `d4/` |
-| Valkey's own Tcl suite, server on QNX | 3269 passed, 0 failed | `t1-qnx.txt` |
-| The same tests, server on Linux | 3271 passed, 0 failed (two tests run only with jemalloc) | `t1-linux.txt` |
+| Valkey's own Tcl suite, server on QNX | 3276 passed, 0 failed | `t1-qnx.txt` |
+| The same tests, server on Linux | 3278 passed, 0 failed (two tests run only with jemalloc) | `t1-linux.txt` |
 | Patched `valkey-io/valkey` `unstable` (5804dbf) | the three patches apply unchanged; builds for QNX; the on-target checks pass | `unstable/` |
 | The MsgSend front door (`modules/qnxmsg`) | 71 of 71 checks; SET and GET over `MsgSend()` serve 10.4 and 11.0 times the requests of `valkey-benchmark` over TCP loopback (ratios, one client, quiet-machine run) | `m5/` |
 | qnx-ports recipe | builds x86_64 and aarch64le; the x86_64 server runs | `../build/ports-recipe.txt`, `recipe-smoke.txt` |

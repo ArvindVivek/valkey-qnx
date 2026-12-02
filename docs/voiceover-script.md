@@ -41,7 +41,7 @@ and it keeps answering while three thousand idle clients hold their connections 
 Valkey's own test suite was then run against it. The first run failed nine tests, none
 of them in the event loop. Five were caused by QNX printing long decimal numbers
 incorrectly, which was corrected, and four arose because the test client and the QNX
-system were two separate machines. All three thousand two hundred and sixty-nine tests
+system were two separate machines. All three thousand two hundred and seventy-six tests
 now pass.
 
 ## Scene 5: the numbers (2:03 to 2:42)
@@ -69,10 +69,10 @@ an event loop to QNX.
 | 127 clients starts, 128 fails | `evidence/vm/summary.txt`, `t4-127.log`, `t4-128.log`; clip 1 |
 | "its event loop is called qnx" | `evidence/vm/smoke.txt`; clip 2 |
 | three thousand idle clients | `evidence/vm/m1.txt` (3000 and 3900 both held), `client-limit.txt` (4700); clip 2 |
-| nine failed in the first run | `git show 82a0d42:evidence/vm/t1-qnx.txt` (3260 ok, 9 err), the table of the nine in the README |
+| nine failed in the first run | `git show 82a0d42:evidence/vm/t1-qnx.txt` (its summary line: 3267 passed, 9 failed), the table of the nine in the README |
 | five from printing long decimals, fixed | `evidence/vm/longdouble.txt`, `tests/ld_fixed17_test.c` (T5 in `summary.txt`) |
 | four from two machines | `evidence/vm/clock-offset.txt`, `clock-sync.txt` and `scripts/tcl-cli-proxy.sh` |
-| 3,269 pass | `evidence/vm/t1-qnx.txt` (3269 ok, 0 err); clip 4 |
+| 3,276 pass | `evidence/vm/t1-qnx.txt` (its summary line: 3276 passed, 0 failed); clip 4 |
 | select rebuilt for about four thousand sockets | `bench/run_ab.sh` (`FD_SETSIZE=4096`), `evidence/vm/ab/meta.txt` |
 | about ten times | `evidence/vm/ab/ratios.csv`: 3000 idle, 1 active: 9.52 to 10.60 |
 | about seven tenths | `evidence/vm/ab/ratios.csv`: 3000 idle, 500 active: 0.65 to 0.77 |
@@ -82,7 +82,7 @@ an event loop to QNX.
 
 - Speak the scenes as one piece; each one leads on from the end of the
   one before, so there is no need to pause between them.
-- Say "three thousand two hundred and sixty-nine" in full.
+- Say "three thousand two hundred and seventy-six" in full.
 - Keep the register formal and in the third person. Not said, on purpose: any absolute speed, any claim to be first, any
   pull request (none is open), and the MsgSend module, which is a
   separate story.

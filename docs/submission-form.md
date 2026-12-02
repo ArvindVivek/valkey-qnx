@@ -95,8 +95,8 @@ credited in the README.
 ### How we know it works
 
 - Valkey's own Tcl test suite, run from a Linux host against the server
-  on QNX in external-server mode: 3269 passed and 0 failed. The same
-  tests against a Linux server: 3271 passed, 0 failed (two tests run only
+  on QNX in external-server mode: 3276 passed and 0 failed. The same
+  tests against a Linux server: 3278 passed, 0 failed (two tests run only
   with jemalloc). The first run on QNX had nine failures and none was in
   the event loop: five came from QNX's `printf` of a `long double`, which
   the port now formats exactly, and four from the test client and the

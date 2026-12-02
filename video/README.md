@@ -9,7 +9,8 @@ captions); it is 2:50, 1920x1080, 30 fps.
 - `src/data.ts`: the timeline, the narration (copied word for word from
   [`../docs/voiceover-script.md`](../docs/voiceover-script.md)) and every number on screen, each with
   the evidence file it came from.
-- `../evidence/`: the files behind every number. Nothing on screen is typed in by hand.
+- `../evidence/`: the files behind every number. Nothing on screen is typed in by hand. No file name, path, commit
+  hash or source caption is drawn in the picture (owner rule, 2026-12-01); the mapping lives in comments in `src/data.ts`.
 
 ## The identity of this video
 
@@ -32,7 +33,7 @@ Scenes (times from the voiceover script):
 | 1 The problem | 0:00 to 0:26 | the field fills in during the first two seconds while the title types in; the field dims at "does not start" |
 | 2 The failure | 0:26 to 0:56 | clip 1 with the failure boxed; the magenta wall at 256; chips for `no epoll`, `select: 256 descriptors`, `127 clients: starts`, `128 clients: fails` |
 | 3 What is specific to QNX | 0:56 to 1:26 | the 256 groups, three wake-ups, the path socket, `ionotify`, kernel, pulse, channel, group |
-| 4 The result | 1:26 to 2:03 | clip 2 with the field lit; clip 3 (40/40 and 8/8); clip 4 with the first run (3,260 ok, 9 failed, split 5 and 4) and the passing run (3,269) |
+| 4 The result | 1:26 to 2:03 | clip 2 with the field lit; clip 3 (40/40 and 8/8); clip 4 with the first run (3,267 passed, 9 failed, split 5 and 4) and the passing run (3,276 passed); both counts are the ones the test logs report in their own summary lines |
 | 5 The numbers | 2:03 to 2:42 | clip 5 scrolling, then the `RatioChart` (9.52 to 10.60x and 0.65 to 0.77x), then the cost of one `ionotify` call against `select` (7,075 to 7,283 ns, 338 ns, 21x) |
 | 6 Close | 2:42 to 2:50 | the end card over the dimmed field |
 

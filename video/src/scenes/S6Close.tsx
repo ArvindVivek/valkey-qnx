@@ -28,7 +28,7 @@ export const S6Close: React.FC = () => {
           patches · logs · codelab
         </Rise>
         <Rise start={50} style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 14, fontSize: type.body, fontWeight: 500, color: color.muted, lineHeight: '60px' }}>
-          <span>every number is in evidence/ · built for and measured on</span>
+          <span>built for and measured on</span>
           <QnxLogo height={60} />
           <span style={{ color: color.ink, fontWeight: 600 }}>8.0</span>
         </Rise>

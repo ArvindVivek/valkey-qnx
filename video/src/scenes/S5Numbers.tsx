@@ -3,7 +3,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { clips, numbers, scene, TARGET_CAPTION } from '../data';
-import { Counter, RatioChart, SourceLine, StatCard } from '../kit/Charts';
+import { Counter, RatioChart, StatCard } from '../kit/Charts';
 import { checkCounter, checkLabels } from '../kit/rules';
 import { Terminal } from '../kit/Terminal';
 import { color, contentW, easeInOut, lerp, space, tw } from '../kit/theme';
@@ -113,9 +113,6 @@ export const S5Numbers: React.FC = () => {
         <StatCard value={n.cost.times.value} suffix="×" label="ionotify against select" detail={`${n.cost.times.value} to ${n.cost.times.upTo} times`} start={cTwenty} width={492} height={cardH} tone={color.white} />
       </div>
 
-      <SourceLine start={cFour} style={{ position: 'absolute', left: SLOTS.source.x, top: SLOTS.source.y, lineHeight: '36px' }}>
-        evidence/vm/ab/ratios.csv · ab/meta.txt (FD_SETSIZE 4096) · notify-cost.txt
-      </SourceLine>
       <Rise start={4} fit style={{ position: 'absolute', left: SLOTS.target.x, top: SLOTS.target.y }}>
         <Chip tone={color.muted} style={{ color: color.muted }}>{TARGET_CAPTION}</Chip>
       </Rise>
