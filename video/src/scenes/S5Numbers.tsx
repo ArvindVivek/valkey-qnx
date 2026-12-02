@@ -28,17 +28,24 @@ checkLabels('numbers', { ...SLOTS, target2: { x: 1240, y: 844, w: 600 } }, [
   { id: 'idle', slot: 'target2', from: cNotHw, to: dur },
 ]);
 const cardsAt = cCause + 6;
+// the 21x card counts up so that it lands on 21 as the words "twenty-one" begin
+const cardTwentyAt = cTwenty - 32;
 checkCounter('ionotify cost', cardsAt + 4, 28, dur);
 checkCounter('select cost', cardsAt + 16, 28, dur);
-checkCounter('21 times', cTwenty + 4, 28, dur);
+checkCounter('21 times', cardTwentyAt + 4, 28, dur);
 
 const ROW1 = '3000  1        1         GET';
 const ROW2 = '3000  500      1         GET';
 const tEnd = clip.events[clip.events.length - 1].t;
+// Only the pipeline-1 table is shown: the recording scrolls to its last row in about 6 s and stops there.
+const tTableEnd = tOf(clip, ROW2);
+const SCROLL_END = 170;
 const timeMap = monotone([
   [0, 0.1],
-  [cOne - 40, tEnd],
+  [SCROLL_END, tTableEnd],
+  [dur - 1, tTableEnd],
 ]);
+void tEnd;
 
 const GAP = 24;
 const cardTop = 520;
@@ -46,7 +53,7 @@ const cardH = 270;
 
 export const S5Numbers: React.FC = () => {
   const frame = useCurrentFrame();
-  const p = tw(frame, cOne - 6, 22, easeInOut);
+  const p = tw(frame, SCROLL_END + 4, 22, easeInOut);
   // 12 whole lines while it fills the screen, 4 whole lines once it sits under the chart; the bottom edge never moves
   const termTop = lerp(186, 522, p);
   const termH = lerp(100 + 12 * 42, 100 + 4 * 42, p);
@@ -54,11 +61,11 @@ export const S5Numbers: React.FC = () => {
   const n = numbers;
   return (
     <AbsoluteFill>
-      <div style={{ position: 'absolute', left: space.margin, top: 130, opacity: tw(frame, cOne, 12) }}>
+      <div style={{ position: 'absolute', left: space.margin, top: 130, opacity: tw(frame, SCROLL_END + 10, 12) }}>
         <RatioChart
           width={contentW}
           labelW={560}
-          start={cOne}
+          start={SCROLL_END + 10}
           min={0.5}
           max={12}
           ticks={[0.5, 1, 2, 5, 10]}
@@ -77,13 +84,13 @@ export const S5Numbers: React.FC = () => {
           clip={clip}
           width={contentW}
           height={termH}
-          title="ionotify / select(4096), ratios from the guest"
-          badge="real recording"
+          title="ionotify / select(4096) ratios, measured on the guest"
+          badge="measured results"
           typing={false}
           timeMap={timeMap}
           camera={[
             { at: 0, top: 'follow', fontSize: 28 },
-            { at: cOne - 10, top: ROW1, lead: 0, fontSize: 28, ease: 24 },
+            { at: SCROLL_END, top: ROW1, lead: 0, fontSize: 28, ease: 24 },
           ]}
           highlights={[
             { from: cFour, to: cFour + hold, match: 'select(4096)', tone: 'wait', dim: false },
@@ -110,7 +117,7 @@ export const S5Numbers: React.FC = () => {
           tone={color.accent}
         />
         <StatCard value={n.cost.select.ns} suffix=" ns" label="select, per socket" detail="one call covers every socket" start={cardsAt + 12} width={440} height={cardH} tone={color.accent2} />
-        <StatCard value={n.cost.times.value} suffix="×" label="ionotify against select" detail={`${n.cost.times.value} to ${n.cost.times.upTo} times`} start={cTwenty} width={492} height={cardH} tone={color.white} />
+        <StatCard value={n.cost.times.value} suffix="×" label="ionotify against select" detail={`${n.cost.times.value} to ${n.cost.times.upTo} times`} start={cardTwentyAt} width={492} height={cardH} tone={color.white} />
       </div>
 
       <Rise start={4} fit style={{ position: 'absolute', left: SLOTS.target.x, top: SLOTS.target.y }}>

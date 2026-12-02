@@ -19,14 +19,18 @@ const cKeeps = cue(s, 'it keeps answering');
 const c3000 = cue(s, 'three thousand idle clients');
 const cSuite = cue(s, "Valkey's own test suite");
 const cFirst = cue(s, 'The first run failed nine tests');
-const cFive = cue(s, 'Five were caused by the C library');
+const cFive = cue(s, 'Five were caused by the');
 const cFour = cue(s, 'four arose because');
 const cAll = cue(s, 'All three thousand two hundred');
+// every number lands by the cue of the word that says it
+const cNine = cue(s, 'nine tests');
+const cTwoHundred = cue(s, 'two hundred');
+const cThreeK = cue(s, 'three thousand idle');
 
 checkLabels('result', SLOTS, [{ id: 'target', slot: 'target', from: 0, to: dur }]);
-checkCounter('connected 3,001', c3000 + 4, 28, cSuite + 10);
-checkCounter('first run', cFirst + 8, 28, dur);
-checkCounter('now', cAll + 8, 28, dur);
+checkCounter('connected 3,001', cThreeK - 20, 28, cSuite + 10);
+checkCounter('first run', cNine - 20, 20, dur);
+checkCounter('now', cTwoHundred - 30, 30, dur);
 
 const port = clips.port;
 const loop = clips.loop;
@@ -64,7 +68,7 @@ const T_H = 100 + 5 * 42;
 const GAP = 24;
 const W2 = (contentW - GAP) / 2;
 
-const Tally: React.FC<{ at: number; x: number; label: string; ok: number; err: number; tone: string; errTone: string }> = ({ at, x, label, ok, err, tone, errTone }) => {
+const Tally: React.FC<{ at: number; okEnd: number; errEnd: number; x: number; label: string; ok: number; err: number; tone: string; errTone: string }> = ({ at, okEnd, errEnd, x, label, ok, err, tone, errTone }) => {
   const frame = useCurrentFrame();
   const a = twLand(frame, at, 16);
   return (
@@ -72,12 +76,12 @@ const Tally: React.FC<{ at: number; x: number; label: string; ok: number; err: n
       <div style={{ fontFamily: font.mono, fontSize: type.small, fontWeight: 700, color: color.muted, letterSpacing: 1, lineHeight: '36px' }}>{label}</div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 18, marginTop: 4 }}>
         <span style={{ fontFamily: font.title, fontSize: 88, fontWeight: 800, color: tone, lineHeight: '100px', letterSpacing: -2, fontVariantNumeric: 'tabular-nums' }}>
-          <Counter value={ok} start={at + 6} />
+          <Counter value={ok} start={okEnd - 24} dur={24} />
         </span>
         <span style={{ fontSize: 40, fontWeight: 500, color: color.muted }}>passed</span>
         <span style={{ flex: 1 }} />
         <span style={{ fontFamily: font.title, fontSize: 64, fontWeight: 800, color: errTone, fontVariantNumeric: 'tabular-nums' }}>
-          <Counter value={err} start={at + 10} dur={20} />
+          <Counter value={err} start={errEnd - 14} dur={14} />
         </span>
         <span style={{ fontSize: 40, fontWeight: 500, color: errTone }}>failed</span>
       </div>
@@ -106,13 +110,15 @@ export const S4Result: React.FC = () => {
     <AbsoluteFill>
       {/* the server with the new loop, the field lit behind */}
       <div style={{ opacity: aPort }}>
-        <div data-fit style={{ position: 'absolute', left: space.margin, top: TOP, height: 130, boxSizing: 'border-box', padding: '10px 34px', display: 'flex', alignItems: 'center', gap: 26, borderRadius: space.radius, background: `${color.bg}e6`, border: `2px solid ${color.line}`, whiteSpace: 'nowrap', opacity: tw(frame, c3000, 10) }}>
-          <span style={{ fontFamily: font.title, fontSize: 88, fontWeight: 800, color: color.accent, letterSpacing: -2, fontVariantNumeric: 'tabular-nums', opacity: tw(frame, c3000, 10) }}>
-            <Counter value={numbers.connections.held} start={c3000 + 4} />
+        <div data-fit style={{ position: 'absolute', left: space.margin, top: TOP, height: 130, boxSizing: 'border-box', padding: '10px 34px', display: 'flex', alignItems: 'center', gap: 26, borderRadius: space.radius, background: `${color.bg}e6`, border: `2px solid ${color.line}`, whiteSpace: 'nowrap', opacity: tw(frame, cThreeK - 26, 10) }}>
+          <span style={{ fontFamily: font.title, fontSize: 88, fontWeight: 800, color: color.accent, letterSpacing: -2, fontVariantNumeric: 'tabular-nums' }}>
+            <Counter value={numbers.connections.held} start={cThreeK - 20} dur={26} />
           </span>
-          <span style={{ fontSize: type.body, fontWeight: 500, color: color.ink, opacity: tw(frame, c3000, 10) }}>clients connected at once</span>
+          <span style={{ fontSize: type.body, fontWeight: 500, color: color.ink }}>clients connected at once</span>
         </div>
-        <Chip start={cReports} filled style={{ position: 'absolute', right: space.margin, top: TOP + 37 }}>event loop: qnx</Chip>
+        <div style={{ position: 'absolute', left: space.margin, width: contentW, top: TOP + 37, display: 'flex', justifyContent: 'flex-end' }}>
+          <Chip start={cReports} filled>event loop: qnx</Chip>
+        </div>
         <div style={{ position: 'absolute', left: space.margin, top: TERM.top }}>
           <Terminal
             clip={port}
@@ -166,8 +172,11 @@ export const S4Result: React.FC = () => {
         />
       </div>
 
-      <Tally x={space.margin} at={cFirst + 4} label="FIRST RUN" ok={numbers.suite.first.ok} err={numbers.suite.first.err} tone={color.muted} errTone={color.fail} />
-      <Tally x={space.margin + W2 + GAP} at={cAll + 4} label="NOW" ok={numbers.suite.now.ok} err={numbers.suite.now.err} tone={color.pass} errTone={color.pass} />
+      <div style={{ position: 'absolute', left: space.margin, top: TOP + T_H + 8, fontSize: type.small, lineHeight: '36px', color: color.muted, background: color.bg, padding: '0 12px 0 0', borderRadius: 6, opacity: tw(frame, cLoopEnd + 20, 14) }}>
+        Linux runs two extra jemalloc-only tests
+      </div>
+      <Tally x={space.margin} at={cFirst - 2} okEnd={cFirst + 30} errEnd={cNine + 2} label="FIRST RUN" ok={numbers.suite.first.ok} err={numbers.suite.first.err} tone={color.muted} errTone={color.fail} />
+      <Tally x={space.margin + W2 + GAP} at={cTwoHundred - 36} okEnd={cTwoHundred} errEnd={cTwoHundred} label="NOW" ok={numbers.suite.now.ok} err={numbers.suite.now.err} tone={color.pass} errTone={color.pass} />
       <Cause at={cFive} n={numbers.suite.causes[0].count} text={numbers.suite.causes[0].text} x={space.margin} />
       <Cause at={cFour} n={numbers.suite.causes[1].count} text={numbers.suite.causes[1].text} x={space.margin + W2 + GAP} />
       <Rise start={4} fit style={{ position: 'absolute', left: SLOTS.target.x, top: SLOTS.target.y }}>
