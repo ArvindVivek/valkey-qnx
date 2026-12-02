@@ -1,0 +1,12 @@
+# valkey-io/valkey unstable at e3a958b50 plus the branch ae-file-event-tests (valkey-io/valkey#5723), Linux x86_64 (epoll), 2026-12-02
+## make test-unit (one process per test, as CI runs it)
+[990/990] QuicklistTest.quicklistComprassionPlainNode (1022 ms)
+All UNIT TESTS PASSED!
+## single process, CmdFlagsTest excluded (it stops the shared process with or without this branch)
+with the new file: ok=969 failed=16
+without the new file: ok=961 failed=16
+the failed lists are identical; failing suites:
+      2 ObjectTest
+      6 ThrottleReplTest
+      8 ThrottleTest
+## AeFileEventsTest.* with --gtest_repeat=200: 200 of 200 iterations passed

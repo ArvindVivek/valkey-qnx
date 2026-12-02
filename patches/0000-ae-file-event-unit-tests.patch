@@ -1,9 +1,9 @@
 diff --git a/src/unit/test_ae_file_events.cpp b/src/unit/test_ae_file_events.cpp
 new file mode 100644
-index 0000000..07f9aa0
+index 000000000..9e8f370e7
 --- /dev/null
 +++ b/src/unit/test_ae_file_events.cpp
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,183 @@
 +/*
 + * Copyright (c) Valkey Contributors
 + * All rights reserved.
@@ -26,29 +26,27 @@ index 0000000..07f9aa0
 +#include "ae.h"
 +}
 +
-+namespace {
-+
 +struct Fired {
 +    int fd;
 +    int mask;
 +};
 +
-+std::vector<Fired> fired;
++static std::vector<Fired> fired;
 +
-+void recordProc(struct aeEventLoop *eventLoop, int fd, void *clientData, int mask) {
++static void recordProc(struct aeEventLoop *eventLoop, int fd, void *clientData, int mask) {
 +    (void)eventLoop;
 +    (void)clientData;
 +    fired.push_back({fd, mask});
 +}
 +
-+long long stopTimer(struct aeEventLoop *eventLoop, long long id, void *clientData) {
++static long long stopTimer(struct aeEventLoop *eventLoop, long long id, void *clientData) {
 +    (void)eventLoop;
 +    (void)id;
 +    *static_cast<int *>(clientData) = 1;
 +    return AE_NOMORE;
 +}
 +
-+int countFired(int fd, int mask) {
++static int countFired(int fd, int mask) {
 +    int n = 0;
 +    for (const Fired &f : fired)
 +        if (f.fd == fd && (f.mask & mask)) n++;
@@ -95,8 +93,6 @@ index 0000000..07f9aa0
 +        if (!done) aeDeleteTimeEvent(loop, id);
 +    }
 +};
-+
-+} // namespace
 +
 +TEST_F(AeFileEventsTest, IdleSocketReportsNothing) {
 +    int sv[2];
