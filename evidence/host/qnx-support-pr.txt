@@ -1,0 +1,20 @@
+valkey-io/valkey#5724 and #5725, checked before opening, 2026-12-02 (Linux under WSL2; QNX SDP 8.0)
+
+#5724, branch qnx-support = patches 0001 and 0002 committed on unstable e3a958b50
+  14 files changed, 945 insertions(+), 5 deletions(-)
+  clang-format-18 --dry-run on the 13 changed .c/.h files: 0 warnings
+  Linux: make builds; valkey-server reports multiplexing_api:epoll
+  Linux: make test-unit: "All UNIT TESTS PASSED!"
+  QNX: BUILD=1 scripts/check-unstable.sh e3a958b: patches 0000, 0001, 0002 apply; x86_64 valkey-server cross-builds
+  On-target checks (13 PASS) were run on unstable 5804dbf with the same patches: evidence/vm/unstable/
+
+#5725, branch lpnextrandom-empty = the src/listpack.c hunk of patch 0001 alone, on unstable e3a958b50
+  rand() replaced by one returning 0 (LD_PRELOAD shim), ListpackTest.listpackLpNextRandomCC:
+    unstable without the fix: FAILED
+    with the fix:             OK; ListpackTest.* 50 of 50 passed
+  make test-unit: "All UNIT TESTS PASSED!"
+
+qnx/codelabs#98, markdown/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md on main eaddbfb
+  node --test 'test/*.test.js': 41 of 41 passed
+  claat v2.2.6 export -f html: ok, 9 steps, 58 minutes
+  generate-codelabs.js with the export in docs/: 21 codelabs, 0 skipped, 0 warnings; the codelab is listed

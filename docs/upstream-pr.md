@@ -12,10 +12,18 @@ Opened from the ArvindVivek account with the owner's approval:
 | PR 1, unit tests | https://github.com/valkey-io/valkey/pull/5723 | `ArvindVivek/valkey:ae-file-event-tests` (one signed-off commit on `unstable` e3a958b) |
 | PR 2 issue, QNX support | https://github.com/valkey-io/valkey/issues/5722 | none |
 | PR 3, qnx-ports recipe | https://github.com/qnx-ports/build-files/pull/356 | `ArvindVivek/build-files:valkey` (one signed-off commit on `main` 44f0371) |
+| PR 2, QNX support | https://github.com/valkey-io/valkey/pull/5724 | `ArvindVivek/valkey:qnx-support` (patches 0001 and 0002 as two signed-off commits on `unstable` e3a958b) |
+| Listpack fix | https://github.com/valkey-io/valkey/pull/5725 | `ArvindVivek/valkey:lpnextrandom-empty` (the `listpack.c` hunk of 0001, one signed-off commit) |
+| Codelab | https://github.com/qnx/codelabs/pull/98 | `ArvindVivek/codelabs:epoll-to-ionotify-qnx` (one commit on `main` eaddbfb) |
 
-**The PR 2 pull request waits for a maintainer's reply on #5722.** That is
-Valkey's rule for large features (CONTRIBUTING.md, "Large features"), not a
-gap in the work: the patches apply to `unstable` e3a958b as they are.
+**PR 2 was opened together with the issue, not after a reply.** Valkey's
+guide asks for an issue first on large features. The owner chose not to
+let the hackathon deadline depend on a maintainer's reply time, so the PR
+says it was opened next to the issue and offers to split or rework it.
+The listpack guard went out on its own, as the issue offered, because it
+is a bug on any platform whose `rand()` returns 0 first. It was reproduced
+on Linux with a `rand()` shim. The checks run before opening #5724, #5725
+and the codelab PR are in `evidence/host/qnx-support-pr.txt`.
 
 The texts as posted differ from the drafts below. They follow each
 project's own format: Valkey's feature-request template for the issue; a
@@ -135,7 +143,7 @@ only (`src/unit/test_ae_file_events.cpp`, one new file, 187 lines).
 **Checks before opening:** the two commands in the body, on Linux, on the
 day of posting; clang-format-18 on the file.
 
-**Link:** (not opened)
+**Link:** https://github.com/valkey-io/valkey/pull/5724
 
 ---
 
@@ -259,7 +267,7 @@ is not open yet.
 
 **Link:** (not opened)
 
-### Pull request (only after a maintainer replies on the issue)
+### Pull request (draft; the posted text of #5724 is shorter)
 
 **Branch:** `qnx-support` from `unstable`. **Commits:** two, each signed
 off: patch 0001 (`Add QNX build support`) and patch 0002

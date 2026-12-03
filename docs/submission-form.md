@@ -13,7 +13,6 @@ guest under QEMU/KVM (inside WSL2 on Windows 11), not from hardware.
 | What | Why |
 |---|---|
 | Record the voice, render, upload the video, paste its URL | The no-voice draft is in `video/out/`; record `video/voiceover.mp3` from `docs/voiceover-script.md` and run `npm run render` in `video/` |
-| Publish the codelab or open its PR, paste the URL | Needed only for the codelab bonus |
 
 ## Checklist against the rules
 
@@ -45,14 +44,16 @@ loop that holds thousands of clients where stock Valkey will not start.
 **Upstream project URL:** https://github.com/valkey-io/valkey
 
 **Pull request URLs:**
+- https://github.com/valkey-io/valkey/pull/5724 (QNX 8.0 support with an ionotify event-loop backend)
 - https://github.com/valkey-io/valkey/pull/5723 (unit tests for ae file events)
-- https://github.com/valkey-io/valkey/issues/5722 (QNX 8.0 support; Valkey asks for an issue and a maintainer's go-ahead before a large feature's pull request)
+- https://github.com/valkey-io/valkey/pull/5725 (fix in `lpNextRandom()`, found on QNX, reproduced on Linux)
+- https://github.com/valkey-io/valkey/issues/5722 (the feature proposal for QNX support)
 - https://github.com/qnx-ports/build-files/pull/356 (the `ports/valkey` recipe)
 
-**Codelab URL (Best Codelab/Tutorial bonus):** not published yet. The
-codelab is "From epoll to ionotify: port a Linux event loop to QNX 8.0"
-(`docs/codelab/epoll-to-ionotify-qnx/epoll-to-ionotify-qnx.md` in the
-repository).
+**Codelab URL (Best Codelab/Tutorial bonus):**
+https://github.com/qnx/codelabs/pull/98, "From epoll to ionotify: port a
+Linux event loop to QNX 8.0" (source in
+`docs/codelab/epoll-to-ionotify-qnx/` in the repository).
 
 **Built with:** C, QNX SDP 8.0, qcc, ionotify, QNX pulses, Valkey, Tcl,
 GoogleTest, QEMU
@@ -152,10 +153,10 @@ upstream source.
 
 ### What's next
 
-The unit tests (valkey-io/valkey#5723) and the recipe
-(qnx-ports/build-files#356) are open as pull requests, and QNX support is
-proposed in valkey-io/valkey#5722; the support pull request follows once a
-maintainer replies there, as Valkey's contribution rules ask. The aarch64le build is
+QNX support (valkey-io/valkey#5724), the unit tests (#5723), a listpack
+fix (#5725) and the qnx-ports recipe (qnx-ports/build-files#356) are open
+as pull requests, with the proposal in valkey-io/valkey#5722, and the
+codelab is open in qnx/codelabs#98. The aarch64le build is
 cross-compiled and was not run; the port is tested on x86_64 (QNX 8.0 under
 QEMU).
 
