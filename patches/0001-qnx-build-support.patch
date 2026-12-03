@@ -211,7 +211,7 @@ index f192d69..276762f 100644
      size_t zmalloc_used;
      size_t process_rss;
 diff --git a/src/unit/test_util.cpp b/src/unit/test_util.cpp
-index 63a0fe4..a786e1e 100644
+index 63a0fe4..f68fcc5 100644
 --- a/src/unit/test_util.cpp
 +++ b/src/unit/test_util.cpp
 @@ -6,7 +6,10 @@
@@ -225,7 +225,7 @@ index 63a0fe4..a786e1e 100644
  #include <cstring>
  #include <sys/mman.h>
  #include <unistd.h>
-@@ -201,6 +204,45 @@ TEST_F(UtilTest, TestLd2string) {
+@@ -201,6 +204,49 @@ TEST_F(UtilTest, TestLd2string) {
      ASSERT_TRUE(!strcmp(buf, "nan"));
  }
  
@@ -249,10 +249,14 @@ index 63a0fe4..a786e1e 100644
 +    /* Elsewhere libc prints "%.17Lf" exactly; QNX libc is why this exists. */
 +    static char want[MAX_LONG_DOUBLE_CHARS];
 +    long double values[] = {0.0L, -0.0L, 0.1L, 1e17L, LDBL_MAX, -LDBL_MAX, LDBL_MIN, LDBL_MIN / 4, LDBL_EPSILON};
-+    for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
-+        int n = snprintf(want, sizeof(want), "%.17Lf", values[i]);
-+        ASSERT_EQ(ld2stringFixed17(buf, sizeof(buf), values[i]), n);
-+        ASSERT_STREQ(buf, want);
++    /* Valgrind runs x87 long doubles at double precision: LDBL_MAX becomes
++     * inf and 0.1L is rounded, so these only match libc natively. */
++    if (!valgrind) {
++        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
++            int n = snprintf(want, sizeof(want), "%.17Lf", values[i]);
++            ASSERT_EQ(ld2stringFixed17(buf, sizeof(buf), values[i]), n);
++            ASSERT_STREQ(buf, want);
++        }
 +    }
 +    unsigned long long x = 88172645463325252ULL;
 +    for (int i = 0; i < 20000; i++) {
@@ -272,7 +276,7 @@ index 63a0fe4..a786e1e 100644
      char buf[32];
      double v;
 diff --git a/src/util.c b/src/util.c
-index b34e641..b063b7b 100644
+index b34e641..3c57657 100644
 --- a/src/util.c
 +++ b/src/util.c
 @@ -982,6 +982,108 @@ int trimDoubleString(char *buf, size_t len) {

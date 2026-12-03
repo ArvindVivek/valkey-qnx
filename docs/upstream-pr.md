@@ -445,7 +445,7 @@ under QEMU/KVM in WSL2 on Windows 11.
 | PR 1's tests on Linux with GoogleTest: 7 of 7 on epoll and on select, 200 repeats | the testing notes of valkey-io/valkey#5723; `evidence/host/linux-patched.txt` is the earlier eight-test run |
 | Stock select build: fails at default `maxclients`, starts at 127, fails at 128 | `evidence/vm/summary.txt`, `t4-default.log`, `t4-127.log`, `t4-128.log` |
 | `FD_SETSIZE` 256; 256 registered events (255 could be registered, then `EAGAIN`) | `evidence/vm/probe.txt`, P8 |
-| Patch 0001 is 14 files, +221/-4 (the PR's first commit is 12 files, +179/-4; `ld2stringFixed17()` and its test are the second); `src/ae_qnx.c` is 778 lines | `git apply --stat patches/0001-qnx-build-support.patch`, `wc -l src/ae_qnx.c` |
+| Patch 0001 is 14 files, +225/-4 (the PR's first commit is 12 files, +179/-4; `ld2stringFixed17()` and its test are the second); `src/ae_qnx.c` is 778 lines | `git apply --stat patches/0001-qnx-build-support.patch`, `wc -l src/ae_qnx.c` |
 | 512 KB main stack, and the 8 MB link flag fixes it | `evidence/vm/port-probes-fork-stack.txt` |
 | A child cannot unlock the parent's mutex; no `IOV_MAX`, `writev` takes 1024 | `evidence/vm/port-probes.txt` |
 | `multiplexing_api:qnx`, default `maxclients` kept | `evidence/vm/smoke.txt` |
