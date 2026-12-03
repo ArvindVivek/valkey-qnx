@@ -1,0 +1,49 @@
+# QoS loop under io-threads on QNX 8.0 (bench/qos_iothreads.sh), 2026-12-02
+# QEMU/KVM guest, Valkey 9.2.1 + patches 0000-0002. Verified by running; numbers copied from the runs.
+#
+# Normal clients: valkey-benchmark -c 100 -P 8 -t set,get on the guest's external address.
+# Loopback clients: valkey-benchmark -c 20 -t set,get on 127.0.0.1 (priority clients when
+# --priority-subnets 127.0.0.0/8 is set). Both run at once; PASS = both finish within the limit.
+#
+# Why it matters: server.c creates the QoS (priority) state at startup whether or not
+# priority-subnets is set (aeActuateQoSEventLoopIfSupported after aeCreateEventLoop), and the
+# main thread polls it on every pass. With io-threads the main poll can run on an IO thread at
+# the same time. On QNX the two states share one channel (ae_qnx.c, rule 5), so without a lock
+# a pulse can be consumed by the wrong poll and a client is never woken.
+
+== Before: ae_qnx.c without the poll mutex
+2 vCPUs, --io-threads 4 --priority-subnets 127.0.0.0/8: FAIL, the loopback benchmark stopped at
+  4654 requests and stayed at 0 rps
+6 vCPUs, 200k + 40k requests, 90 s limit:
+  --io-threads 4                                  FAIL
+  --io-threads 4 --priority-subnets 127.0.0.0/8   FAIL
+
+== After: the two polls of a linked pair take one mutex (final ae_qnx.c)
+6 vCPUs, 2M + 400k requests, 120 s limit, three runs each:
+  --io-threads 4 --priority-subnets 127.0.0.0/8
+    GET 185925 rps / loopback GET 19471 rps, eventloop_priority_cycles 443454, PASS in 37 s
+    GET 196947 rps / loopback GET 19268 rps, eventloop_priority_cycles 481482, PASS in 37 s
+    GET 185839 rps / loopback GET 19636 rps, eventloop_priority_cycles 426301, PASS in 37 s
+  --io-threads 4
+    GET 177305 rps / loopback GET 18252 rps, PASS in 40 s
+    GET 155630 rps / loopback GET 17120 rps, PASS in 41 s
+    GET 173868 rps / loopback GET 15265 rps, PASS in 45 s
+2 vCPUs, 200k + 40k requests:
+  --io-threads 2                                  PASS, normal 118k rps
+  --io-threads 2 --priority-subnets 127.0.0.0/8   PASS, normal 124k rps / loopback 25.6k rps
+  --priority-subnets 127.0.0.0/8 (no io-threads)  PASS, normal 233k rps / loopback 40.6k rps
+
+== Oversubscribed: --io-threads 4 on 2 vCPUs
+valkey.conf advises io-threads only with 3 or more cores and one spare; here four IO threads,
+the main thread and both benchmark processes share 2 vCPUs.
+  --io-threads 4                                  PASS, normal 15.7k rps / loopback 26.5k rps
+  --io-threads 4 --priority-subnets 127.0.0.0/8   not finished in 180 s: about 900 normal rps
+Thread states sampled with pidin, 40 samples at 0.1 s, during the second case:
+  main thread   READY 22, RUNNING 5, RECEIVE 12, MUTEX 1
+  other threads CONDVAR 240, READY 87, RUNNING 30, MUTEX 2, REPLY 1
+The main thread was runnable but not running in 22 of 40 samples and waited on the poll mutex
+in 1, so the time goes to CPU starvation, not to the lock. A variant that skipped the lock
+for zero-timeout polls (pthread_mutex_trylock) ran the same, about 700 commands/s, and was
+dropped. With 6 vCPUs the same options finish in 37 s (above).
+Linux reference (stock 9.2.1, epoll, server pinned to 2 CPUs with taskset, same load):
+  --io-threads 4: normal 1.83M rps; --io-threads 4 --priority-subnets: normal 1.17M rps / loopback 142k rps
