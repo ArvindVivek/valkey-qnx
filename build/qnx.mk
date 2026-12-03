@@ -58,7 +58,7 @@ $(OUT)/ae_qnx_tu.o: tests/ae_qnx_tu.c src/ae_qnx.c | $(OUT)
 # test checks the code that ships. The vectors ("%La" and "%.17Lf" of 20000
 # values) are made on the host with glibc, whose printf is exact.
 $(OUT)/ld_fixed17_gen.h: $(SRC)/util.c | $(OUT)
-	awk '/^#if defined\(__QNX__\) \|\| defined\(LD2STRING_EXACT_FIXED\)$$/ && !done {on=1} on {print} on && /^#endif$$/ {on=0; done=1}' $< > $@
+	awk '/^\/\* Exact "%.17Lf"\.$$/ && !done {on=1} on {print} on && /^}$$/ {on=0; done=1}' $< > $@
 
 $(OUT)/ld_fixed17_test: tests/ld_fixed17_test.c $(OUT)/ld_fixed17_gen.h | $(OUT)
 	$(QCC) -Wall -Wextra $(DEFS) -O2 -I$(OUT) -o $@ tests/ld_fixed17_test.c -lm

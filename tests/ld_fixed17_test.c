@@ -11,13 +11,13 @@
  *   ld_fixed17_test check FILE check the function against such vectors
  *                              (run on QNX with vectors made on Linux)
  */
+#include <float.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define LD2STRING_EXACT_FIXED 1
 #include "ld_fixed17_gen.h"
 
 #define BUFSZ 5120

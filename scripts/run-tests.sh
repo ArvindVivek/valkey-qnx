@@ -165,7 +165,7 @@ done
 
 step "7b. exact long double formatting (patch 0001, util.c)"
 mkdir -p "$BIN/ld"
-awk '/^#if defined\(__QNX__\) \|\| defined\(LD2STRING_EXACT_FIXED\)$/ && !done {on=1} on {print} on && /^#endif$/ {on=0; done=1}' "$P/util.c" >"$BIN/ld/ld_fixed17_gen.h"
+awk '/^\/\* Exact "%.17Lf"\.$/ && !done {on=1} on {print} on && /^}$/ {on=0; done=1}' "$P/util.c" >"$BIN/ld/ld_fixed17_gen.h"
 if "$CC" -O2 -Wall -Wextra -I "$BIN/ld" -o "$BIN/ld/ld_fixed17_test" "$ROOT/tests/ld_fixed17_test.c" -lm 2>"$BIN/strict.log"; then
     out="$("$BIN/ld/ld_fixed17_test" 300000)"; rc=$?
     echo "$out"
