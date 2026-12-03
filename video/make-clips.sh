@@ -93,7 +93,7 @@ EOF
 ulimit -n 4200
 ./ae_conformance 1000 | tail -6
 ./ae_file_events | tail -12
-# The same eight tests in upstream's own GoogleTest binary, if it is on
+# The same seven tests in upstream's own GoogleTest binary, if it is on
 # the guest (scripts/gtest-qnx.sh builds it and copies it there):
 [ -x /data/valkey-unit-gtests ] && /data/valkey-unit-gtests --gtest_color=no --gtest_filter='AeFileEventsTest.*' 2>&1 | tail -5
 EOF

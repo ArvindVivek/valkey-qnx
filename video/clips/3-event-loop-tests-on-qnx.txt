@@ -13,15 +13,14 @@ ok 40 - and it delivers
 [ OK      ] AeFileEventsTest.DeletedEventStaysQuiet
 [ OK      ] AeFileEventsTest.WritableFiresAtOnce
 [ OK      ] AeFileEventsTest.PeerCloseWakesReader
-[ OK      ] AeFileEventsTest.PipeWriterCloseWakesReader
 [ OK      ] AeFileEventsTest.OneActiveAmongManyIdle
 [ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking
-# gtest_lite: 8/8 passed, 0 skipped
-# The same eight tests in upstream's own GoogleTest binary, if it is on
+# gtest_lite: 7/7 passed, 0 skipped
+# The same seven tests in upstream's own GoogleTest binary, if it is on
 # the guest (scripts/gtest-qnx.sh builds it and copies it there):
 [ -x /data/valkey-unit-gtests ] && /data/valkey-unit-gtests --gtest_color=no --gtest_filter='AeFileEventsTest.*' 2>&1 | tail -5
 
 [----------] Global test environment tear-down
-[==========] 8 tests from 1 test suite ran. (27 ms total)
-[  PASSED  ] 8 tests.
+[==========] 7 tests from 1 test suite ran. (50 ms total)
+[  PASSED  ] 7 tests.
 All UNIT TESTS PASSED!

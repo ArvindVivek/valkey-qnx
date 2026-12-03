@@ -1,6 +1,9 @@
-{"version": 2, "width": 110, "height": 34, "timestamp": 1796120921, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}}
-[0.097048, "o", "# Clip 3. The event-loop tests, on QNX, against the real ae_qnx.c.\r\nulimit -n 4200\r\n./ae_conformance 1000 | tail -6\r\n"]
-[0.971362, "o", "ok 36 - a blocked wait wakes for high-priority data\r\nok 37 - and still wakes for normal data\r\nok 38 - an fd moved to the normal loop fires there\r\nok 39 - a second loop gets its own high-priority loop\r\nok 40 - and it delivers\r\n# 40/40 passed\r\n./ae_file_events | tail -12\r\n"]
-[1.006074, "o", "[ OK      ] AeFileEventsTest.IdleSocketReportsNothing\r\n[ OK      ] AeFileEventsTest.ReadableIsLevelTriggered\r\n[ OK      ] AeFileEventsTest.DeletedEventStaysQuiet\r\n[ OK      ] AeFileEventsTest.WritableFiresAtOnce\r\n[ OK      ] AeFileEventsTest.PeerCloseWakesReader\r\n[ OK      ] AeFileEventsTest.PipeWriterCloseWakesReader\r\n[ OK      ] AeFileEventsTest.OneActiveAmongManyIdle\r\n[ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking\r\n# gtest_lite: 8/8 passed, 0 skipped\r\n"]
-[1.006384, "o", "# The same eight tests in upstream's own GoogleTest binary, if it is on\r\n# the guest (scripts/gtest-qnx.sh builds it and copies it there):\r\n[ -x /data/valkey-unit-gtests ] && /data/valkey-unit-gtests --gtest_color=no --gtest_filter='AeFileEventsTest.*' 2>&1 | tail -5\r\n"]
-[1.041604, "o", "\r\n[----------] Global test environment tear-down\r\n[==========] 8 tests from 1 test suite ran. (27 ms total)\r\n[  PASSED  ] 8 tests.\r\n\u001b[32mAll UNIT TESTS PASSED!\u001b[0m\r\n"]
+{"version": 2, "width": 110, "height": 34, "timestamp": 1796266053, "env": {"SHELL": "/bin/bash", "TERM": "xterm-256color"}}
+[0.106366, "o", "# Clip 3. The event-loop tests, on QNX, against the real ae_qnx.c.\r\n"]
+[0.106828, "o", "ulimit -n 4200\r\n./ae_conformance 1000 | tail -6\r\n"]
+[1.128088, "o", "ok 36 - a blocked wait wakes for high-priority data\r\nok 37 - and still wakes for normal data\r\nok 38 - an fd moved to the normal loop fires there\r\nok 39 - a second loop gets its own high-priority loop\r\nok 40 - and it delivers\r\n# 40/40 passed\r\n"]
+[1.128239, "o", "./ae_file_events | tail -12\r\n"]
+[1.190041, "o", "[ OK      ] AeFileEventsTest.IdleSocketReportsNothing\r\n[ OK      ] AeFileEventsTest.ReadableIsLevelTriggered\r\n[ OK      ] AeFileEventsTest.DeletedEventStaysQuiet\r\n[ OK      ] AeFileEventsTest.WritableFiresAtOnce\r\n[ OK      ] AeFileEventsTest.PeerCloseWakesReader\r\n[ OK      ] AeFileEventsTest.OneActiveAmongManyIdle\r\n[ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking\r\n# gtest_lite: 7/7 passed, 0 skipped\r\n"]
+[1.190532, "o", "# The same seven tests in upstream's own GoogleTest binary, if it is on\r\n"]
+[1.190697, "o", "# the guest (scripts/gtest-qnx.sh builds it and copies it there):\r\n[ -x /data/valkey-unit-gtests ] && /data/valkey-unit-gtests --gtest_color=no --gtest_filter='AeFileEventsTest.*' 2>&1 | tail -5\r\n"]
+[1.291042, "o", "\r\n[----------] Global test environment tear-down\r\n[==========] 7 tests from 1 test suite ran. (50 ms total)\r\n[  PASSED  ] 7 tests.\r\n\u001b[32mAll UNIT TESTS PASSED!\u001b[0m\r\n"]

@@ -25,7 +25,7 @@ commands run as the recording shows them.
 |---|---|---|---|
 | 1 | `1-stock-valkey-does-not-start` | `uname -a` on QNX; Valkey with its `select()` loop exits with "Failed creating the event loop"; it starts with `--maxclients 127` | `evidence/vm/t4-default.log`, `t4-127.log` |
 | 2 | `2-the-port-starts-and-holds-clients` | The port starts with default settings; `multiplexing_api:qnx`; 3000 idle clients connect; `PING`, `SET`, `GET` answer | `evidence/vm/smoke.txt`, `m1.txt` |
-| 3 | `3-event-loop-tests-on-qnx` | The conformance suite (40 checks) and the unit-test file run on QNX against the real `ae_qnx.c`, and upstream's own GoogleTest binary runs the eight ae tests | `evidence/vm/conformance.txt`, `gtest.txt` |
+| 3 | `3-event-loop-tests-on-qnx` | The conformance suite (40 checks) and the unit-test file run on QNX against the real `ae_qnx.c`, and upstream's own GoogleTest binary runs the seven ae tests | `evidence/vm/conformance.txt`, `gtest.txt` |
 | 4 | `4-valkey-test-suite-counts` | Counts of Valkey's own Tcl suite, Linux and QNX (3278 and 3276, no failures) | `evidence/vm/t1-linux.txt`, `t1-qnx.txt` |
 | 5 | `5-ionotify-to-select-ratios` | The ionotify-to-select ratio table | `media/ab-ratios.csv` (a copy of `evidence/vm/ab/ratios.csv`) |
 

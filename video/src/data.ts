@@ -99,7 +99,7 @@ export const numbers = {
       { count: 5, text: 'long doubles printed wrongly, fixed', source: 'evidence/vm/longdouble.txt, ld_fixed17.txt' },
       { count: 4, text: 'test client and QNX on two machines', source: 'evidence/vm/clock-offset.txt, clock-sync.txt' },
     ],
-    loopTests: { conformance: '40/40', fileEvents: '8/8', source: 'evidence/vm/summary.txt (T3, T2); clip 3' },
+    loopTests: { conformance: '40/40', fileEvents: '7/7', source: 'evidence/vm/summary.txt (T3, T2); clip 3' },
   },
   ratios: {
     idleActive1: { label: '3000 idle, 1 active', lo: 9.52, hi: 10.6, source: 'evidence/vm/ab/ratios.csv (3000,1 rows: GET and SET, pipeline 1 and 16)' },

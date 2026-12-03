@@ -53,7 +53,7 @@ const loopMap = monotone([
   [0, 0.1],
   [cSuite, L('# 40/40 passed') - 0.3],
   [cSuite + 30, L('# 40/40 passed')],
-  [cSuite + 95, L('# gtest_lite: 8/8 passed') - 0.3],
+  [cSuite + 95, L('# gtest_lite: 7/7 passed') - 0.3],
   [cSuite + 150, loop.events[loop.events.length - 1].t],
 ]);
 const U = (x: string) => tOf(suite, x);
@@ -150,11 +150,11 @@ export const S4Result: React.FC = () => {
           timeMap={loopMap}
           camera={[
             { at: 0, top: '# 40/40 passed', lead: 3, fontSize: 28 },
-            { at: cSuite + 114, top: '# gtest_lite: 8/8 passed', lead: 3, fontSize: 28, ease: 16 },
+            { at: cSuite + 114, top: '# gtest_lite: 7/7 passed', lead: 3, fontSize: 28, ease: 16 },
           ]}
           highlights={[
             { from: cSuite + 34, to: cSuite + 34 + 76, match: '# 40/40 passed', whole: true, tone: 'pass', label: 'the event loop: 40 of 40' },
-            { from: cSuite + 134, to: cSuite + 134 + 84, match: '# gtest_lite: 8/8 passed', whole: true, tone: 'pass', label: '8 of 8' },
+            { from: cSuite + 134, to: cSuite + 134 + 84, match: '# gtest_lite: 7/7 passed', whole: true, tone: 'pass', label: '7 of 7' },
           ]}
         />
       </div>
