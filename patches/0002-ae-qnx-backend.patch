@@ -25,10 +25,10 @@ index 5489407..ba7c7a2 100644
      if ((eventLoop)->flags & AE_PROTECT_POLL) {                    \
 diff --git a/src/ae_qnx.c b/src/ae_qnx.c
 new file mode 100644
-index 0000000..5dc414a
+index 0000000..aa5d1af
 --- /dev/null
 +++ b/src/ae_qnx.c
-@@ -0,0 +1,775 @@
+@@ -0,0 +1,778 @@
 +/*
 + * Copyright Valkey Contributors.
 + * All rights reserved.
@@ -404,7 +404,10 @@ index 0000000..5dc414a
 +    }
 +#endif
 +    state->chid = state->coid = state->sock_anchor = state->pipe_anchor = -1;
-+    pthread_mutex_init(&state->poll_lock, NULL);
++    if (pthread_mutex_init(&state->poll_lock, NULL) != 0) {
++        zfree(state);
++        return NULL;
++    }
 +    /* FIXED_PRIORITY: a pulse must not change the priority of the thread
 +     * that runs the event loop. */
 +    state->chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);

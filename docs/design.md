@@ -7,7 +7,7 @@ only choice today is `select()`, which refuses Valkey's default set size
 (see [research.md](research.md), section 2). This port adds a ninth file,
 `ae_qnx.c`, built on QNX's own readiness primitive, `ionotify()`.
 
-Source: [`src/ae_qnx.c`](../src/ae_qnx.c) (775 lines). Wiring:
+Source: [`src/ae_qnx.c`](../src/ae_qnx.c) (778 lines). Wiring:
 [`patches/0002-ae-qnx-backend.patch`](../patches/0002-ae-qnx-backend.patch).
 
 This is the second version of the backend (v2). The first version asked

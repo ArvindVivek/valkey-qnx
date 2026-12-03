@@ -123,7 +123,7 @@ default `maxclients 10000` the event loop is never created and the server
 exits at startup. Details with file:line in
 [docs/research.md](docs/research.md).
 
-`src/ae_qnx.c` (775 lines, version 2) is a new backend:
+`src/ae_qnx.c` (778 lines, version 2) is a new backend:
 
 - Each fd is armed with `ionotify(_NOTIFY_ACTION_POLLARM, ...)` to send a
   pulse to a private channel; the loop sleeps in `MsgReceivePulse()`.

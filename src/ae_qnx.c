@@ -373,7 +373,10 @@ static aeApiState *aeApiCreate(int setsize) {
     }
 #endif
     state->chid = state->coid = state->sock_anchor = state->pipe_anchor = -1;
-    pthread_mutex_init(&state->poll_lock, NULL);
+    if (pthread_mutex_init(&state->poll_lock, NULL) != 0) {
+        zfree(state);
+        return NULL;
+    }
     /* FIXED_PRIORITY: a pulse must not change the priority of the thread
      * that runs the event loop. */
     state->chid = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);
