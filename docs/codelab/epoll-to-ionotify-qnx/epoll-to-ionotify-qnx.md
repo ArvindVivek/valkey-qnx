@@ -1,12 +1,12 @@
 id: epoll-to-ionotify-qnx
 title: From epoll to ionotify: port a Linux event loop to QNX 8.0
 summary: Learn how QNX reports socket readiness with ionotify and pulses, then use it to port a real event loop (Valkey's) that fails on QNX's 256-descriptor select().
-categories: Porting
+categories: Porting & Open Source
 tags: intermediate
-platforms: QNX 8.0 x86_64 (QEMU)
-published: 2026-12-15
+platforms: QEMU
+published: 2026-12-02
 featured: false
-status: draft
+status: published
 authors: Arvind Vivekanandan
 feedback_link: https://github.com/qnx/codelabs/issues
 
