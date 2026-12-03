@@ -57,7 +57,8 @@ Review fixes, 2026-12-02 (from the review bots on valkey-io/valkey#5723 and #572
 tests (the pipe test is gone); `ld2stringFixed17()` is built everywhere with a unit test; the two polls of
 a linked QoS pair take one mutex, which fixes a lost-wakeup race with `io-threads`
 (`evidence/vm/qos-iothreads.txt`). Re-run on the guest: 13 PASS, 0 FAIL (`evidence/vm/summary.txt`, T2 7/7);
-upstream's unit-test binary 942/16/6 as before (`evidence/vm/gtest/gtest-qnx-v3.txt`). Clip 3 is re-recorded
+upstream's unit-test binary 942/16/6 as before (`evidence/vm/gtest/gtest-qnx-v3.txt`). `aeApiCreate()` now checks `pthread_mutex_init()` (CodeRabbit); with that build `bench/qos_iothreads.sh` passed
+again on the 6-vCPU guest (46 s, limit 120 s). Clip 3 is re-recorded
 for the seven tests; the draft render is not redone, since the final render follows the voice file.
 
 ## Status (QNX phase done, 2026-12-01)

@@ -50,6 +50,25 @@ while opening them, each checked:
   `multiplexing_api:qnx` and the default `maxclients` of 10000
   (`evidence/vm/recipe-smoke-pr.txt`).
 
+**Review round, 2026-12-02.** Both review bots on valkey-io/valkey
+(valkey-review-bot and CodeRabbit) commented on #5723 and #5724. Every
+finding was fixed in the branch, answered on its thread, and carried into
+`patches/`, the `ports/valkey` recipe of #356 and the codelab of #98:
+
+- #5723: the loop sizes stay under `FD_SETSIZE` so the select backend
+  runs the tests too; the code is plain C-style, as `src/unit/README.md`
+  asks; and the pipe test is gone, because it relied on how epoll reports
+  a hang-up, which evport does not do. The bot's state is "Ready for human review", with no open findings.
+- #5724: the polls of a linked QoS pair take one mutex (a lost-wakeup race
+  with `io-threads`, proven and fixed in `evidence/vm/qos-iothreads.txt`);
+  `ld2string()` keeps the `-1` from `ld2stringFixed17()`; the size arrays
+  shrink after they are filtered; `ld2stringFixed17()` is built everywhere
+  with a unit test; the comments no longer point outside the tree; and
+  `aeApiCreate()` checks `pthread_mutex_init()`. The bot's state is
+  "Ready for human review", with all five findings resolved.
+- #5725: no findings; "Ready for human review".
+- #356, #98 and #5722 have no bot or human comments.
+
 Every claim in the texts below was checked on 2026-12-01 against the
 patches as they are now and against the logs in `evidence/`. The section
 after the texts says which claim rests on which file.
