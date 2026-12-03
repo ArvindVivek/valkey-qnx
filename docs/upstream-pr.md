@@ -64,8 +64,16 @@ finding was fixed in the branch, answered on its thread, and carried into
   `ld2string()` keeps the `-1` from `ld2stringFixed17()`; the size arrays
   shrink after they are filtered; `ld2stringFixed17()` is built everywhere
   with a unit test; the comments no longer point outside the tree; and
-  `aeApiCreate()` checks `pthread_mutex_init()`. The bot's state is
-  "Ready for human review", with all five findings resolved.
+  `aeApiCreate()` checks `pthread_mutex_init()`. The last finding was that
+  the libc comparison in `TestLd2stringFixed17` would fail in the daily
+  Valgrind job, because Valgrind runs x87 long doubles at double precision.
+  It was reproduced with Valgrind 3.26 (`LDBL_MAX` gave 19 characters
+  against libc's 4951), and the edge values are now skipped under
+  `--valgrind`; the test then passes under Valgrind with a clean log.
+  CodeRabbit reviewed that final head with no actionable comments.
+  valkey-review-bot had marked the five earlier findings resolved; its
+  state comment had not yet been rewritten for the final head an hour
+  after the push.
 - #5725: no findings; "Ready for human review".
 - #356, #98 and #5722 have no bot or human comments.
 
