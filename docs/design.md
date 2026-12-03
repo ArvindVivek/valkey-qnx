@@ -7,7 +7,7 @@ only choice today is `select()`, which refuses Valkey's default set size
 (see [research.md](research.md), section 2). This port adds a ninth file,
 `ae_qnx.c`, built on QNX's own readiness primitive, `ionotify()`.
 
-Source: [`src/ae_qnx.c`](../src/ae_qnx.c) (754 lines). Wiring:
+Source: [`src/ae_qnx.c`](../src/ae_qnx.c) (775 lines). Wiring:
 [`patches/0002-ae-qnx-backend.patch`](../patches/0002-ae-qnx-backend.patch).
 
 This is the second version of the backend (v2). The first version asked
@@ -82,9 +82,15 @@ These are the comment at the top of `src/ae_qnx.c`.
    links the two: the second state's events are registered again to send
    their pulses, under their own code, to the main channel. The main state
    then wakes for high-priority traffic and reports the token readable.
+   Linked states share one mutex around `aeApiPoll()`: with `io-threads`
+   the main poll can run on an IO thread while the main thread polls the
+   high-priority state, and a pulse taken by the wrong poll would leave a
+   client unwoken. Valkey creates the second state at startup even without
+   `priority-subnets`, so this covers every `io-threads` setup
+   (`evidence/vm/qos-iothreads.txt`).
    With this, Valkey no longer logs the "QoS event prioritization not
    supported" line, and the upstream tests for the feature pass
-   (`evidence/vm/qos-check.txt`, `evidence/vm/gtest/gtest-qnx-v2.txt`).
+   (`evidence/vm/qos-check.txt`, `evidence/vm/gtest/gtest-qnx-v3.txt`).
 
 Arming is lazy: `aeApiAddEvent()` only records the mask and queues the fd.
 Mask changes made by handlers during one loop iteration collapse into one
@@ -271,7 +277,7 @@ of its own (`evidence/vm/fds.txt`).
   existing path, `accept()` then `fcntl()` for close-on-exec and
   non-blocking. That is two extra calls per new connection, and only
   documented calls.
-- `patches/0000` adds `src/unit/test_ae_file_events.cpp`: eight backend
+- `patches/0000` adds `src/unit/test_ae_file_events.cpp`: seven backend
   tests that run on every platform (useful upstream on their own).
 - Host tests on macOS build `ae_qnx.c` against a simulator,
   `tests/qnxsim/`, that models channels, registered events, one-shot arms,
@@ -346,7 +352,7 @@ Windows 11) confirmed or changed. Logs: `evidence/vm/`.
   Version 2 changed the check from `poll()` plus arming to one
   `ionotify(POLLARM)` per fd, split busy from quiet buckets, and implemented
   the high-priority loop. It passes 40 of 40 conformance checks on the guest,
-  the unit-test file 8 of 8, and upstream's whole unit-test binary except the
+  the unit-test file 7 of 7, and upstream's whole unit-test binary except the
   16 tests that also fail on pristine Linux.
 - **One event on two sockets gives two pulses**, not one merged pulse as
   in the model (P6, P11d). The design already treats a pulse as a hint,

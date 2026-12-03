@@ -3,7 +3,6 @@
 [ OK      ] AeFileEventsTest.DeletedEventStaysQuiet
 [ OK      ] AeFileEventsTest.WritableFiresAtOnce
 [ OK      ] AeFileEventsTest.PeerCloseWakesReader
-[ OK      ] AeFileEventsTest.PipeWriterCloseWakesReader
 [ OK      ] AeFileEventsTest.OneActiveAmongManyIdle
 [ OK      ] AeFileEventsTest.ResizeKeepsEventsWorking
-# gtest_lite: 8/8 passed, 0 skipped
+# gtest_lite: 7/7 passed, 0 skipped

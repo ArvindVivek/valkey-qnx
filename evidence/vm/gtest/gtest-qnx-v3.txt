@@ -1,0 +1,77 @@
+# valkey-unit-gtests (upstream's GoogleTest binary) cross-built for QNX 8.0 x86_64 from Valkey 9.2.1 + patches 0000-0002
+# (tree of 2026-12-02: seven AeFileEventsTest cases, ld2stringFixed17() built everywhere with TestLd2stringFixed17, the QoS poll mutex;
+# built by scripts/gtest-qnx.sh), run on a QNX 8.0 QEMU/KVM guest, 6 vCPUs, net.inet.tcp.per_cpu_timers=0.
+# Verified by running. The 16 failures are compared with gtest-linux-pristine.txt below.
+
+$ ./valkey-unit-gtests --gtest_filter=-CmdFlagsTest.*
+[       OK ] AeFileEventsTest.IdleSocketReportsNothing (0 ms)
+[       OK ] AeFileEventsTest.ReadableIsLevelTriggered (0 ms)
+[       OK ] AeFileEventsTest.DeletedEventStaysQuiet (0 ms)
+[       OK ] AeFileEventsTest.WritableFiresAtOnce (0 ms)
+[       OK ] AeFileEventsTest.PeerCloseWakesReader (0 ms)
+[       OK ] AeFileEventsTest.OneActiveAmongManyIdle (45 ms)
+[       OK ] AeFileEventsTest.ResizeKeepsEventsWorking (0 ms)
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum (0 ms)
+[  SKIPPED ] EntryTest.entryUpdate (0 ms)
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes (0 ms)
+[  FAILED  ] ObjectTest.metadata_disabled (0 ms)
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold (0 ms)
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode (0 ms)
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX (0 ms)
+[       OK ] SocketPrioritizationTest.EventLoopDualInitialization (0 ms)
+[       OK ] SocketPrioritizationTest.DynamicPreemptionIntervalThreshold (0 ms)
+[       OK ] SocketPrioritizationTest.PreemptionOfNormalEventsByQoSLoop (1 ms)
+[       OK ] SocketPrioritizationTest.ImmediatePreemptionDuringNormalEventProcessing (5 ms)
+[       OK ] SocketPrioritizationTest.LevelTriggeredEventsFairnessAndOrdering (5 ms)
+[       OK ] SocketPrioritizationTest.LevelTriggeredBatchProcessingAndStarvationPrevention (4 ms)
+[       OK ] SocketPrioritizationTest.DualEventLoopResize (0 ms)
+[       OK ] SocketPrioritizationTest.FallbackMaskSanitization (1 ms)
+[       OK ] SocketPrioritizationTest.PostponedStateDynamicPriorityUpdate (0 ms)
+[       OK ] SocketPrioritizationTest.WriteBarrierPreservation (0 ms)
+[       OK ] SocketPrioritizationTest.QoSEventLoopStatsMetrics (1 ms)
+[       OK ] SocketPrioritizationTest.QoSEventsSkippedWithoutFileEventsFlag (1 ms)
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough (0 ms)
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough (0 ms)
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients (0 ms)
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle (0 ms)
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall (0 ms)
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall (0 ms)
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain (0 ms)
+[  FAILED  ] ThrottleTest.removeClient (0 ms)
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases (0 ms)
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend (0 ms)
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend (0 ms)
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob (0 ms)
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover (0 ms)
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt (0 ms)
+[       OK ] UtilTest.TestLd2string (0 ms)
+[       OK ] UtilTest.TestLd2stringFixed17 (0 ms)
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache (0 ms)
+[==========] 964 tests from 57 test suites ran. (9625 ms total)
+[  PASSED  ] 942 tests.
+[  SKIPPED ] 6 tests, listed below:
+[  SKIPPED ] replCompression.zstdReplicationRejectsCorruptFrameChecksum
+[  SKIPPED ] EntryTest.entryUpdate
+[  SKIPPED ] FbtreeTest.NodeAllocationSizes
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecompressQuicklistListpackNode
+[  SKIPPED ] QuicklistTest.quicklistCompressAndDecomressQuicklistPlainNodeLargeThanUINT32MAX
+[  SKIPPED ] UtilTest.TestReclaimFilePageCache
+[  FAILED  ] 16 tests, listed below:
+[  FAILED  ] ObjectTest.metadata_disabled
+[  FAILED  ] ObjectTest.metadata_changes_embed_threshold
+[  FAILED  ] ThrottleTest.criteriaMismatchPassesThrough
+[  FAILED  ] ThrottleTest.tokenAvailablePassesThrough
+[  FAILED  ] ThrottleTest.deregisteredThrottlerDrainsButDoesNotThrottleNewClients
+[  FAILED  ] ThrottleTest.strictestThrottlerNonThrottle
+[  FAILED  ] ThrottleTest.timeProcHappyCaseOneCall
+[  FAILED  ] ThrottleTest.timeProcHappyCaseMultipleCall
+[  FAILED  ] ThrottleTest.timeProcCleanupThrottlerFreesOnDrain
+[  FAILED  ] ThrottleTest.removeClient
+[  FAILED  ] ThrottleReplTest.steadyStateNoThrottleCases
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleIncreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleDecreasingTrend
+[  FAILED  ] ThrottleReplTest.steadyStateThrottleBasedOnLargestCob
+[  FAILED  ] ThrottleReplTest.throttlerRemovedAfterFailover
+[  FAILED  ] ThrottleReplTest.clientCobLimitsExempt
+
+# diff of the sorted failure names against gtest-linux-pristine.txt: empty (16 names)

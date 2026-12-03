@@ -1,7 +1,7 @@
 # ionotify_probe on QNX
 P0 channel 1, side connection 1073741825, ALLOW_ANY_SERVER event registered
 P1 arm idle TCP socket for input: ionotify returned 0 (armed)
-P1 pulse after peer write: yes, 35 us after the write, code=5 value=0x7
+P1 pulse after peer write: yes, 56 us after the write, code=5 value=0x7
 P4 pulse value as sent: unchanged (sent 0x7, got 0x7)
 P2 POLLARM when already readable+writable: returned 0x30000000 (INPUT bit set, OUTPUT bit set)
 P2 pulses within 200 ms after that (expect 0, nothing armed): 0
@@ -24,8 +24,8 @@ P11c pipe-bound event armed on another pipe: ionotify 0; pulses after a write: 1
 P11d socket-bound event armed on two sockets: 0 / 0; pulses after both write: 2 (1 = merged, 2 = separate)
 P11e socket-bound event armed on a pipe (wrong server): ionotify 0 (accepted); pulses after a write: 0 (0 = binding enforced)
 P11f socket anchor closed, event armed on a TCP socket: ionotify 0; pulses: 1 (1 = bound to the server, 0 = bound to the anchor)
-P9 TimerTimeout(NULL time) then receive on empty channel: Connection timed out after 2 us
-P9 TimerTimeout(time 0) then receive on empty channel: Connection timed out after 1 us (time 0 is immediate)
+P9 TimerTimeout(NULL time) then receive on empty channel: Connection timed out after 20 us
+P9 TimerTimeout(time 0) then receive on empty channel: Connection timed out after 2 us (time 0 is immediate)
 P8 RLIMIT_SIGEVENT_NP: soft 256, hard 256
 P8 MsgRegisterEvent until failure: 255 registered, then Resource temporarily unavailable
 P8 RLIMIT_NOFILE: soft 4200, hard 4200; FD_SETSIZE 256

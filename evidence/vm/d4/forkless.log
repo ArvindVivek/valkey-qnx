@@ -1,27 +1,27 @@
-166465558:M 01 Dec 2026 09:15:18.406 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-166465558:M 01 Dec 2026 09:15:18.406 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=166465558, just started
-166465558:M 01 Dec 2026 09:15:18.406 * Configuration loaded
-166465558:M 01 Dec 2026 09:15:18.407 * Increased maximum number of open files to 10032 (it was originally set to 4200).
-166465558:M 01 Dec 2026 09:15:18.407 * monotonic clock: POSIX clock_gettime
-166465558:M 01 Dec 2026 09:15:18.407 * Running mode=standalone, port=6390.
-166465558:M 01 Dec 2026 09:15:18.407 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-166465558:M 01 Dec 2026 09:15:18.408 * Static Module 'lua' successfully loaded (version 1)
-166465558:M 01 Dec 2026 09:15:18.411 * Server initialized
-166465558:M 01 Dec 2026 09:15:18.411 * Cleaning slot migration log in anticipation of a load operation.
-166465558:M 01 Dec 2026 09:15:18.411 * Loading RDB produced by Valkey version 9.2.1
-166465558:M 01 Dec 2026 09:15:18.411 * RDB age 0 seconds
-166465558:M 01 Dec 2026 09:15:18.411 * RDB memory usage when created 6.71 Mb
-166465558:M 01 Dec 2026 09:15:18.520 * Done loading RDB, keys loaded: 100002, keys expired: 0, all fields expired hashes: 0.
-166465558:M 01 Dec 2026 09:15:18.520 * DB loaded from disk: 0.110 seconds
-166465558:M 01 Dec 2026 09:15:18.520 * Ready to accept connections tcp
-166465558:M 01 Dec 2026 09:15:18.558 * Beginning forklessSaveToDisk
-166465558:M 01 Dec 2026 09:15:18.559 * Using forkless save for next backup
-166465558:M 01 Dec 2026 09:15:18.559 * forkless-save: background processor started
-166465558:M 01 Dec 2026 09:15:18.919 * forkless-save: background processor finished. 100002 items processed. 
-166465558:M 01 Dec 2026 09:15:18.922 * forkless-save: completion proc - ok
-166465558:M 01 Dec 2026 09:15:18.922 * forkless-save: created background thread to perform snapshot file close and rename
-166465558:M 01 Dec 2026 09:15:19.123 * forkless-save: forkless save complete. 1 seconds.
-166465558:M 01 Dec 2026 09:15:19.241 * DB saved on disk
-166465558:M 01 Dec 2026 09:15:19.254 * User requested shutdown... (user request from 'id=17 addr=127.0.0.1:57306 laddr=127.0.0.1:6390 fd=11 name=*redacted* user=*redacted* lib-name= lib-ver=')
-166465558:M 01 Dec 2026 09:15:19.255 * Module lua unloaded
-166465558:M 01 Dec 2026 09:15:19.255 # Valkey is now ready to exit, bye bye...
+5066774:M 03 Dec 2026 02:24:27.150 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+5066774:M 03 Dec 2026 02:24:27.150 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=5066774, just started
+5066774:M 03 Dec 2026 02:24:27.150 * Configuration loaded
+5066774:M 03 Dec 2026 02:24:27.151 * Increased maximum number of open files to 10032 (it was originally set to 4200).
+5066774:M 03 Dec 2026 02:24:27.151 * monotonic clock: POSIX clock_gettime
+5066774:M 03 Dec 2026 02:24:27.152 * Running mode=standalone, port=6390.
+5066774:M 03 Dec 2026 02:24:27.152 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+5066774:M 03 Dec 2026 02:24:27.152 * Static Module 'lua' successfully loaded (version 1)
+5066774:M 03 Dec 2026 02:24:27.158 * Server initialized
+5066774:M 03 Dec 2026 02:24:27.158 * Cleaning slot migration log in anticipation of a load operation.
+5066774:M 03 Dec 2026 02:24:27.158 * Loading RDB produced by Valkey version 9.2.1
+5066774:M 03 Dec 2026 02:24:27.158 * RDB age 0 seconds
+5066774:M 03 Dec 2026 02:24:27.158 * RDB memory usage when created 6.71 Mb
+5066774:M 03 Dec 2026 02:24:27.265 * Done loading RDB, keys loaded: 100002, keys expired: 0, all fields expired hashes: 0.
+5066774:M 03 Dec 2026 02:24:27.265 * DB loaded from disk: 0.107 seconds
+5066774:M 03 Dec 2026 02:24:27.265 * Ready to accept connections tcp
+5066774:M 03 Dec 2026 02:24:27.319 * Beginning forklessSaveToDisk
+5066774:M 03 Dec 2026 02:24:27.321 * Using forkless save for next backup
+5066774:M 03 Dec 2026 02:24:27.322 * forkless-save: background processor started
+5066774:M 03 Dec 2026 02:24:27.706 * forkless-save: background processor finished. 100002 items processed. 
+5066774:M 03 Dec 2026 02:24:27.709 * forkless-save: completion proc - ok
+5066774:M 03 Dec 2026 02:24:27.709 * forkless-save: created background thread to perform snapshot file close and rename
+5066774:M 03 Dec 2026 02:24:27.910 * forkless-save: forkless save complete. 0 seconds.
+5066774:M 03 Dec 2026 02:24:28.036 * DB saved on disk
+5066774:M 03 Dec 2026 02:24:28.062 * User requested shutdown... (user request from 'id=17 addr=127.0.0.1:44364 laddr=127.0.0.1:6390 fd=11 name=*redacted* user=*redacted* lib-name= lib-ver=')
+5066774:M 03 Dec 2026 02:24:28.062 * Module lua unloaded
+5066774:M 03 Dec 2026 02:24:28.062 # Valkey is now ready to exit, bye bye...

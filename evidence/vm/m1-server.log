@@ -1,12 +1,12 @@
-165126167:M 01 Dec 2026 09:15:09.686 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
-165126167:M 01 Dec 2026 09:15:09.686 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=165126167, just started
-165126167:M 01 Dec 2026 09:15:09.686 * Configuration loaded
-165126167:M 01 Dec 2026 09:15:09.687 * monotonic clock: POSIX clock_gettime
-165126167:M 01 Dec 2026 09:15:09.688 * Running mode=standalone, port=6390.
-165126167:M 01 Dec 2026 09:15:09.688 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
-165126167:M 01 Dec 2026 09:15:09.689 * Static Module 'lua' successfully loaded (version 1)
-165126167:M 01 Dec 2026 09:15:09.691 * Server initialized
-165126167:M 01 Dec 2026 09:15:09.692 * Ready to accept connections tcp
-165126167:M 01 Dec 2026 09:15:17.819 * User requested shutdown... (user request from 'id=8363 addr=127.0.0.1:31629 laddr=127.0.0.1:6390 fd=11 name=*redacted* user=*redacted* lib-name= lib-ver=')
-165126167:M 01 Dec 2026 09:15:17.819 * Module lua unloaded
-165126167:M 01 Dec 2026 09:15:17.819 # Valkey is now ready to exit, bye bye...
+3694616:M 03 Dec 2026 02:24:17.854 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+3694616:M 03 Dec 2026 02:24:17.854 * Valkey version=9.2.1, bits=64, commit=00000000, modified=1, pid=3694616, just started
+3694616:M 03 Dec 2026 02:24:17.854 * Configuration loaded
+3694616:M 03 Dec 2026 02:24:17.854 * monotonic clock: POSIX clock_gettime
+3694616:M 03 Dec 2026 02:24:17.855 * Running mode=standalone, port=6390.
+3694616:M 03 Dec 2026 02:24:17.856 # WARNING: The TCP backlog setting of 511 cannot be enforced because SOMAXCONN is set to the lower value of 128.
+3694616:M 03 Dec 2026 02:24:17.857 * Static Module 'lua' successfully loaded (version 1)
+3694616:M 03 Dec 2026 02:24:17.873 * Server initialized
+3694616:M 03 Dec 2026 02:24:17.873 * Ready to accept connections tcp
+3694616:M 03 Dec 2026 02:24:26.463 * User requested shutdown... (user request from 'id=8363 addr=127.0.0.1:39897 laddr=127.0.0.1:6390 fd=11 name=*redacted* user=*redacted* lib-name= lib-ver=')
+3694616:M 03 Dec 2026 02:24:26.463 * Module lua unloaded
+3694616:M 03 Dec 2026 02:24:26.463 # Valkey is now ready to exit, bye bye...

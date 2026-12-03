@@ -16,10 +16,11 @@ named next to it; the performance figures are from the quiet-machine run of
 | Valkey with `ae_qnx.c` | starts with default settings, `multiplexing_api:qnx`, keeps `maxclients 10000` | `smoke.txt` |
 | Idle clients held while still answering | 3900 in the on-target check, and 4700 when pushed (4800 asked: the guest's socket table is full); stock `select()` holds 126 | `m1.txt`, `client-limit.txt` |
 | ae conformance suite on the real kernel | 40 of 40 | `conformance.txt` |
-| Unit tests for ae file events (patch 0000) | 8 of 8 with upstream's GoogleTest binary, 8 of 8 with this repo's stand-in | `gtest/`, `gtest.txt` |
-| Upstream's whole unit-test binary (`valkey-unit-gtests`) | 942 passed, 16 failed, 6 skipped. The 16 are the same 16 that fail on pristine Linux; the eight QoS tests pass | `gtest/gtest-qnx-v2.txt` |
+| Unit tests for ae file events (patch 0000) | 7 of 7 with upstream's GoogleTest binary, 7 of 7 with this repo's stand-in | `gtest/`, `gtest.txt` |
+| Upstream's whole unit-test binary (`valkey-unit-gtests`) | 942 passed, 16 failed, 6 skipped. The 16 are the same 16 that fail on pristine Linux; all twelve QoS tests pass | `gtest/gtest-qnx-v3.txt` |
 | Exact `long double` text (patch 0001) | 20000 vectors made on Linux, 0 differ; 3,000,000 values on the host, 0 differ | `summary.txt` (T5), `longdouble.txt` |
 | Event prioritization (QoS) hook | the fallback log line is gone; the high-priority loop runs | `qos-check.txt` |
+| QoS loop with `io-threads 4` (6 vCPUs) | 2M pipelined plus 400k loopback requests at once, with and without `priority-subnets`: six of six runs finish in 37 to 45 s | `qos-iothreads.txt` |
 | Kernel probe | 30 observations; the design's assumptions hold, three details differ | `probe.txt`, [docs/day1-probes.md](docs/day1-probes.md) |
 | `BGSAVE` and `SAVE`, with `fork()` and forkless | all four ok | `summary.txt`, `d4/` |
 | Valkey's own Tcl suite, server on QNX | 3276 passed, 0 failed | `t1-qnx.txt` |
@@ -122,7 +123,7 @@ default `maxclients 10000` the event loop is never created and the server
 exits at startup. Details with file:line in
 [docs/research.md](docs/research.md).
 
-`src/ae_qnx.c` (754 lines, version 2) is a new backend:
+`src/ae_qnx.c` (775 lines, version 2) is a new backend:
 
 - Each fd is armed with `ionotify(_NOTIFY_ACTION_POLLARM, ...)` to send a
   pulse to a private channel; the loop sleeps in `MsgReceivePulse()`.

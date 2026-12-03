@@ -112,7 +112,7 @@ only (`src/unit/test_ae_file_events.cpp`, one new file, 187 lines).
 > Nothing in `src/unit` covers file events, although four backends
 > (`ae_epoll.c`, `ae_kqueue.c`, `ae_evport.c`, `ae_select.c`) have to
 > agree on how they behave. This adds
-> `src/unit/test_ae_file_events.cpp` with eight checks that use only the
+> `src/unit/test_ae_file_events.cpp` with seven checks that use only the
 > public `ae.h` API and run with whichever backend the build picks:
 >
 > - an idle socket does not fire;
@@ -121,16 +121,14 @@ only (`src/unit/test_ae_file_events.cpp`, one new file, 187 lines).
 > - after `aeDeleteFileEvent`, new data does not fire;
 > - a writable socket fires at once for `AE_WRITABLE`;
 > - a peer close wakes the reader;
-> - closing a pipe's write end wakes the reader;
 > - 300 socket pairs with one active: only the active one fires;
 > - `aeResizeSetSize` keeps registered events working.
 >
-> Tested on Linux (epoll) with GoogleTest 1.17:
-> `make -C src valkey-unit-gtests` and
-> `./src/unit/valkey-unit-gtests --gtest_filter='AeFileEventsTest.*'`
-> give 8 of 8, and 200 repeats in a row pass. I have not run it on macOS
-> or Solaris with GoogleTest, so kqueue and evport are untested here.
-> clang-format-18 is clean.
+> Tested on Linux with epoll and with select (`HAVE_EPOLL` taken out of
+> `config.h` for that build): `make test-unit` passes, and
+> `AeFileEventsTest.*` passed 200 times with `--gtest_repeat=200`. The
+> macOS job covers kqueue. Not run on illumos, so the tests use sockets,
+> whose hangup every backend reports as readable. clang-format-18 is clean.
 >
 > I put the cases in a new file because `test_ae.cpp` is built around
 > the timer cache. If you would rather have them in `test_ae.cpp`, I will
@@ -187,7 +185,7 @@ after a maintainer replies.
 >    when `rand()` returns 0 first (that one is not QNX-specific and could be
 >    its own PR). `accept4` stays off, so `anet.c` uses its existing
 >    `accept()` plus `fcntl()` path.
-> 2. **`src/ae_qnx.c`** (754 lines), a backend built on QNX's
+> 2. **`src/ae_qnx.c`** (775 lines), a backend built on QNX's
 >    `ionotify()`, which arms an fd once and has the kernel send a pulse
 >    to a channel when the fd becomes ready. A QNX process can register
 >    at most 256 events, so fds share events in buckets; a pulse marks a
@@ -210,12 +208,12 @@ after a maintainer replies.
 >   because the clients run on the guest too) was full. That is the limit
 >   there, not the loop.
 > - `AeFileEventsTest.*` (the tests in #PR1, or "a separate PR" if it has
->   no number yet) pass 8 of 8 on QNX with GoogleTest, and so does a
+>   no number yet) pass 7 of 7 on QNX with GoogleTest, and so does a
 >   conformance suite of 40 checks for the backend.
 > - Upstream's whole `valkey-unit-gtests` binary, built for QNX with some
 >   workarounds outside the patches: 942 passed, 16 failed and 6 were
 >   skipped. The 16 are the same 16 tests that fail with unpatched 9.2.1 on
->   Linux, and the eight `SocketPrioritization` tests pass.
+>   Linux, and the twelve `SocketPrioritization` tests pass.
 > - The Tcl suite in external-server mode, test client on Linux, with
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
 >   the server on the client's own machine: 3276 passed and 0 failed on
@@ -320,10 +318,10 @@ off: patch 0001 (`Add QNX build support`) and patch 0002
 >
 > **Tested** on a QNX 8.0 x86_64 guest under QEMU/KVM, not on hardware:
 >
-> - `AeFileEventsTest.*` with GoogleTest: 8 of 8; a conformance suite
+> - `AeFileEventsTest.*` with GoogleTest: 7 of 7; a conformance suite
 >   for the backend: 40 of 40.
 > - Upstream's whole unit-test binary: 942 passed, 16 failed, 6 skipped;
->   the 16 fail identically with unpatched 9.2.1 on Linux; the eight
+>   the 16 fail identically with unpatched 9.2.1 on Linux; the twelve
 >   `SocketPrioritization` tests pass.
 > - Tcl suite, external-server mode, client on Linux,
 >   `--tags "-slow -ipv6"`, without `unit/qos` and three tests that need
@@ -425,16 +423,17 @@ under QEMU/KVM in WSL2 on Windows 11.
 | Claim | File |
 |---|---|
 | The three patches apply to `unstable` at `5804dbf`; the patched `unstable` builds for QNX and passes the 13 on-target checks | `evidence/vm/unstable/`, `scripts/check-unstable.sh`; on Linux (epoll) `evidence/host/unstable-check.txt` |
-| PR 1's tests on Linux with GoogleTest: 8 of 8, 200 repeats | `evidence/host/linux-patched.txt` (run in the earlier session; patch 0000 has not changed since) |
+| PR 1's tests on Linux with GoogleTest: 7 of 7 on epoll and on select, 200 repeats | the testing notes of valkey-io/valkey#5723; `evidence/host/linux-patched.txt` is the earlier eight-test run |
 | Stock select build: fails at default `maxclients`, starts at 127, fails at 128 | `evidence/vm/summary.txt`, `t4-default.log`, `t4-127.log`, `t4-128.log` |
 | `FD_SETSIZE` 256; 256 registered events (255 could be registered, then `EAGAIN`) | `evidence/vm/probe.txt`, P8 |
-| Patch 0001 is 12 files, +179/-4; `src/ae_qnx.c` is 754 lines | `git apply --stat patches/0001-qnx-build-support.patch`, `wc -l src/ae_qnx.c` |
+| Patch 0001 is 14 files, +221/-4 (the PR's first commit is 12 files, +179/-4; `ld2stringFixed17()` and its test are the second); `src/ae_qnx.c` is 775 lines | `git apply --stat patches/0001-qnx-build-support.patch`, `wc -l src/ae_qnx.c` |
 | 512 KB main stack, and the 8 MB link flag fixes it | `evidence/vm/port-probes-fork-stack.txt` |
 | A child cannot unlock the parent's mutex; no `IOV_MAX`, `writev` takes 1024 | `evidence/vm/port-probes.txt` |
 | `multiplexing_api:qnx`, default `maxclients` kept | `evidence/vm/smoke.txt` |
 | 3900 idle clients in the on-target check, 4700 when pushed, the socket table (`kern.ipc.maxsockets` 9456) full at 4800 | `evidence/vm/m1.txt`, `client-limit.txt`, `env.txt` |
-| `AeFileEventsTest.*` 8 of 8 on the guest with GoogleTest; conformance 40 of 40 | `evidence/vm/gtest-real.txt`, `gtest/gtest-qnx-v2.txt`, `conformance.txt` |
-| Upstream's whole unit-test binary: 942 passed, 16 failed (the same 16 as pristine Linux), 6 skipped; the QoS tests pass | `evidence/vm/gtest/gtest-qnx-v2.txt`, `gtest-linux-pristine.txt` |
+| `AeFileEventsTest.*` 7 of 7 on the guest with GoogleTest; conformance 40 of 40 | `evidence/vm/gtest/gtest-qnx-v3.txt`, `conformance.txt` |
+| Upstream's whole unit-test binary: 942 passed, 16 failed (the same 16 as pristine Linux), 6 skipped; the QoS tests pass | `evidence/vm/gtest/gtest-qnx-v3.txt`, `gtest-linux-pristine.txt` |
+| The QoS loop under `io-threads`: the race the review bot found, the mutex, six of six runs on 6 vCPUs | `evidence/vm/qos-iothreads.txt`, `bench/qos_iothreads.sh` |
 | Tcl counts, QNX and Linux | `evidence/vm/t1-qnx.txt` (3276 ok, 0 err), `t1-linux.txt` (3278 ok, 0 err; `video/tcl-counts.sh` counts them). Linux has two more results than QNX: two tests in `unit/type/string.tcl` run only with jemalloc, and the QNX build uses libc's allocator |
 | The `%.17Lf` output, and that `ld2stringFixed17()` matches glibc | `evidence/vm/longdouble.txt`; `tests/ld_fixed17_test.c` (T5 in `evidence/vm/summary.txt`) |
 | The guest's clock was 93 ms behind, and how it was kept within a few ms | `evidence/vm/clock-offset.txt`, `clock-sync.txt` |

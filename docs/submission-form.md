@@ -98,8 +98,8 @@ credited in the README.
   the port now formats exactly, and four from the test client and the
   server being two machines, which the test run now accounts for. The
   README explains each.
-- Eight GoogleTest cases for the event-loop contract, written to go
-  upstream on their own: 8 of 8 on QNX in Valkey's own unit-test binary,
+- Seven GoogleTest cases for the event-loop contract, written to go
+  upstream on their own: 7 of 7 on QNX in Valkey's own unit-test binary,
   and that whole binary: 942 passed, with the same 16 failures as
   unpatched Valkey on Linux.
 - A conformance suite for the backend: 40 of 40 on QNX.
