@@ -194,7 +194,7 @@ CLIPS=5 video/make-clips.sh
 ```
 
 and change the ratios quoted in the README, `docs/design.md` (section 4),
-`docs/upstream-pr.md`, `docs/submission-form.md`, `docs/voiceover-script.md`
+`docs/upstream-pr.md`, `docs/SUBMISSION.md`, `docs/voiceover-script.md`
 and the codelab.
 
 `scripts/quiet-ab.sh --allow-busy` runs it with other guests on; the numbers are then

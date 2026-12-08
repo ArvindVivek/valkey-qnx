@@ -141,7 +141,7 @@ guest attempt is recorded in `evidence/aarch64le/`.
 ## Item 9. Docs, clips, final push
 
 README, `docs/design.md`, `patches/README.md`, the runbook, the build plan,
-`docs/upstream-pr.md`, `docs/submission-form.md`, the voiceover script (415
+`docs/upstream-pr.md`, the submission form (now `docs/SUBMISSION.md`), the voiceover script (415
 spoken words) and the codelab are in line with backend v2 and these results; the
 five clips in `video/clips/` were recorded again on the final build. The
 host gate, `make test`: 22 passed, 0 failed (`evidence/host/make-test-v2.txt`).

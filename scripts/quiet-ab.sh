@@ -16,7 +16,7 @@
 #   5. copies ratios.csv and meta.txt to evidence/vm/ab/ and to media/ab-ratios.csv
 #      (runs.csv and medians.csv hold absolute numbers and stay on the guest).
 # Afterwards: CLIPS=5 video/make-clips.sh, and update the ratios in the README,
-# docs/upstream-pr.md, docs/submission-form.md, docs/voiceover-script.md and the
+# docs/upstream-pr.md, docs/SUBMISSION.md, docs/voiceover-script.md and the
 # codelab (`grep -rn 'development numbers' .` finds every place).
 set -u
 

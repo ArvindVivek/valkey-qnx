@@ -51,7 +51,7 @@ video are done. The no-voice draft `video/out/valkey-qnx-demo-draft.mp4` (2:50) 
 final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
 `video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
-rebuild on the Mac" in `video/README.md`), upload the video, and submit from `docs/submission-form.md`.
+rebuild on the Mac" in `video/README.md`), upload the video (`docs/YOUTUBE.md`), and submit from `docs/SUBMISSION.md`.
 
 Review fixes, 2026-12-02 (from the review bots on valkey-io/valkey#5723 and #5724): patch 0000 has seven
 tests (the pipe test is gone); `ld2stringFixed17()` is built everywhere with a unit test; the two polls of
@@ -199,7 +199,7 @@ fallback column says what to do before moving on.
 | 29 | [MAC] | Put real ratios into README, design.md section 4, the codelab and the video script | no placeholder left: `grep -rnE '<(\.\.\.\|ok\|err\|skip\|M1\|ratio)>' docs README.md` is empty |
 | 30 | [MAC] | Full codelab draft (`docs/codelab/epoll-to-ionotify-qnx/`), written now from the patches; VM output pasted in task 29 | every step has a Duration; `claat export` renders it (optional). **Draft done 2026-11-28** |
 | 31 | [MAC] | Recipe for qnx-ports/build-files, filled in from the build that worked | owner opens the PR; link pasted |
-| 32 | [MAC] | Edit the video from the task 27 clips (under 3 minutes, public on YouTube), fill and submit the form (browser only) | `docs/submission-form.md` fields all filled; video under 3:00 and plays logged out |
+| 32 | [MAC] | Edit the video from the task 27 clips (under 3 minutes, public on YouTube), fill and submit the form (browser only) | `docs/SUBMISSION.md` fields all filled; video under 3:00 and plays logged out |
 | 33 | [MAC] | Final `make test` and a tag in this repo | summary 0 failed; real counts in the README |
 
 ## Counts
