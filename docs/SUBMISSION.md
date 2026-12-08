@@ -54,7 +54,7 @@ The design comes from one hard limit: a QNX process can register only 256 events
 
 My first version checked each pulsed bucket with `poll()`, and it turned out that `poll()` cancels `ionotify()` arms, so every polled socket had to be armed again. With busy and idle clients sharing buckets that came to 5.3 arm calls and 5.3 polled sockets per event, and rewriting the loop around one message per socket with separate busy and quiet buckets brought it down to 2.5 calls per event.
 
-Honestly the scariest part was the guest hanging under load with two virtual CPUs, because I first assumed it was my loop. I captured it in the debugger and reproduced it four times with the stock `select()` server and then with no Valkey code at all, and it turned out to be a deadlock inside `io-sock` that goes away with `sysctl net.inet.tcp.per_cpu_timers=0`, which the test and benchmark scripts now set.
+The guest hanging under load with two virtual CPUs scared me most, because I first assumed it was my loop. I captured it in the debugger and reproduced it four times with the stock `select()` server and then with no Valkey code at all, and it turned out to be a deadlock inside `io-sock` that goes away with `sysctl net.inet.tcp.per_cpu_timers=0`, which the test and benchmark scripts now set.
 
 Valkey's own test suite then found two things my tests never did. QNX's main thread has a 512 KB stack while Valkey's LZF compressor keeps a 512 KB table on it, so saving any compressible value killed the server, and QNX's `printf("%.17Lf")` is only right to about 21 digits, which broke five commands that return a `long double`. I fixed the second one with `ld2stringFixed17()`, which prints the same text in exact integer arithmetic and matches glibc on 3,000,000 values.
 
@@ -74,7 +74,7 @@ Writing a tiny probe for each assumption before building on it saved me more tha
 
 The first thing is getting QNX support merged upstream, because a port only helps people once it ships in the project they already use. #5724 offers to split or rework the change however the maintainers prefer, and the qnx-ports recipe in #356 already adds a workflow that builds Valkey 9.2.1 on their SDP 8.0 runner, so once both land, QNX users could install Valkey from qnx-ports and every upstream change would get a QNX build check for free. The seven file-event tests stay in this repo as patch 0000, and I'd offer them again if they ever catch a regression on one of the backends.
 
-After that I'd like to run the aarch64le build on real hardware such as a Raspberry Pi 4, since today it is cross-compiled through the recipe but has never run, and the cars and devices QNX targets are mostly Arm. I'd also like to go back to the one corner where the port is slower than `select()`. The design notes already name the fix (a registered event per busy socket), which the 256-event cap rules out today, so I want to measure whether a larger budget on newer QNX releases, or fewer re-arm messages per ready socket, closes that gap. Later on I'd like to grow the `MsgSend()` module into a small client library, since local QNX processes could then talk to Valkey with no TCP stack in the way, and with one client it already serves 10.4 and 11.0 times the SET and GET requests of TCP loopback.
+Once that is done I want to run the aarch64le build on real hardware such as a Raspberry Pi 4, since today it is cross-compiled through the recipe but has never run, and the cars and devices QNX targets are mostly Arm. I also plan to go back to the one corner where the port is slower than `select()`. The design notes already name the fix (a registered event per busy socket), which the 256-event cap rules out today, so I want to measure whether a larger budget on newer QNX releases, or fewer re-arm messages per ready socket, closes that gap. Later on I could grow the `MsgSend()` module into a small client library, since local QNX processes could then talk to Valkey with no TCP stack in the way, and with one client it already serves 10.4 and 11.0 times the SET and GET requests of TCP loopback.
 ```
 
 **Built with** (25 tags max)
@@ -94,7 +94,7 @@ c, c++, qnx, qnx-sdp-8.0, qnx-os-8.0, qcc, ionotify, qnx-pulses, msgsend, io-soc
 
 1. `media/devpost/gallery-01.png`: three thousand client connections, one dot each, waiting on one server.
 2. `media/devpost/gallery-02.png`: stock Valkey on the QNX guest exits with "Failed creating the event loop", because `select()` stops at 256 descriptors.
-3. `media/devpost/gallery-03.png`: the new loop, where sockets share 256 events in groups and a pulse wakes only one group.
+3. `media/devpost/gallery-03.png`: the new loop, where sockets share 223 of the 256 events a process may register, and a pulse wakes only one group.
 4. `media/devpost/gallery-04.png`: Valkey's own test suite against the server on QNX, 3276 passed and 0 failed.
 5. `media/devpost/gallery-05.png`: the ratios against `select()` and the measured cost of one `ionotify()` call.
 
