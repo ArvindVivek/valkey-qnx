@@ -3,13 +3,26 @@
 Four texts: PR 1 (unit tests), the PR 2 issue, the PR 2 pull request that
 follows it, and PR 3 (the qnx-ports recipe).
 
-## Status, 2026-12-02
+## Status, 2026-12-08
 
-Opened from the ArvindVivek account with the owner's approval:
+**PR 1 (#5723) was closed without merging on 2026-12-07.** The maintainer
+who closed it, madolson, wrote: "Sorry, given the volume of PRs, we aren't
+accepting new test fixes unless they are regressions." That is a project
+policy on new tests, not a finding about the code: the review bot's last
+state on the PR was "Ready for human review", with no open findings. The
+seven `AeFileEventsTest` cases still ship in this repo as
+`patches/0000-ae-file-event-unit-tests.patch` (it adds
+`src/unit/test_ae_file_events.cpp`), and they still run: `make test` builds
+them with `tests/gtest_lite/` (step 7 of `scripts/run-tests.sh`), and on QNX
+they pass 7 of 7 in upstream's unit-test binary
+(`evidence/vm/gtest/gtest-qnx-v3.txt`). The other five links below are
+still open.
+
+Opened from the ArvindVivek account with the owner's approval (2026-12-02):
 
 | What | Link | Branch |
 |---|---|---|
-| PR 1, unit tests | https://github.com/valkey-io/valkey/pull/5723 | `ArvindVivek/valkey:ae-file-event-tests` (one signed-off commit on `unstable` e3a958b) |
+| PR 1, unit tests (closed unmerged 2026-12-07, see above) | https://github.com/valkey-io/valkey/pull/5723 | `ArvindVivek/valkey:ae-file-event-tests` (one signed-off commit on `unstable` e3a958b) |
 | PR 2 issue, QNX support | https://github.com/valkey-io/valkey/issues/5722 | none |
 | PR 3, qnx-ports recipe | https://github.com/qnx-ports/build-files/pull/356 | `ArvindVivek/build-files:valkey` (one signed-off commit on `main` 44f0371) |
 | PR 2, QNX support | https://github.com/valkey-io/valkey/pull/5724 | `ArvindVivek/valkey:qnx-support` (patches 0001 and 0002 as two signed-off commits on `unstable` e3a958b) |

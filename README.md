@@ -199,11 +199,16 @@ has the table. The ones that took a probe program to find:
   `BgIterationTest` fills the command table that `CmdFlagsTest` fills again.
 - **Upstream status.** Open pull requests: QNX support in
   [valkey-io/valkey#5724](https://github.com/valkey-io/valkey/pull/5724)
-  (proposal [#5722](https://github.com/valkey-io/valkey/issues/5722)), the unit
-  tests in [#5723](https://github.com/valkey-io/valkey/pull/5723), a listpack fix
+  (proposal [#5722](https://github.com/valkey-io/valkey/issues/5722)), a listpack fix
   in [#5725](https://github.com/valkey-io/valkey/pull/5725), the recipe in
   [qnx-ports/build-files#356](https://github.com/qnx-ports/build-files/pull/356),
   and the codelab in [qnx/codelabs#98](https://github.com/qnx/codelabs/pull/98).
+  The unit tests, [#5723](https://github.com/valkey-io/valkey/pull/5723), were
+  closed without merging on 2026-12-07 under a project policy ("given the volume
+  of PRs, we aren't accepting new test fixes unless they are regressions"), not
+  for a problem in the code. The seven tests still ship here as
+  `patches/0000-ae-file-event-unit-tests.patch` and run in `make test` and on
+  QNX (7 of 7, `evidence/vm/gtest.txt`).
   See [docs/upstream-pr.md](docs/upstream-pr.md).
 
 ## Layout
@@ -224,10 +229,10 @@ has the table. The ones that took a probe program to find:
 | `build/` | QNX toolchain names and `qnx.mk` for the test programs |
 | `scripts/` | Fetch, patch, build, the host gate, the Tcl run, `quiet-ab.sh` (the final benchmark), `check-unstable.sh` and the qnx-ports recipe run |
 | `qnx-ports/valkey/` | The recipe for qnx-ports/build-files |
-| `docs/` | Research, design, plan, runbook, probes, video, form, PR texts, codelab |
+| `docs/` | Research, design, plan, runbook, probes, video, the Devpost form (`SUBMISSION.md`) and YouTube sheet (`YOUTUBE.md`), PR texts, codelab |
 | `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX). `aarch64le/`: the cross-build, and the attempt at a guest (not run) |
 | `video/` | The demo video as a program (Remotion; `video/README.md` says how to render it and add the voice), the recorded terminal clips in `video/clips/`, `make-clips.sh`, and the draft render in `video/out/` |
-| `media/` | `thumbnail.png`, `screenshots/` (stills of the video for the Devpost gallery) and the ratio table as CSV |
+| `media/` | `thumbnail.png`, `screenshots/` (stills of the video), `devpost/` (the same images padded to 3:2 for the Devpost gallery) and the ratio table as CSV |
 
 Upstream source is never committed. It is fetched by URL, checked against a
 pinned sha256, and patched in a work dir (`/tmp/valkey-qnx-work` by
@@ -273,8 +278,8 @@ Valkey: https://github.com/valkey-io/valkey (BSD 3-Clause), tag `9.2.1`,
 commit `d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef`. The patches also apply
 unchanged to `unstable` (commit 5804dbf, 2026-11-30), which was built for QNX
 and run on the guest (`evidence/vm/unstable/`, `scripts/check-unstable.sh`). The
-pull-request texts are in [docs/upstream-pr.md](docs/upstream-pr.md); none
-has been opened.
+pull requests, their status and their texts are in
+[docs/upstream-pr.md](docs/upstream-pr.md).
 
 ## License
 
