@@ -58,7 +58,9 @@ npm --prefix "/Users/arvind/Documents/Hackathons/QNX Global Hackathon 2026/valke
 Outputs, in `video/out/`: `valkey-qnx-demo-draft-nosubs.mp4` (upload this one, with the `.srt`),
 `valkey-qnx-demo-draft.srt`, and `valkey-qnx-demo-draft.mp4` (subtitles burned in, the alternative if you would
 rather not upload the `.srt`). If the step stops because it found the wrong number of paragraphs, it prints
-the gaps and a suggested command; see "Fix a mis-split" in `video/README.md`.
+the gaps. Run `npm --prefix video run voice -- --min-silence 1.4` until it passes, then add
+`"voice": { "minSilence": 1.4 }` to `video/kit.config.json`, because render runs the voice step again without the
+flag, and render again. See "Fix a mis-split" in `video/README.md` for the other options.
 
 **3. Check the length** (must print a number under 180):
 

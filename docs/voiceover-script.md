@@ -94,9 +94,9 @@ voice, and checks the length: see `video/README.md`, "Record and rebuild on the 
 
 ## Notes for the recording
 
-- Speak the scenes as one piece; each one leads on from the end of the
-  one before, so there is no need to pause between them.
+- Read each scene straight through, and pause about 2 seconds between scenes, because the build cuts the recording at
+  those gaps.
 - Say "three thousand two hundred and seventy-six" in full.
-- Keep the register formal and in the third person. Not said, on purpose: any absolute speed, any claim to be first, any
-  pull request (none is open), and the MsgSend module, which is a
-  separate story.
+- Keep the register formal and in the third person. Not said, on purpose: any absolute speed, any claim to be first, the
+  upstream pull requests (they are open and linked in the README and on Devpost, but a review in progress is not a
+  result), and the MsgSend module, which is a separate story.
