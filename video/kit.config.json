@@ -2,13 +2,5 @@
   "output": "out/valkey-qnx-demo-draft.mp4",
   "thumbnail": "../media/thumbnail.png",
   "voiceover": "voiceover.mp3",
-  "brandDir": "assets/brand",
-  "clips": [
-    { "id": "stock", "file": "clips/1-stock-valkey-does-not-start.cast", "cols": 100, "pace": { "min": 0.5, "maxGap": 1.5 } },
-    { "id": "port", "file": "clips/2-the-port-starts-and-holds-clients.cast", "cols": 100, "pace": { "min": 0.5, "maxGap": 1.5 } },
-    { "id": "loop", "file": "clips/3-event-loop-tests-on-qnx.cast", "cols": 100, "pace": { "min": 0.4, "maxGap": 1.5 } },
-    { "id": "suite", "file": "clips/4-valkey-test-suite-counts.cast", "cols": 100, "pace": { "min": 0.6, "maxGap": 1.5 } },
-    { "id": "ratios", "file": "clips/5-ionotify-to-select-ratios.cast", "cols": 100, "pace": { "min": 0.14, "maxGap": 1.5 } }
-  ],
-  "flames": []
+  "brandDir": "assets/brand"
 }
