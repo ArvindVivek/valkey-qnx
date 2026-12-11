@@ -53,6 +53,8 @@ final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are rege
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
 rebuild on the Mac" in `video/README.md`), upload the video (`docs/YOUTUBE.md`), and submit from `docs/SUBMISSION.md`.
 
+**2026-12-11: the video is now "Past the wall"**, built on one real take recorded on the guest (`video/footage/`, committed; 2:55.5 on the placeholder voice, take scenes 61 %); the earlier cut's draft MP4 is removed, and the Mac steps are unchanged: record the voice, `npm run voice`, `npm run render` (`video/README.md`).
+
 Review fixes, 2026-12-02 (from the review bots on valkey-io/valkey#5723 and #5724): patch 0000 has seven
 tests (the pipe test is gone); `ld2stringFixed17()` is built everywhere with a unit test; the two polls of
 a linked QoS pair take one mutex, which fixes a lost-wakeup race with `io-threads`

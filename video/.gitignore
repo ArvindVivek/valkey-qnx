@@ -8,6 +8,5 @@ out/sheets/
 out/dev/
 out/*.log
 out/*.time
-# Everything else in out/ is rebuilt (only the silent draft is kept).
+# Everything else in out/ is rebuilt; no render is committed (the take is in footage/).
 out/*
-!out/valkey-qnx-demo-draft.mp4

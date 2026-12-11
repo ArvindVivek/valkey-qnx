@@ -1,16 +1,22 @@
-# Demo video: "three thousand sockets"
+# Demo video: "Past the wall"
 
-The demo video is a program: [Remotion](https://www.remotion.dev) (React) draws every frame from the
-real inputs in this repo, and one command renders the MP4. Nothing is edited by hand. The draft in
-`out/valkey-qnx-demo-draft.mp4` is the full video without voice (the narration is burned in as
-captions); it is 2:50, 1920x1080, 30 fps.
+The demo video is a program: [Remotion](https://www.remotion.dev) (React) draws every frame from the real
+inputs in this repo, and one command renders the MP4. Six of its ten scenes play stretches of one continuous
+screen recording of Valkey on the QNX 8.0 guest (the take), with camera moves, short callouts and a live dot
+gauge on top; four are drawn from `evidence/`. Nothing is typed into the recording afterwards and the file is
+never cut.
 
-- `clips/*.cast`: terminal recordings made against the QNX 8.0 guest. They are replayed as text.
-- `src/data.ts`: the timeline, the narration (copied word for word from
-  [`../docs/voiceover-script.md`](../docs/voiceover-script.md)) and every number on screen, each with
-  the evidence file it came from.
-- `../evidence/`: the files behind every number. Nothing on screen is typed in by hand. No file name, path, commit
-  hash or source caption is drawn in the picture (owner rule, 2026-12-01); the mapping lives in comments in `src/data.ts`.
+- `footage/take.mp4` (2880x1620, 30 fps, 171 s, 33 MB): the take, recorded by `take/demo.sh` on the Windows PC
+  that runs the guest. `footage/take.events.json` logs every keystroke, every named mark (with the box of the
+  line on screen and the value printed in it) and every reading of the live client counter.
+  `footage/EDL.json` says which stretch each scene shows. [`take/README.md`](take/README.md) has the panes,
+  the marks, the guest files and the decisions behind them.
+- `src/data.ts`: the timeline, the narration (word for word from
+  [`../docs/voiceover-script.md`](../docs/voiceover-script.md)) and every number the graphic scenes draw, each
+  with the evidence file it came from. The take scenes' numbers are read off the screen at their marks
+  (`src/scenes/marks.ts`).
+- `../evidence/`: the files behind every other number. No file name, path, commit hash or source caption is drawn
+  in the picture; the mapping lives in comments in `src/data.ts`.
 
 ## The identity of this video
 
@@ -19,26 +25,29 @@ green-black, a field of three thousand dots, mint for the new loop and magenta f
 
 | | |
 |---|---|
-| Palette | bg `#07130f`, surfaces `#0e1f19` / `#143027`, text `#ecf6f1`, muted `#99b3a8`, mint `#5ef0b0` (ionotify, the `qnx` loop), magenta `#ea5fb4` (`select`), bad `#ff7a66`, pulses `#ffffff` |
-| Type | Manrope 800 for titles, Inter 400/500/600 for body, Fira Code 400/600/700 for terminals and the product name (bundled from npm: `@fontsource/manrope`, `@fontsource/inter`, `@fontsource/fira-code`) |
-| Motif | wake-ups: a dot brightens for 6 frames, a white packet flies to the channel ring on a 300 ms arc, the ring flashes. Cards and bars land with a small overshoot. Scene changes are a 14-frame dissolve through the dot field, which never leaves |
-| Signature visual | `DotField` (`src/kit/DotField.tsx`): 3,000 dots, one per client connection. Scene 2 draws the magenta wall at dot 256 (`select`'s limit). Scene 3 regroups the field into 256 groups, wakes one dot and lights only its group. Scene 4 lights the whole field |
-| New chart | `RatioChart` (`src/kit/Charts.tsx`): log axis, a marked 1.0 line, lo-hi ranges, mint to the right of 1.0 and magenta to the left |
-| Logos | only the QNX logo (`assets/brand/qnx-logo.png`, at 24 px in the badge and 60 px on the end card, never recoloured). "Valkey" is set as plain text |
+| Palette | bg `#07130f`, surfaces `#0e1f19` / `#143027`, text `#ecf6f1`, muted `#99b3a8`, mint `#5ef0b0` (ionotify, the `qnx` loop), magenta `#ea5fb4` (`select`), bad `#ff7a66`, pulses `#ffffff`. The take's terminal uses the same colours (`take/tmux.conf`) |
+| Type | Manrope 800 for titles, Inter 400/500/600 for body, Fira Code for the take's terminal (28 px on the 2880x1620 capture) and the product name (bundled from npm) |
+| Signature visual | `DotGauge` (`src/scenes/DotGauge.tsx`): pane C of the take, under its `connected_clients` line, becomes a field of dots, one per connected client, filled from the counter readings logged in the take. With the select build a magenta wall stands at 127 and the dots under it turn magenta; with the new loop the count passes it (the wall flashes white) and fills to 3,001; in the race it rises and falls as the two servers take turns |
+| Motif | wake-ups: a dot brightens, a white packet flies to the channel ring, the ring flashes (`DotField`, scene 3). Scene changes are a 14-frame dissolve through the dot field, which never leaves |
+| Logos | only the QNX logo (`assets/brand/qnx-logo.png`, in the badge and on the end card, never recoloured). "Valkey" is set as plain text; the servers run through a pipe, so Valkey's start-up logo never prints |
 
-Scenes (times from the voiceover script):
+Scenes (the picture for each is in [`../docs/video-script.md`](../docs/video-script.md)):
 
-| Scene | Time | Picture |
+| Scene | Kind | What it shows |
 |---|---|---|
-| 1 The problem | 0:00 to 0:26 | the field fills in during the first two seconds while the title types in; the field dims at "does not start" |
-| 2 The failure | 0:26 to 0:56 | clip 1 with the failure boxed; the magenta wall at 256; chips for `no epoll`, `select: 256 descriptors`, `127 clients: starts`, `128 clients: fails` |
-| 3 What is specific to QNX | 0:56 to 1:26 | the 256 groups, three wake-ups, the path socket, `ionotify`, kernel, pulse, channel, group |
-| 4 The result | 1:26 to 2:03 | clip 2 with the field lit; clip 3 (40/40 and 7/7); clip 4 with the first run (3,267 passed, 9 failed, split 5 and 4) and the passing run (3,276 passed); both counts are the ones the test logs report in their own summary lines |
-| 5 The numbers | 2:03 to 2:42 | the first table of clip 5 (about 6 s, tagged "measured results"), then the `RatioChart` (9.52 to 10.60x and 0.65 to 0.77x), then the cost of one `ionotify` call against `select` (7,075 to 7,283 ns, 338 ns, 21x) |
-| 6 Close | 2:42 to 2:50 | the end card over the dimmed field |
+| 1 The stock build | take | the stock build exits: "Failed creating the event loop" |
+| 2 The select wall | take | `multiplexing_api:select`; the gauge fills to 127 and stops at the magenta wall |
+| 3 What is specific to QNX | graphic | 3,000 dots regroup into 223 buckets; one pulse lights one bucket |
+| 4 Past the wall | take | `multiplexing_api:qnx`, `10000`; the gauge passes 127 and settles at 3,001 |
+| 5 It still answers | take | `PONG`, `OK`, `"qnx"`; the main thread in `RECEIVE`; `# 40/40 passed` |
+| 6 A second way in | take | `qnxmsg-cli PING` and `SET` over MsgSend; the TCP client reads the same key |
+| 7 The race, this run | take | `run_ab.sh` against select on the same guest; this run's 10.85x and 0.71x rows |
+| 8 The published numbers | graphic | the ratio chart (9.52 to 10.60x, 0.65 to 0.77x) and 7,075 ns against 338 ns |
+| 9 Valkey's test suite | graphic | first run 3,267 passed and 9 failed, now 3,276 and 0 |
+| 10 Close | graphic | the end card |
 
-`media/thumbnail.png` (1280x720) is the same field with one pulse on its way to the ring. The stills in
-`media/screenshots/` are frames of the video without captions.
+`media/thumbnail.png` (1280x720) is the `Thumbnail` still: the dot field in its buckets, the title and the
+hero number from `numbers` in `src/data.ts`.
 
 ## Render it (macOS, Linux or Windows)
 
@@ -48,20 +57,24 @@ the first render and ships its own ffmpeg. The fonts come from npm.
 ```
 cd video
 npm ci
-npm run render        # writes out/valkey-qnx-demo-draft.mp4 (1920x1080, 30 fps, H.264, about 18 MB)
+npm run render        # writes out/valkey-qnx-demo-draft.mp4 and -nosubs.mp4 (1920x1080, 30 fps, H.264)
 npm run thumbnail     # writes ../media/thumbnail.png (1280x720)
 npm run frames        # review frames every 5 s into out/frames/ (or: npm run frames -- 24 50 85)
 npm run studio        # preview and scrub in the browser
+npm run take          # fit the take to the scenes and print each scene's speeds
+npm run audit         # layout audit over every frame (quarter size): small, clipped or overlapping text
+npm test              # the take fitter's tests
 npm run typecheck
 ```
 
 `npm run render` uses 4 parallel browser tabs (`--concurrency=4`) so a render does not exhaust memory on
-a busy machine; pass `-- --concurrency=8` for more. A full render took about two minutes on the Windows
-PC it was built on.
+a busy machine; pass `-- --concurrency=8` for more.
 
 ## Record and rebuild on the Mac
 
-Everything the build needs is committed. On the Mac: clone the repo, record one file, run one command.
+Everything the build needs is committed, the take included (`footage/take.mp4`, `footage/take.events.json`,
+`footage/EDL.json`). On the Mac: clone the repo, record the voice, run `npm run voice`, then `npm run render`.
+Re-recording the take is a job for the Windows PC that runs the QNX guest: see [`take/README.md`](take/README.md).
 
 ### 1. Prerequisites
 
@@ -93,10 +106,12 @@ take. One paragraph is one scene.
 
 ```
 cd video
-npm run render
+npm run voice         # split, level and time the recording; prints the scene table and the film length
+npm run render        # runs the voice step again, fits the take to the scenes, renders
 ```
 
-`npm run render` runs the voice step (`scripts/voice.mjs`) and then renders. To run only the voice step and look
+`npm run render` runs the voice step (`scripts/voice.mjs`), then the take step (`scripts/take.mjs`, which fits
+each take scene's stretch of the recording to the scene's voiced length), and then renders. To run only the voice step and look
 at what it found, without rendering: `npm run voice`. To review the whole cut before recording, with a
 placeholder voice (macOS `say`, or the Windows synthesizer): `npm run render -- --say`; do not commit the
 `src/voice-timing.json` that run writes (run `npm run voice` with no placeholder to restore it).
@@ -150,22 +165,31 @@ script). They can also be set in `kit.config.json` under `"voice"`: `minSilence`
 ### 5. Re-time or adjust
 
 Do not edit scene times in `src/data.ts` while a recording exists; the voice step writes them. To move one
-picture change, nudge its cue in the scene file: `cue(s, 'this flame graph', -0.3)` (seconds). To change a
+picture change, nudge its cue in the scene file: `cue(s, 'share them in buckets', -0.3)` (seconds). To change a
 scene's length, record it again. If the words in `src/data.ts` change, run `npm run voice` again; the render
 stops with "voice-timing.json is stale" otherwise. To go back to estimated times, delete `voiceover.mp3` and run
 `npm run voice`.
 
 ### 6. What was tested where
 
+The film as committed was checked on the Windows PC with the System.Speech placeholder voice: film 2:55.5 (limit
+2:58), the six take scenes 107.1 s of it (61 %), every take scene fitted, `npm test` 10 of 10, `npm run
+typecheck` clean, `npm run audit` clean, and stills of every zoom and callout reviewed. The rest of this section
+is the voice step's own test.
+
 Tested on Windows 11 with a synthetic voice (next section), not with a human recording. The pipeline uses only Node and
 Remotion's own ffmpeg, so it is meant to behave the same on macOS; the macOS-specific parts (the `say` placeholder, the
-arm64 ffmpeg package) have not been run on a Mac. Measured with the test voice (about 2 s between 6 paragraphs, room
-noise): the step found 5 gaps for 6 paragraphs, the film came out at 2:54.0 (limit 2:58), 44 subtitle cues were written,
-every scene showed the right picture at its cue times in the rendered frames, the soundtrack file measured -16.1 LUFS
-integrated at a true peak of -1.5 dB, and the rendered no-subtitles MP4 measured -16.14 LUFS integrated, true peak -4.66 dB
-(the AAC mix is mono duplicated to stereo, which lowers each channel by 3 dB). The level is set by gain plus a short look-ahead
-limiter inside the voice step, checked with loudnorm's measurement, because loudnorm's own linear mode stops near -18 LUFS on
-speech whose peaks leave no headroom and Remotion's ffmpeg has no limiter filter.
+arm64 ffmpeg package) have not been run on a Mac. Measured on 2026-12-11 with the test voice of this cut (10 paragraphs,
+409 words, about 2 s between paragraphs, room noise): the step found the 9 gaps itself, and every paragraph it cut lies
+inside the true paragraph with 0.04 to 0.06 s to spare at the head and 0.10 to 0.12 s at the tail. The voice ran 3:05.1
+and was sped up 6.9 % (pitch kept), so the film came out at 2:54.0 (limit 2:58); word starts were placed within 0.07 s
+(median) and 0.27 s (90th percentile) of the truth; 43 subtitle cues were written, each starting within 0.11 s of its
+first spoken word at the 90th percentile; every `cue(...)` came out in narration order (`show-cues.mjs`); every take
+scene fitted (`npm run take`); and the soundtrack file measured -16.1 LUFS integrated at a true peak of -1.5 dB. On the
+earlier cut the rendered no-subtitles MP4 measured -16.14 LUFS integrated, true peak -4.66 dB (the AAC mix is mono
+duplicated to stereo, which lowers each channel by 3 dB); this cut uses the same mix step. The level is set by gain plus
+a short look-ahead limiter inside the voice step, checked with loudnorm's measurement, because loudnorm's own linear
+mode stops near -18 LUFS on speech whose peaks leave no headroom and Remotion's ffmpeg has no limiter filter.
 
 ### Tests
 
@@ -181,21 +205,22 @@ node scripts/dev/show-cues.mjs                       # every cue(...) in frames,
 
 ## Re-time a scene
 
-With a recording the scene times are measured from the voice (see "Record and rebuild on the Mac"); the steps below apply to the
-draft without one.
+With a recording the scene times are measured from the voice (see "Record and rebuild on the Mac"); the steps
+below apply to the draft without one.
 
 Open `src/data.ts` and change that scene's `start` and `end` (seconds), then shift the scenes after it so
-they still follow one another. Inside a scene, every picture change is tied to a phrase of the narration
-(`cue(scene, 'with 128 it fails')`), so it moves with the words. Phrase times are estimated from the words
-(longer words and punctuation take longer). If a cue lands early or late against the real recording,
-nudge it with the third argument, in seconds. A cue whose phrase is no longer in the narration stops the
-render with a message naming it.
+they still follow one another. A take scene's stretch is fitted to whatever length the scene gets; `npm run
+take` stops, naming the scene, if a stretch cannot fit (it would need more than 12x on waits or more than a 1.5 s
+hold). Inside a graphic scene every picture change is tied to a phrase of the narration
+(`cue(scene, 'share them in buckets')`), so it moves with the words. Inside a take scene every overlay is tied to
+a mark of the take (`"win-row +0.2"`), so it moves with the recording. A cue whose phrase is no longer in the
+narration, or a mark that is not in the events log, stops the render with a message naming it.
 
 ## Change a number
 
-Every number on screen is in `src/data.ts` under `numbers`, with its evidence file. The ratios are from the
-quiet-machine run of 2026-12-01 (`evidence/vm/ab/ratios.csv`). The terminal clips show their own recorded
-text; replay them after re-recording with `video/make-clips.sh` (needs the guest) and `npm run render`.
+The graphic scenes' numbers are in `src/data.ts` under `numbers`, with their evidence files; the ratios are from
+the quiet-machine run of 2026-12-01 (`evidence/vm/ab/ratios.csv`). The take scenes' numbers are whatever the take
+printed: to change them, record the take again (`take/README.md`).
 
 ## Rules the kit enforces
 
@@ -203,56 +228,45 @@ The common rules of the five videos are code, not habit. A violation stops the r
 
 - **No mid-word wraps.** Every text container sets `overflow-wrap: normal; hyphens: none; word-break:
   keep-all; text-wrap: balance`. `LayoutGuard` (in `src/Video.tsx`) checks, on every frame, that each
-  element marked `data-fit` holds its text and stays inside the 80 px side margins. The terminal clips are
-  re-wrapped by `scripts/prep.mjs` at word boundaries (100 columns; a word longer than that is an error),
-  and the wrapped part continues two columns in.
-- **Label slots.** Labels sit in the fixed rows of `src/scenes/layout.ts` (`SLOTS`); `checkLabels`
-  (`src/kit/rules.ts`) rejects two labels in one slot at the same time.
-- **Minimum holds.** A label stays at least 1.8 s, a terminal highlight at least 1.8 s, a terminal camera
-  move holds 2.5 s before the next one, and a counter finishes at least 1.0 s before its card leaves.
-- **Dense first 3 s.** Frame 0 already shows the header with the target badge, the product name, the dot
-  field already built to half at frame 0 with a pulse flying to the channel, and the title typing in from frame 6.
-- **Counters** count from 0 and land on the true value by the cue of the word that says it; the ratio chart lands with a
-  plain ease-out, no overshoot.
-- **Nothing under 28 px, a 24 px gutter between labels, contrast at least 4.5:1** (muted text on the
-  background 8.5:1; the magenta on the lightest surface 4.6:1).
-
-Choices made while building it:
-
-- Terminals are 28 px, 100 columns, in a frame sized to a whole number of lines. The spec's 30 px would
-  need 1,800 px for 100 columns; the content width is 1,700 px.
-- The recordings arrive in bursts (a command and its output within milliseconds), so `prep.mjs` splits the
-  output into lines and spaces them out (at least 0.14 to 0.6 s apart, a long wait cut to 1.5 s). The text
-  is exactly what was recorded and nothing is added. Clips 1 to 3 are sessions on the QNX guest and the bar says "real
-  recording"; clips 4 and 5 are host scripts that print the result files in `evidence/`, so their bar says "test results"
-  and "measured results".
-- The landing overshoot is used on cards and bars and never on a printed number, so no figure that is not in
-  `evidence/` flashes past.
-- "About 12 sockets, not 3,000" in scene 3 is arithmetic (3000 / 256 = 11.7), marked as such in `data.ts`.
+  element marked `data-fit` holds its text and stays inside the 80 px side margins.
+- **The take is never cut.** `footage/EDL.json` stretches are contiguous; `scripts/take.mjs` plays each at 0.9 to
+  1.15x when output is on screen and up to 12x on typing and waits, shows a speed badge whenever it is sped up,
+  and holds the last frame at most 1.5 s.
+- **Camera and callouts.** A zoom holds at least 2.5 s and returns to the whole terminal; a callout is at most five
+  words, sits above, below or beside its line (never on the line being read), and a ratio from the take says
+  "this run".
+- **Layout audit.** `npm run audit` renders every frame at quarter size and reports text under 28 px, text outside
+  the margins or the content band, text that spills out of its box and text that overlaps other text. The take
+  itself is video, so its terminal text is not audited; the overlays on it are.
 
 ## Layout of the project
 
 ```
-kit.config.json     which clips to load, the output names
-scripts/prep.mjs    casts -> screen snapshots (through a terminal emulator), brand art -> public/
+kit.config.json     the output names
+take/               the take: demo.sh (the film's script), lib.sh (recorder), rc.sh (guest shells), tmux.conf
+footage/            take.mp4, take.events.json, EDL.json (committed)
+scripts/prep.mjs    brand art and the take -> public/, then the take step
+scripts/take.mjs    fits the take to the scenes -> src/generated/take.json
 scripts/voice.mjs   the voice step: split, cut, level, time the words, subtitles
+scripts/audit.mjs   the layout audit
 scripts/dev/        Windows-only test harness for the voice step
 scripts/render.mjs  prep, then render (4 tabs)
 scripts/frames.mjs  review frames from the MP4
+scripts/sheet.py    tiles the review frames into contact sheets (out/sheets/; Python with Pillow)
 src/kit/            reusable: nothing in here knows about Valkey
-  theme.ts          colors, type scale, layout bands, easing, the motif as numbers
-  rules.ts          the hold and slot rules
-  DotField.tsx      the dot field (canvas): wall, groups, wake-ups, channel ring
-  Terminal.tsx      plays a .cast: pacing map, camera, highlight boxes
-  Charts.tsx        Counter, StatCard, BarChart, StackedBar, RangeChart, RatioChart
-  ArchDiagram.tsx   boxes, arrows that draw themselves, moving packets
-  UI.tsx            Header, TargetBadge, QnxLogo, SceneTitle, Chip, Captions, LayoutGuard
+  demo.tsx          the take player: camera, callouts, speed badge, timer, pip
+  edl.ts            the EDL fitter (tested by edl.test.ts)
+  DotField.tsx      the dot field (canvas): groups, wake-ups, channel ring
+  Charts.tsx        RatioChart and the stat cards
+  UI.tsx, theme.ts, timing.ts, rules.ts, Audit.tsx
 src/data.ts         entry-specific: scenes, narration, numbers, sources
-src/scenes/         entry-specific: one file per scene, field.ts (what the dot field does when), layout.ts
+src/scenes/         TakeScenes.tsx (scenes 1, 2 and 4 to 7), GraphicScenes.tsx (3 and 8 to 10), DotGauge.tsx,
+                    marks.ts (the take's marks), field.ts (what the dot field does when), layout.ts
 src/voice-timing.json  written by the voice step; committed
 src/Video.tsx       the field, the scenes in order, header, captions or voiceover
-make-clips.sh       records the clips on the guest (needs the guest running)
-show-ratios.sh, tcl-counts.sh   print the text of clips 5 and 4 from evidence/
+clips/, make-clips.sh, show-ratios.sh, tcl-counts.sh
+                    the asciinema recordings of the same results made on 2026-12-01 for the earlier cut, and the
+                    scripts that made them; kept as recordings, not read by the film
 ```
 
 `src/generated/`, `public/`, `out/frames/` and `out/sheets/` are written by the scripts and are not committed.
