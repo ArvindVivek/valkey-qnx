@@ -1,0 +1,57 @@
+{
+  "note": "Contiguous stretches of the one take, 0 s to the end mark. Typing runs are waits (times from the key events in take.events.json); output and the counter climbs are actions.",
+  "scenes": {
+    "cold": [
+      { "from": 0, "to": "fail-read +1", "kind": "action" }
+    ],
+    "wall": [
+      { "from": "fail-read +1", "to": 19.15, "kind": "wait" },
+      { "from": 19.15, "to": 20.88, "kind": "action" },
+      { "from": 20.88, "to": 25.08, "kind": "wait" },
+      { "from": 25.08, "to": 27.9, "kind": "action" },
+      { "from": 27.9, "to": 30.5, "kind": "wait" },
+      { "from": 30.5, "to": 36.24, "kind": "action" },
+      { "from": 36.24, "to": 39.14, "kind": "wait" },
+      { "from": 39.14, "to": "sel-down-read", "kind": "action" }
+    ],
+    "past": [
+      { "from": "sel-down-read", "to": 48.27, "kind": "wait" },
+      { "from": 48.27, "to": 50.0, "kind": "action" },
+      { "from": 50.0, "to": 54.97, "kind": "wait" },
+      { "from": 54.97, "to": 57.65, "kind": "action" },
+      { "from": 57.65, "to": 61.05, "kind": "wait" },
+      { "from": 61.05, "to": 63.24, "kind": "action" },
+      { "from": 63.24, "to": 66.12, "kind": "wait" },
+      { "from": 66.12, "to": "count-read", "kind": "action" }
+    ],
+    "answers": [
+      { "from": "count-read", "to": 73.16, "kind": "wait" },
+      { "from": 73.16, "to": 73.94, "kind": "action" },
+      { "from": 73.94, "to": 76.88, "kind": "wait" },
+      { "from": 76.88, "to": 77.66, "kind": "action" },
+      { "from": 77.66, "to": 80.08, "kind": "wait" },
+      { "from": 80.08, "to": 82.26, "kind": "action" },
+      { "from": 82.26, "to": 85.86, "kind": "wait" },
+      { "from": 85.86, "to": 89.1, "kind": "action" },
+      { "from": 89.1, "to": 91.76, "kind": "wait" },
+      { "from": 91.76, "to": "tests-read", "kind": "action" }
+    ],
+    "msgsend": [
+      { "from": "tests-read", "to": 97.37, "kind": "wait" },
+      { "from": 97.37, "to": 98.96, "kind": "action" },
+      { "from": 98.96, "to": 101.93, "kind": "wait" },
+      { "from": 101.93, "to": 103.51, "kind": "action" },
+      { "from": 103.51, "to": 106.12, "kind": "wait" },
+      { "from": 106.12, "to": "msgsend-read", "kind": "action" }
+    ],
+    "race": [
+      { "from": "msgsend-read", "to": 113.26, "kind": "wait" },
+      { "from": 113.26, "to": 114.61, "kind": "action" },
+      { "from": 114.61, "to": "ab-start", "kind": "wait" },
+      { "from": "ab-start", "to": "ab-done", "kind": "wait" },
+      { "from": "ab-done", "to": 160.39, "kind": "action" },
+      { "from": 160.39, "to": 161.82, "kind": "wait" },
+      { "from": 161.82, "to": "end", "kind": "action" }
+    ]
+  }
+}
