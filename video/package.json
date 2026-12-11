@@ -12,7 +12,8 @@
     "frames": "node scripts/frames.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/kit/edl.test.ts",
-    "take": "node scripts/take.mjs"
+    "take": "node scripts/take.mjs",
+    "audit": "node scripts/prep.mjs && node scripts/audit.mjs"
   },
   "dependencies": {
     "@fontsource/fira-code": "5.3.0",

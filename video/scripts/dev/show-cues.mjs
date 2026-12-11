@@ -15,11 +15,15 @@ const { cue } = await import(pathToFileURL(tt).href);
 const dir = path.join(root, 'src', 'scenes');
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.tsx'))) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');
-  const sid = /scene\('(\w+)'\)/.exec(src)?.[1];
-  const s = scenes.find((x) => x.id === sid);
-  if (!s) continue;
+  // A file can hold several scenes: each cue belongs to the nearest scene('...') above it.
+  const starts = [...src.matchAll(/scene\('(\w+)'\)/g)].map((m) => ({ at: m.index, id: m[1] }));
   let prev = -1;
+  let last = '';
   for (const m of src.matchAll(/const (\w+) = cue\(s, (['"])(.*?)\2(?:, (-?[\d.]+))?\);/g)) {
+    const sid = starts.filter((x) => x.at < m.index).pop()?.id;
+    const s = scenes.find((x) => x.id === sid);
+    if (!s) continue;
+    if (sid !== last) { prev = -1; last = sid; }
     const fr = cue(s, m[3], m[4] ? Number(m[4]) : 0);
     console.log(`${sid.padEnd(7)} ${m[1].padEnd(12)} ${String(fr).padStart(5)}  ${(fr / 30).toFixed(1).padStart(5)} s  ${fr < prev ? '<-- BEFORE THE ONE ABOVE' : ''}  "${m[3]}"`);
     prev = fr;

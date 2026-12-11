@@ -16,7 +16,7 @@ import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, st
 import raw from '../generated/take.json';
 import { resolveTime } from './edl';
 import type { Edl, Fit, Piece, TakeEvent, TakeEvents } from './edl';
-import { color, font, FPS, H, type, W } from './theme';
+import { band, color, font, FPS, H, type, W } from './theme';
 
 export const DEMO = raw as unknown as { events: TakeEvents | null; edl: Edl | null; fits: Record<string, Fit> };
 /** True when the scene with this id has footage from the take (an EDL entry that fit). */
@@ -30,8 +30,13 @@ const INK = 'rgba(4,20,13,0.93)';
 const DONE = 'rgba(16,86,60,0.95)';
 const SPRING = { damping: 200, stiffness: 110 }; // soft, no overshoot
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const fade = (t: number, start: number, end: number, ramp = 0.25) =>
-  interpolate(t, [start, start + ramp, Math.max(start + ramp, end - ramp), end], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+// A window shorter than two ramps (a sped wait can play for a fraction of a second) gets shorter ramps, so the
+// input range stays strictly increasing.
+const fade = (t: number, start: number, end: number, ramp = 0.25) => {
+  if (!(end > start)) return 0;
+  const r = Math.min(ramp, (end - start) / 3);
+  return interpolate(t, [start, start + r, end - r, end], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+};
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Cam = { cx: number; cy: number; s: number };
@@ -355,7 +360,8 @@ function sideSlot(outer: Rect, n: number): Rect | null {
 const pill: React.CSSProperties = { background: INK, color: color.ink, fontFamily: FONT, fontWeight: 650, borderRadius: 14, whiteSpace: 'nowrap', boxShadow: '0 8px 24px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.16)' };
 
 /** "N× speed" while the current piece plays faster than real time. Honesty rule: every sped-up stretch is labeled. */
-export const SpeedBadge: React.FC<{ at?: { x: number; y: number } }> = ({ at }) => {
+/** `strip`: a compact badge right-aligned in the take's status line (as the target badge is); it is chrome there. */
+export const SpeedBadge: React.FC<{ at?: { x: number; y: number }; strip?: { right: number; top: number; h: number } }> = ({ at, strip }) => {
   const { rate, area, outer, pieces, sceneTime } = useTake();
   if (!(rate > 1.05)) return null;
   const p = pieces.find((q) => sceneTime >= q.sceneFrom && sceneTime < q.sceneTo);
@@ -363,6 +369,14 @@ export const SpeedBadge: React.FC<{ at?: { x: number; y: number } }> = ({ at }) 
   const label = rate < 2 ? rate.toFixed(1) : String(Math.round(rate));
   const slot = sideSlot(outer, 1);
   const place: React.CSSProperties = at ? { left: at.x, top: at.y } : slot ? { left: slot.x, top: slot.y, width: slot.w, boxSizing: 'border-box', justifyContent: 'center' } : { right: W - (area.x + area.w) + 18, top: area.y + 18 };
+  if (strip) {
+    return (
+      <div data-audit="chrome" style={{ ...pill, position: 'absolute', right: strip.right, top: strip.top, height: strip.h, boxSizing: 'border-box', fontSize: 28, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, opacity: o }}>
+        <svg width={22} height={22} viewBox="0 0 24 24"><path d="M4 5l8 7-8 7V5zm8 0l8 7-8 7V5z" fill={ACCENT} /></svg>
+        {label}× speed
+      </div>
+    );
+  }
   return (
     <div style={{ ...pill, position: 'absolute', ...place, fontSize: 30, padding: '10px 18px', display: 'flex', alignItems: 'center', gap: 10, opacity: o }}>
       <svg width={26} height={26} viewBox="0 0 24 24"><path d="M4 5l8 7-8 7V5zm8 0l8 7-8 7V5z" fill={ACCENT} /></svg>
@@ -372,7 +386,8 @@ export const SpeedBadge: React.FC<{ at?: { x: number; y: number } }> = ({ at }) 
 };
 
 /** Real elapsed take time between two marks, ticking in take time so it stays true when the footage is sped up. */
-export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; at?: { x: number; y: number } }> = ({ from, to, label = 'Real time', at }) => {
+/** `until` (optional): the timer fades out there, so it does not sit over lines the camera moves to later. */
+export const LatencyTimer: React.FC<{ from: string; to: string; until?: string; label?: string; at?: { x: number; y: number } }> = ({ from, to, until, label = 'Real time', at }) => {
   const { takeTime, events, area, outer, sceneOf: so, sceneTime } = useTake();
   const t0 = resolveTime(from, events);
   const t1 = resolveTime(to, events);
@@ -386,7 +401,9 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; 
       {done ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : (<><circle cx="12" cy="13" r="8" /><path d="M12 13V9M9.5 2.5h5" /></>)}
     </svg>
   );
-  const o = fade(sceneTime, start - 0.2, 1e9, 0.2);
+  const end = until ? so(resolveTime(until, events)) ?? 1e9 : 1e9;
+  const o = fade(sceneTime, start - 0.2, end, 0.2);
+  if (o <= 0) return null;
   if (slot)
     // In the side margin: a card with the label over a large number, so it never covers the product.
     return (
@@ -404,7 +421,7 @@ export const LatencyTimer: React.FC<{ from: string; to: string; label?: string; 
 };
 
 /** A short label with a leader line to a box on the take. Dark pill, light text: readable on any footage. */
-export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom'; hold?: number; tone?: 'accent' | 'accent2' }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = 'accent' }) => {
+export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom' | 'right' | 'left'; hold?: number; tone?: 'accent' | 'accent2' }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = 'accent' }) => {
   const TONE = tone === 'accent2' ? color.accent2 : ACCENT;
   const TONE_RGB = tone === 'accent2' ? '234,95,180' : ACCENT_RGB;
   const { events, sceneOf: so, sceneTime, toScreen, px, area } = useTake();
@@ -426,20 +443,26 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const bw = box[2] * px;
   const bh = box[3] * px;
   const gap = 64;
-  let s = side ?? (by - gap - ph > area.y ? 'top' : 'bottom');
+  // 'right' and 'left': the pill sits level with the box, beside it, with a short horizontal leader (lines of text
+  // above and below stay readable). It falls back to top or bottom when the stage has no room on that side.
+  const sideOk = side === 'right' ? bx + bw + gap + pw < W - 20 : side === 'left' ? bx - gap - pw > 20 : true;
+  let s = side === 'right' || side === 'left' ? (sideOk ? side : undefined) : side;
+  s = s ?? (by - gap - ph > area.y ? 'top' : 'bottom');
   if (s === 'bottom' && by + bh + gap + ph > SAFE_BOTTOM - 10) s = 'top';
-  const py = s === 'top' ? Math.max(12, by - gap - ph) : by + bh + gap;
-  const cx = clamp(bx + bw / 2, 20 + pw / 2, W - 20 - pw / 2);
-  const ly0 = s === 'top' ? py + ph : py;
-  const ly1 = s === 'top' ? by - 6 : by + bh + 6;
-  const lx1 = clamp(cx, bx + 12, bx + bw - 12);
+  const beside = s === 'right' || s === 'left';
+  const py = beside ? by + bh / 2 - ph / 2 : s === 'top' ? Math.max(12, by - gap - ph) : by + bh + gap;
+  const cx = s === 'right' ? bx + bw + gap + pw / 2 : s === 'left' ? bx - gap - pw / 2 : clamp(bx + bw / 2, 20 + pw / 2, W - 20 - pw / 2);
+  const lx0 = s === 'right' ? cx - pw / 2 : s === 'left' ? cx + pw / 2 : cx;
+  const ly0 = beside ? by + bh / 2 : s === 'top' ? py + ph : py;
+  const ly1 = beside ? by + bh / 2 : s === 'top' ? by - 6 : by + bh + 6;
+  const lx1 = s === 'right' ? bx + bw + 6 : s === 'left' ? bx - 6 : clamp(cx, bx + 12, bx + bw - 12);
   const grow = interpolate(sceneTime - start, [0, 0.35], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ opacity: o }}>
       <div style={{ position: 'absolute', left: bx - 6, top: by - 6, width: bw + 12, height: bh + 12, borderRadius: 10, border: `3px solid ${TONE}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${TONE_RGB},0.5)` }} />
       <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
-        <line x1={cx} y1={ly0} x2={cx + (lx1 - cx) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={TONE} strokeWidth={3} strokeLinecap="round" />
+        <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
+        <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={TONE} strokeWidth={3} strokeLinecap="round" />
         <circle cx={lx1} cy={ly1} r={6 * grow} fill={TONE} stroke="#fff" strokeWidth={2} />
       </svg>
       <div style={{ ...pill, position: 'absolute', left: cx - pw / 2, top: py, width: pw, boxSizing: 'border-box', textAlign: 'center', fontSize, padding: '12px 22px' }}>{text}</div>
@@ -470,7 +493,8 @@ export const ArchPip: React.FC<{ steps: ArchStep[]; edges?: [string, string][]; 
   const right = corner.endsWith('right');
   const bottom = corner.startsWith('bottom');
   const x = inMargin ? (margin - w) / 2 : right ? area.x + area.w - w - 18 : area.x + 18;
-  const y = inMargin ? outer.y + 10 : bottom ? area.y + area.h - h - 18 : area.y + 18;
+  // A top corner starts at the content band, clear of the target badge over the take's status line.
+  const y = inMargin ? outer.y + 10 : bottom ? area.y + area.h - h - 18 : Math.max(area.y + 18, band.contentTop);
   const pos = (i: number) => ({ x: 14, y: top + i * (nodeH + gapY), w: w - 28, h: nodeH });
   const es = edges ?? steps.slice(1).map((s, i) => [steps[i].id, s.id] as [string, string]);
   const idx = (id: string) => steps.findIndex((s) => s.id === id);
