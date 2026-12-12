@@ -46,9 +46,9 @@ the decisions behind them.
 | 5. It still answers (take) | `PONG`, `OK`, `"qnx"`; zoom on the `RECEIVE` row, callout "asleep until a pulse" with a three-step pip (waits, pulse arrives, asks one bucket); `40/40 passed`, callout "event-loop suite on QNX" |
 | 6. A second way in (take) | `./qnxmsg-cli PING`, callout "no socket, no TCP"; the TCP `get` returning the value set over MsgSend, callout "same keys" |
 | 7. The race, this run (take) | The `run_ab.sh` line; the gauge rises and falls as the two servers take turns, with a real-time clock and a speed badge; the camera stays on the whole terminal so the hero line and the gauge are both in view; zoom on the winning row, callout "10.85× this run" beside it; the losing row, callout "0.71×: slower here"; virtual-machine chip |
-| 8. The published numbers (graphic) | Ratio chart on a log axis, 1.0 marked: 9.52 to 10.60 with one active client, 0.65 to 0.77 with 500; then 7,075 ns against 338 ns, 21×; virtual-machine chip |
+| 8. The published numbers (graphic) | Ratio chart on a log axis, 1.0 marked: 9.52 to 10.60 with one active client, 0.65 to 0.77 with 500; then one card, 21×, the cost of one ionotify call against one select check (the ns figures stay in the README); about a dozen words on the frame |
 | 9. Valkey's test suite (graphic) | Two bars: first run 3,267 passed and 9 failed, now 3,276 and 0; the nine split into 5 (decimal printing in libc, fixed) and 4 (test set-up) |
-| 10. Close (graphic) | The end card: name, repository address, licence, category, "patches · recipe · codelab", "built for and measured on" the QNX logo, 8.0 |
+| 10. Close (graphic) | The end card: name, repository address, license, category, "patches · recipe · codelab", "built for and measured on" the QNX logo, 8.0 |
 
 ## Rules for the edit
 

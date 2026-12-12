@@ -42,7 +42,7 @@ Scenes (the picture for each is in [`../docs/video-script.md`](../docs/video-scr
 | 5 It still answers | take | `PONG`, `OK`, `"qnx"`; the main thread in `RECEIVE`; `# 40/40 passed` |
 | 6 A second way in | take | `qnxmsg-cli PING` and `SET` over MsgSend; the TCP client reads the same key |
 | 7 The race, this run | take | `run_ab.sh` against select on the same guest; this run's 10.85x and 0.71x rows |
-| 8 The published numbers | graphic | the ratio chart (9.52 to 10.60x, 0.65 to 0.77x) and 7,075 ns against 338 ns |
+| 8 The published numbers | graphic | the ratio chart (9.52 to 10.60x, 0.65 to 0.77x) and one 21× card for the cost of a check; about a dozen words |
 | 9 Valkey's test suite | graphic | first run 3,267 passed and 9 failed, now 3,276 and 0 |
 | 10 Close | graphic | the end card |
 

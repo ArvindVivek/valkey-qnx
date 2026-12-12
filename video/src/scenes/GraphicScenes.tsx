@@ -2,7 +2,7 @@
 // close, plus the 1280x720 thumbnail. Every figure comes from `numbers` in data.ts, which names its evidence.
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { numbers, product, scene, TARGET_CAPTION } from '../data';
+import { numbers, product, scene } from '../data';
 import { BarChart, fmt, RatioChart, StatCard } from '../kit/Charts';
 import { DotField, FieldGeometry } from '../kit/DotField';
 import { band, color, font, space, tw, type } from '../kit/theme';
@@ -43,8 +43,8 @@ export const Ratios: React.FC = () => {
       <div style={{ position: 'absolute', left: space.margin, top: band.contentTop + 8 }}>
         <RatioChart
           rows={[
-            { label: r.idleActive1.label, sub: 'GET and SET, medians', lo: r.idleActive1.lo, hi: r.idleActive1.hi, tone: color.accent, start: 6 },
-            { label: r.idleActive500.label, sub: 'GET and SET, medians', lo: r.idleActive500.lo, hi: r.idleActive500.hi, tone: color.accent2, start: row2 },
+            { label: r.idleActive1.label, lo: r.idleActive1.lo, hi: r.idleActive1.hi, tone: color.accent, start: 6 },
+            { label: r.idleActive500.label, lo: r.idleActive500.lo, hi: r.idleActive500.hi, tone: color.accent2, start: row2 },
           ]}
           min={0.4}
           max={20}
@@ -52,19 +52,14 @@ export const Ratios: React.FC = () => {
           width={1760}
           labelW={500}
           start={0}
-          baselineLabel="1.0 = same as select"
-          leftHint="select faster"
-          rightHint="qnx loop faster"
+          baselineLabel="1 = select"
           rowH={100}
         />
       </div>
-      <div style={{ position: 'absolute', left: space.margin, top: 520, display: 'flex', gap: space.gap }}>
-        <StatCard value={c.ionotify.lo} suffix=" ns" label="one ionotify call" detail={`median, up to ${fmt(c.ionotify.hi)} ns`} start={cards} width={560} tone={color.accent2} />
-        <StatCard value={c.select.ns} suffix=" ns" label="one select check" detail="per descriptor" start={cards + 10} width={520} tone={color.muted} />
-        <StatCard value={c.times.value} suffix="×" label="the cost of a check" detail="ionotify against select" start={cards + 22} width={624} tone={color.ink} />
-      </div>
-      <div style={{ position: 'absolute', left: space.margin, top: LABEL_Y + 10 }}>
-        <Chip start={cards + 30} tone={color.muted} style={{ color: color.ink }}>{TARGET_CAPTION}</Chip>
+      {/* About a dozen words on this frame (the review gate): the two published ranges and the cost of a check. The
+          ns figures behind the 21x are in evidence/vm/notify-cost.txt and the README. */}
+      <div style={{ position: 'absolute', left: space.margin, top: 540 }}>
+        <StatCard value={c.times.value} suffix="×" label="ionotify call vs select check" start={cards} width={760} tone={color.accent2} />
       </div>
     </AbsoluteFill>
   );
