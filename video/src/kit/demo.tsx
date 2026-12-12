@@ -90,7 +90,8 @@ export type CameraProps = { auto?: boolean; zooms?: Zoom[] };
 /** Zoom and pan on the take. Renders nothing itself: <DemoTake> reads its props (keep it a direct child). */
 export const Camera: React.FC<CameraProps> = () => null;
 
-type CamKey = { at: number } & Cam; // scene seconds
+// scene seconds; fx/fy is the target's own centre before clamping to the take's edges (it picks the focused pane)
+type CamKey = { at: number; fx?: number; fy?: number } & Cam;
 const ZOOM = 1.6;
 const MIN_HOLD = 2.5; // owner rule: a zoom holds at least 2.5 s once it has settled
 const SETTLE = 0.8; // about how long the spring takes to arrive
@@ -147,7 +148,7 @@ function cameraKeys(props: CameraProps | null, pieces: Piece[], ev: TakeEvents):
     } else if (keys.length > 1 && keys[keys.length - 1].at >= at) {
       continue; // same moment as the last key: keep the first
     }
-    keys.push({ at, ...cam });
+    keys.push({ at, ...cam, fx: tg.cam.cx, fy: tg.cam.cy });
     end = Math.max(end, at + SETTLE + tg.hold, tg.last + 1.6);
   }
   if (keys.length > 1) keys.push({ at: end, ...full });
@@ -167,6 +168,28 @@ function camAt(keys: CamKey[], frame: number, tw: number, th: number): Cam {
   }
   return clampCam(mix(from, to, prog(frame - t0)), tw, th);
 }
+
+/** The zoom that is in effect or easing out at this frame (the last key above 1x that has started), or null. */
+function focusKey(keys: CamKey[], frame: number): CamKey | null {
+  let k: CamKey | null = null;
+  for (const c of keys) if (c.at * FPS <= frame && c.s > 1.001) k = c;
+  return k;
+}
+
+/** Take panes, from the marks pane-a, pane-b, ...: the box of the pane holding (x, y), grown up by one line to keep
+ * the pane's title row, or null when the take has no pane marks there. */
+function paneAt(ev: TakeEvents, x: number, y: number): [number, number, number, number] | null {
+  for (const e of ev.events) {
+    if (e.kind !== 'mark' || !/^pane-/.test(e.id) || !e.box) continue;
+    const [bx, by, bw, bh] = e.box;
+    if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) {
+      const line = 47;
+      return [bx, Math.max(0, by - line), bw, bh + Math.min(line, by)];
+    }
+  }
+  return null;
+}
+const FOCUS_DIM = 0.78; // how far the panes beside a zoomed pane are darkened
 
 // ---------- context ----------
 type TakeCtx = {
@@ -207,6 +230,10 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
   const sceneTime = f / FPS;
   const { take, rate } = takeAt(fit.pieces, sceneTime);
   const cam = camAt(keys, f, ev.width, ev.height);
+  // A zoom on one pane dims the slivers of its neighbours that stay in frame, in step with the zoom itself.
+  const fk = focusKey(keys, f);
+  const focus = fk ? paneAt(ev, fk.fx ?? fk.cx, fk.fy ?? fk.cy) : null;
+  const dim = focus ? FOCUS_DIM * clamp((cam.s - 1) / 0.35, 0, 1) : 0;
   const k = area.w / ev.width;
   const px = k * cam.s;
   const toScreen = (x: number, y: number): [number, number] => [area.x + area.w / 2 + (x - cam.cx) * px, area.y + area.h / 2 + (y - cam.cy) * px];
@@ -240,6 +267,22 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
                 </Freeze>
               </Sequence>
             ) : null}
+            {focus && dim > 0.001
+              ? (() => {
+                  const [fx, fy, fw, fh] = focus.map((v) => v * px);
+                  const W2 = ev.width * px;
+                  const H2 = ev.height * px;
+                  const shade: React.CSSProperties = { position: 'absolute', background: `rgba(0,0,0,${dim.toFixed(3)})` };
+                  return (
+                    <>
+                      <div style={{ ...shade, left: 0, top: 0, width: W2, height: fy }} />
+                      <div style={{ ...shade, left: 0, top: fy + fh, width: W2, height: Math.max(0, H2 - fy - fh) }} />
+                      <div style={{ ...shade, left: 0, top: fy, width: fx, height: fh }} />
+                      <div style={{ ...shade, left: fx + fw, top: fy, width: Math.max(0, W2 - fx - fw), height: fh }} />
+                    </>
+                  );
+                })()
+              : null}
           </div>
         </div>
         {children}
@@ -342,7 +385,7 @@ export const ClickRipple: React.FC = () => {
     const [x, y] = toScreen(sp.box[0], sp.box[1]);
     const pad = 6;
     rings.push(
-      <div key={`k${n}`} style={{ position: 'absolute', left: x - pad, top: y - pad, width: sp.box[2] * px + 2 * pad, height: sp.box[3] * px + 2 * pad, borderRadius: 10, border: `3px solid ${ACCENT}`, boxShadow: `0 0 18px 4px rgba(${ACCENT_RGB},0.4)`, opacity: o }} />,
+      <div key={`k${n}`} style={{ position: 'absolute', left: x - pad, top: y, width: sp.box[2] * px + 2 * pad, height: sp.box[3] * px, boxSizing: 'border-box', borderRadius: 10, border: `3px solid ${ACCENT}`, boxShadow: `0 0 18px 4px rgba(${ACCENT_RGB},0.4)`, opacity: o }} />,
     );
   });
   return <OnTake>{rings}</OnTake>;
@@ -421,7 +464,7 @@ export const LatencyTimer: React.FC<{ from: string; to: string; until?: string; 
 };
 
 /** A short label with a leader line to a box on the take. Dark pill, light text: readable on any footage. */
-export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom' | 'right' | 'left'; hold?: number; tone?: 'accent' | 'accent2' }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = 'accent' }) => {
+export const Callout: React.FC<{ at: number | string; text: string; box?: [number, number, number, number]; side?: 'top' | 'bottom' | 'right' | 'left'; hold?: number; tone?: 'accent' | 'accent2'; size?: number }> = ({ at, text, box: boxProp, side, hold = 2.4, tone = 'accent', size = 32 }) => {
   const TONE = tone === 'accent2' ? color.accent2 : ACCENT;
   const TONE_RGB = tone === 'accent2' ? '234,95,180' : ACCENT_RGB;
   const { events, sceneOf: so, sceneTime, toScreen, px, area } = useTake();
@@ -433,7 +476,7 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const end = start + Math.max(1.8, hold);
   const o = fade(sceneTime, start, end, 0.25);
   if (o <= 0) return null;
-  const fontSize = 32;
+  const fontSize = size;
   const pw = text.length * fontSize * 0.54 + 44; // estimated pill width, for keeping it on screen
   const ph = fontSize * 1.25 + 24;
   if (!box) {
@@ -454,12 +497,13 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const cx = s === 'right' ? bx + bw + gap + pw / 2 : s === 'left' ? bx - gap - pw / 2 : clamp(bx + bw / 2, 20 + pw / 2, W - 20 - pw / 2);
   const lx0 = s === 'right' ? cx - pw / 2 : s === 'left' ? cx + pw / 2 : cx;
   const ly0 = beside ? by + bh / 2 : s === 'top' ? py + ph : py;
-  const ly1 = beside ? by + bh / 2 : s === 'top' ? by - 6 : by + bh + 6;
+  const ly1 = beside ? by + bh / 2 : s === 'top' ? by - 2 : by + bh + 2;
   const lx1 = s === 'right' ? bx + bw + 6 : s === 'left' ? bx - 6 : clamp(cx, bx + 12, bx + bw - 12);
   const grow = interpolate(sceneTime - start, [0, 0.35], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ opacity: o }}>
-      <div style={{ position: 'absolute', left: bx - 6, top: by - 6, width: bw + 12, height: bh + 12, borderRadius: 10, border: `3px solid ${TONE}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${TONE_RGB},0.5)` }} />
+      {/* The ring sits inside the marked row's own line box (border included), so it never strikes the row above or below. */}
+      <div style={{ position: 'absolute', left: bx - 6, top: by, width: bw + 12, height: bh, boxSizing: 'border-box', borderRadius: 10, border: `3px solid ${TONE}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${TONE_RGB},0.5)` }} />
       <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
         <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
         <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={TONE} strokeWidth={3} strokeLinecap="round" />
