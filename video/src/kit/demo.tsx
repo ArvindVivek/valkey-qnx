@@ -16,7 +16,7 @@ import { AbsoluteFill, Freeze, interpolate, OffthreadVideo, Sequence, spring, st
 import raw from '../generated/take.json';
 import { resolveTime } from './edl';
 import type { Edl, Fit, Piece, TakeEvent, TakeEvents } from './edl';
-import { band, color, font, FPS, H, type, W } from './theme';
+import { band, color, font, FPS, H, space, type, W } from './theme';
 
 export const DEMO = raw as unknown as { events: TakeEvents | null; edl: Edl | null; fits: Record<string, Fit> };
 /** True when the scene with this id has footage from the take (an EDL entry that fit). */
@@ -30,6 +30,15 @@ const INK = 'rgba(4,20,13,0.93)';
 const DONE = 'rgba(16,86,60,0.95)';
 const SPRING = { damping: 200, stiffness: 110 }; // soft, no overshoot
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/**
+ * Opacity for overlay text anchored to the take, which the camera can carry toward the frame's edge: 1 while the
+ * rectangle is 40 px or more inside the side margins and the content band, 0 once any part of it is outside, so a
+ * label never sits half off screen or in the header while the camera reads another pane.
+ */
+export const inSafe = (l: number, t: number, w: number, h: number) => {
+  const over = Math.max(space.margin - l, l + w - (W - space.margin), band.contentTop - t, t + h - band.contentBottom);
+  return clamp(-over / 40, 0, 1);
+};
 // A window shorter than two ramps (a sped wait can play for a fraction of a second) gets shorter ramps, so the
 // input range stays strictly increasing.
 const fade = (t: number, start: number, end: number, ramp = 0.25) => {
@@ -79,13 +88,16 @@ function takeAt(pieces: Piece[], sec: number): { take: number; rate: number } {
   return { take: last ? last.takeTo : 0, rate: 0 }; // the hold at the end
 }
 function sceneOf(pieces: Piece[], t: number): number | null {
-  for (const p of pieces) if (t >= p.takeFrom - 1e-6 && t <= p.takeTo + 1e-6) return p.sceneFrom + (t - p.takeFrom) / p.rate;
+  for (const p of pieces) if (p.rate > 0 && t >= p.takeFrom - 1e-6 && t <= p.takeTo + 1e-6) return p.sceneFrom + (t - p.takeFrom) / p.rate;
   return null;
 }
 
 // ---------- camera ----------
-/** A zoom at a take time or mark. `box` (take pixels) overrides the mark's box; with neither it zooms the centre. */
-export type Zoom = { at: number | string; box?: [number, number, number, number]; scale?: number; hold?: number };
+/**
+ * A zoom at a take time or mark. `box` (take pixels) overrides the mark's box; with neither it zooms the centre.
+ * `hold` is in scene seconds; `until` (a take time or mark) holds it until that moment of the take instead.
+ */
+export type Zoom = { at: number | string; box?: [number, number, number, number]; scale?: number; hold?: number; until?: number | string };
 export type CameraProps = { auto?: boolean; zooms?: Zoom[] };
 /** Zoom and pan on the take. Renders nothing itself: <DemoTake> reads its props (keep it a direct child). */
 export const Camera: React.FC<CameraProps> = () => null;
@@ -119,7 +131,9 @@ function cameraKeys(props: CameraProps | null, pieces: Piece[], ev: TakeEvents):
       const mark = typeof z.at === 'string' ? ev.events.find((e) => e.kind === 'mark' && e.id === z.at) : undefined;
       const box = z.box ?? (mark?.kind === 'mark' ? mark.box : undefined);
       const cam = box ? { cx: box[0] + box[2] / 2, cy: box[1] + box[3] / 2, s: z.scale ?? boxScale(box[2], box[3], ev) } : { cx: full.cx, cy: full.cy, s: z.scale ?? ZOOM };
-      targets.push({ t, last: t, cam, hold: Math.max(MIN_HOLD, z.hold ?? MIN_HOLD) });
+      const until = z.until === undefined ? null : sceneOf(pieces, resolveTime(z.until, ev));
+      const hold = until !== null ? until - Math.max(0, t - LEAD) - SETTLE : z.hold ?? MIN_HOLD;
+      targets.push({ t, last: t, cam, hold: Math.max(MIN_HOLD, hold) });
     }
   } else if (props.auto) {
     let typing: Target | null = null;
@@ -241,9 +255,15 @@ export const DemoTake: React.FC<{ scene?: string; fit?: Fit; frame?: FrameKind; 
   const src = staticFile(`footage/${ev.take}`);
   const last = fit.pieces[fit.pieces.length - 1];
   const holdFrom = Math.round(last.sceneTo * FPS);
-  const video = (p: Piece) => (
-    <OffthreadVideo src={src} trimBefore={Math.round(p.takeFrom * FPS)} playbackRate={p.rate} muted={!p.audio} style={{ width: '100%', height: '100%', display: 'block' }} />
-  );
+  // A hold piece (rate 0, from a sync point) freezes on the frame just before its take time, as the end hold does.
+  const video = (p: Piece) =>
+    p.rate > 0 ? (
+      <OffthreadVideo src={src} trimBefore={Math.round(p.takeFrom * FPS)} playbackRate={p.rate} muted={!p.audio} style={{ width: '100%', height: '100%', display: 'block' }} />
+    ) : (
+      <Freeze frame={0}>
+        <OffthreadVideo src={src} trimBefore={Math.max(0, Math.round(p.takeFrom * FPS) - 1)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
+      </Freeze>
+    );
   const radius = kind === 'phone' ? 46 : kind === 'browser' ? '0 0 12px 12px' : kind === 'window' ? 10 : 8;
   return (
     <Ctx.Provider value={value}>
@@ -500,10 +520,15 @@ export const Callout: React.FC<{ at: number | string; text: string; box?: [numbe
   const ly1 = beside ? by + bh / 2 : s === 'top' ? by - 2 : by + bh + 2;
   const lx1 = s === 'right' ? bx + bw + 6 : s === 'left' ? bx - 6 : clamp(cx, bx + 12, bx + bw - 12);
   const grow = interpolate(sceneTime - start, [0, 0.35], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const shown = o * inSafe(cx - pw / 2, py, pw, ph);
+  if (shown <= 0) return null;
   return (
-    <AbsoluteFill style={{ opacity: o }}>
-      {/* The ring sits inside the marked row's own line box (border included), so it never strikes the row above or below. */}
-      <div style={{ position: 'absolute', left: bx - 6, top: by, width: bw + 12, height: bh, boxSizing: 'border-box', borderRadius: 10, border: `3px solid ${TONE}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${TONE_RGB},0.5)` }} />
+    <AbsoluteFill style={{ opacity: shown }}>
+      {/* The ring sits inside the marked row's own line box (border included), so it never strikes the row above or
+          below; it is clipped to the take's frame like the take itself, so during a pan it never pokes past it. */}
+      <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', left: bx - 6 - area.x, top: by - area.y, width: bw + 12, height: bh, boxSizing: 'border-box', borderRadius: 10, border: `3px solid ${TONE}`, boxShadow: `0 0 0 2px rgba(255,255,255,0.55), 0 0 24px rgba(${TONE_RGB},0.5)` }} />
+      </div>
       <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
         <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.8} />
         <line x1={lx0} y1={ly0} x2={lx0 + (lx1 - lx0) * grow} y2={ly0 + (ly1 - ly0) * grow} stroke={TONE} strokeWidth={3} strokeLinecap="round" />

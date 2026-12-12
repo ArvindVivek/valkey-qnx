@@ -5,7 +5,7 @@
 // stopped); with the new loop the dots pass it.
 import React, { useLayoutEffect, useRef } from 'react';
 import { interpolate } from 'remotion';
-import { OnTake, useTake } from '../kit/demo';
+import { inSafe, OnTake, useTake } from '../kit/demo';
 import { resolveTime } from '../kit/edl';
 import { color, font } from '../kit/theme';
 import { box, lineH, mark, readings, value } from './marks';
@@ -126,9 +126,11 @@ export const DotGauge: React.FC<{
   if (o <= 0) return null;
   const [lx, ly] = toScreen(g.label.x, g.label.y);
   const lh = g.label.h * px;
+  const fs = Math.max(28, lh * 0.62);
+  const lo = o * inSafe(lx, ly, fs * 0.58 * 28, lh); // 28 characters; fades when the camera reads another pane
   return (
     <OnTake>
-      <div style={{ position: 'absolute', left: lx, top: ly, height: lh, display: 'flex', alignItems: 'center', fontFamily: font.sans, fontSize: Math.max(28, lh * 0.62), fontWeight: 600, color: color.muted, whiteSpace: 'nowrap', opacity: o }}>
+      <div style={{ position: 'absolute', left: lx, top: ly, height: lh, display: 'flex', alignItems: 'center', fontFamily: font.sans, fontSize: fs, fontWeight: 600, color: color.muted, whiteSpace: 'nowrap', opacity: lo }}>
         one dot per connected client
       </div>
       <canvas ref={ref} width={Math.max(1, Math.round(sw))} height={Math.max(1, Math.round(sh))} style={{ position: 'absolute', left: sx, top: sy, width: sw, height: sh, opacity: o }} />
