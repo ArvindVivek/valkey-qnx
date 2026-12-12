@@ -16,9 +16,9 @@ type Box = [number, number, number, number];
 /** The speed badge sits in the take's status line, left of the target badge (which spans x 1268 to 1772, see
  * TAKE_BADGE in Video.tsx), so it never covers a line of the terminal. */
 const SPEED_STRIP = { right: 1920 - 1268 + 16, top: 4, h: 44 };
-/** In the race the camera holds the whole terminal: the badges sit in pane A's right half, beside the short
- * shutdown lines of the server log and clear of the long ones above them. */
-const RACE_SPEED_AT = { x: 1240, y: 216 };
+/** In the race the camera holds the whole terminal: the timer (shown once the benchmark starts) sits in pane A's right
+ * half, beside the short shutdown lines of the server log and clear of the long ones above them. The speed badge uses
+ * the status line like every other scene: before the shutdown, pane A's long lines fill that spot. */
 const RACE_TIMER_AT = { x: 1240, y: 268 };
 
 /** Pane C from its top border down to `rows` gauge rows: the dolly target while the counter climbs. */
@@ -39,12 +39,13 @@ const During: React.FC<{ from: string | number; to: string | number; children: R
   return <div style={{ position: 'absolute', inset: 0, opacity: o }}>{children}</div>;
 };
 
-/** The disclosure chip, inside the stage's lower left (pane B), above the subtitle band. */
-const Disclosure: React.FC<{ from: string | number; to: string | number }> = ({ from, to }) => {
+/** The disclosure chip, inside the stage's lower left (pane B), above the subtitle band. `right` moves it to the lower
+ * right, for the race, whose shell prompt sits in the lower left. */
+const Disclosure: React.FC<{ from: string | number; to: string | number; right?: boolean }> = ({ from, to, right }) => {
   const { area } = useTake();
   return (
     <During from={from} to={to}>
-      <div style={{ position: 'absolute', left: area.x + 24, top: area.y + area.h - 80 }}>
+      <div style={{ position: 'absolute', left: area.x + 24, width: area.w - 48, top: area.y + area.h - 80, display: 'flex', justifyContent: right ? 'flex-end' : 'flex-start' }}>
         <Chip tone={color.muted} style={{ color: color.ink, background: 'rgba(4,20,13,0.93)' }}>{TARGET_CAPTION}</Chip>
       </div>
     </During>
@@ -152,10 +153,10 @@ export const Race: React.FC = () => {
       <Camera zooms={[{ at: 'win-row -0.2', box: box('win-row'), hold: 2.8 }, { at: 'lose-row -0.2', box: box('lose-row'), hold: 3.2 }]} />
       <DotGauge prefix="c3" from="ab-start +2.5" to="ab-done" wall="none" />
       <LatencyTimer from="ab-start" to="ab-done" until="ratio" label="Real time" at={RACE_TIMER_AT} />
-      <Callout at="win-row +0.2" text={`${ratioText(win)}× this run`} box={box('win-row')} side="right" hold={2.8} />
-      <Callout at="lose-row +0.2" text={`${ratioText(lose)}×: slower here`} box={box('lose-row')} side="right" tone="accent2" hold={3.2} />
-      <Disclosure from="lose-row +0.4" to={mark('end').t + 5} />
-      <SpeedBadge at={RACE_SPEED_AT} />
+      <Callout at="win-row +0.2" text={`${ratioText(win)}× this run`} box={box('win-row')} side="right" hold={2.8} size={40} />
+      <Callout at="lose-row +0.2" text={`${ratioText(lose)}×: slower here`} box={box('lose-row')} side="right" tone="accent2" hold={3.2} size={40} />
+      <Disclosure from="lose-row +0.4" to={mark('end').t + 5} right />
+      <SpeedBadge strip={SPEED_STRIP} />
     </DemoTake>
   );
 };
