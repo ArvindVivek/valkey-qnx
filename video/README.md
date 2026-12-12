@@ -48,6 +48,10 @@ Scenes (the picture for each is in [`../docs/video-script.md`](../docs/video-scr
 
 `media/thumbnail.png` (1280x720) is the `Thumbnail` still: the dot field in its buckets, the title and the
 hero number from `numbers` in `src/data.ts`.
+`media/devpost/thumbnail.png` (1500x1000) is the same still at 3:2 (`npx remotion still src/index.ts Thumbnail
+../media/devpost/thumbnail.png --width=1080 --height=720 --scale=1.3888889`). `media/screenshots/` holds `Demo` stills
+at frames 890, 2190, 2550, 4320 and 4760 with `src/voice-timing.json` at `{}` (`npx remotion still src/index.ts Demo
+<file> --frame=N`), and `media/devpost/gallery-0N.png` are the same five padded to 1920x1280 with `#07130f`.
 
 ## Render it (macOS, Linux or Windows)
 

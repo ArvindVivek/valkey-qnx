@@ -232,7 +232,7 @@ has the table. The ones that took a probe program to find:
 | `docs/` | Research, design, plan, runbook, probes, video, the Devpost form (`SUBMISSION.md`) and YouTube sheet (`YOUTUBE.md`), PR texts, codelab |
 | `evidence/` | `vm/`: logs from the QNX guest. `build/`: cross-build and recipe logs. `host/`: gate and upstream-check logs (no QNX). `aarch64le/`: the cross-build, and the attempt at a guest (not run) |
 | `video/` | The demo video as a program (Remotion; `video/README.md` says how to render it and add the voice), the take it plays (`video/footage/`, one continuous screen recording on the QNX guest) and the script that records it (`video/take/`) |
-| `media/` | `thumbnail.png`, `screenshots/` (stills of the video), `devpost/` (the same images padded to 3:2 for the Devpost gallery) and the ratio table as CSV |
+| `media/` | `thumbnail.png`, `screenshots/` (five stills of the video, in its order), `devpost/` (the same images padded to 3:2 for the Devpost gallery) and the ratio table as CSV |
 
 Upstream source is never committed. It is fetched by URL, checked against a
 pinned sha256, and patched in a work dir (`/tmp/valkey-qnx-work` by
