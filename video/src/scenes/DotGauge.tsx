@@ -20,11 +20,21 @@ const EMPTY = hex(color.line);
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 
-/** Count at take time t from the readings: linear between two readings, held before the first and after the last. */
+/** Two readings further apart than this are not consecutive refreshes of pane C (one refresh is about 0.21 s). */
+export const READING_GAP = 0.5;
+
+/** Count at take time t from the readings: linear between two consecutive readings, held before the first and after
+ * the last. The take logs a reading only when the value changes (follow_count in take/demo.sh), so a longer gap means
+ * pane C held that value: the race shows 3,002 for 21 s before the count drops to 0 between servers, and the gauge
+ * holds the reading until the next one instead of sliding between them. */
 export function countAt(r: { t: number; v: number }[], t: number): number {
   if (!r.length) return 0;
   if (t <= r[0].t) return r[0].v;
-  for (let k = 0; k + 1 < r.length; k++) if (t < r[k + 1].t) return r[k].v + ((r[k + 1].v - r[k].v) * (t - r[k].t)) / (r[k + 1].t - r[k].t);
+  for (let k = 0; k + 1 < r.length; k++) {
+    if (t >= r[k + 1].t) continue;
+    const dt = r[k + 1].t - r[k].t;
+    return dt > READING_GAP ? r[k].v : r[k].v + ((r[k + 1].v - r[k].v) * (t - r[k].t)) / dt;
+  }
   return r[r.length - 1].v;
 }
 

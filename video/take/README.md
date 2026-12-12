@@ -88,6 +88,8 @@ with a speed badge, at most 1.5 s held on the last frame) and stops the build if
   one refresh of pane C, and pane C's own client is then refused ("max number of clients reached"). The gauge
   takes the count it stops at from pane B's `held 127` line (mark `held-wall`).
 - **Every counter reading is a mark** (`c1-*`, `c2-*`, `c3-*`), so the gauge shows exactly what pane C showed.
+  A reading is logged when the value changes, so the gauge moves smoothly between readings one refresh apart and
+  holds a value across a longer gap (the race holds 3,002 for 21 s between servers), as the pane does.
 - **The race gauge grows extra rows.** During `run_ab.sh` the count peaks at 3,501 (3,000 idle clients plus 500
   busy ones plus the counter), more than the 3,000 dots of 50 rows; the gauge adds rows (59) so every reading has
   a dot, and pane C has room for them.
