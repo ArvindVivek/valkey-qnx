@@ -1,6 +1,7 @@
 // The timeline comes from the narration script: each scene has a start, an end and its words.
 // Picture cues are placed by phrase ("when the voice says X"), so re-timing a scene moves them too.
 import { FPS } from './theme';
+import { estimateWordStarts } from './edl';
 
 export type SceneSpec = {
   id: string;
@@ -68,10 +69,10 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9%./ ]/g, '').replac
  * the times measured by scripts/voice.mjs; without one the scene is spread by word length.
  */
 export function wordTimes(scene: SceneSpec): number[] {
-  const { toks, total } = tokens(scene.narration);
+  const { toks } = tokens(scene.narration);
   if (scene.words && scene.words.length === toks.length) return scene.words.map((w) => w[0]);
-  const span = scene.end - scene.start - LEAD - TAIL;
-  return toks.map((t) => LEAD + (t.startW / total) * span);
+  // The same estimate scripts/take.mjs uses for sync points, so the picture and the take agree without a voice.
+  return estimateWordStarts(scene.narration, scene.end - scene.start, LEAD, TAIL);
 }
 
 /** Seconds from the scene start at which `phrase` begins to be spoken. */

@@ -1,5 +1,42 @@
 {
-  "note": "Contiguous stretches of the one take, 0 s to the end mark. Typing runs are waits (times from the key events in take.events.json); output and the counter climbs are actions.",
+  "note": "Contiguous stretches of the one take, 0 s to the end mark. Typing runs are waits (times from the key events in take.events.json); output and the counter climbs are actions. The still screen after an output that is read later in the narration is a wait too (wall from wall-read, past from 55.6 and 61.7, answers from 80.7), so it can be sped up.",
+  "sync_note": "Sync points: the take time (seconds or \"mark +offset\") on screen when the narration starts to say the phrase; scripts/take.mjs fits the footage between them (src/kit/edl.ts, fitSynced).",
+  "sync": {
+    "cold": [
+      { "take": "fail +0.35", "say": "exits" },
+      { "take": 8.9, "say": "because it cannot" }
+    ],
+    "wall": [
+      { "take": 16.0, "say": "127 clients" },
+      { "take": "api-select +0.3", "say": "select" },
+      { "take": 30.05, "say": "Three hundred" },
+      { "take": "held-wall +0.25", "say": "holds" },
+      { "take": 31.6, "say": "So does the counter" }
+    ],
+    "past": [
+      { "take": "qnx-up +0.2", "say": "starts with" },
+      { "take": "api-qnx +0.3", "say": "qnx event loop" },
+      { "take": "maxclients +0.3", "say": "ten thousand" },
+      { "take": 62.0, "say": "The counter on the right" },
+      { "take": 65.3, "say": "Three thousand" },
+      { "take": "pass-127", "say": "passes" },
+      { "take": "count-3001 +0.2", "say": "3,001" }
+    ],
+    "answers": [
+      { "take": 73.6, "say": "answers" },
+      { "take": "receive +0.3", "say": "message receive" },
+      { "take": "tests +0.3", "say": "forty" }
+    ],
+    "msgsend": [
+      { "take": "msgsend-pong +0.2", "say": "reads the reply" },
+      { "take": "msgsend-ok +0.1", "say": "The key it sets" },
+      { "take": "msgsend-done +0.2", "say": "network client reads" }
+    ],
+    "race": [
+      { "take": "win-row +0.2", "say": "eleven" },
+      { "take": "lose-row +0.2", "say": "slower" }
+    ]
+  },
   "scenes": {
     "cold": [
       { "from": 0, "to": "fail-read +1", "kind": "action" }
@@ -10,17 +47,20 @@
       { "from": 20.88, "to": 25.08, "kind": "wait" },
       { "from": 25.08, "to": 27.9, "kind": "action" },
       { "from": 27.9, "to": 30.5, "kind": "wait" },
-      { "from": 30.5, "to": 36.24, "kind": "action" },
-      { "from": 36.24, "to": 39.14, "kind": "wait" },
-      { "from": 39.14, "to": "sel-down-read", "kind": "action" }
+      { "from": 30.5, "to": "wall-read", "kind": "action" },
+      { "from": "wall-read", "to": 36.24, "kind": "wait" }
     ],
     "past": [
+      { "from": 36.24, "to": 39.14, "kind": "wait" },
+      { "from": 39.14, "to": "sel-down-read", "kind": "action" },
       { "from": "sel-down-read", "to": 48.27, "kind": "wait" },
       { "from": 48.27, "to": 50.0, "kind": "action" },
       { "from": 50.0, "to": 54.97, "kind": "wait" },
-      { "from": 54.97, "to": 57.65, "kind": "action" },
+      { "from": 54.97, "to": 55.6, "kind": "action" },
+      { "from": 55.6, "to": 57.65, "kind": "wait" },
       { "from": 57.65, "to": 61.05, "kind": "wait" },
-      { "from": 61.05, "to": 63.24, "kind": "action" },
+      { "from": 61.05, "to": 61.7, "kind": "action" },
+      { "from": 61.7, "to": 63.24, "kind": "wait" },
       { "from": 63.24, "to": 66.12, "kind": "wait" },
       { "from": 66.12, "to": "count-read", "kind": "action" }
     ],
@@ -30,7 +70,8 @@
       { "from": 73.94, "to": 76.88, "kind": "wait" },
       { "from": 76.88, "to": 77.66, "kind": "action" },
       { "from": 77.66, "to": 80.08, "kind": "wait" },
-      { "from": 80.08, "to": 82.26, "kind": "action" },
+      { "from": 80.08, "to": 80.7, "kind": "action" },
+      { "from": 80.7, "to": 82.26, "kind": "wait" },
       { "from": 82.26, "to": 85.86, "kind": "wait" },
       { "from": 85.86, "to": 89.1, "kind": "action" },
       { "from": 89.1, "to": 91.76, "kind": "wait" },

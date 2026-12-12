@@ -2,7 +2,7 @@
 // --experimental-strip-types so Node strips the types itself).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitSegments, resolveTime } from "./edl.ts";
+import { estimateWordStarts, fitSegments, fitSynced, phraseIndex, resolveTime } from "./edl.ts";
 import type { Piece, Segment, TakeEvents } from "./edl.ts";
 
 const take: TakeEvents = {
@@ -106,4 +106,54 @@ test("a mark with an offset resolves to the mark's time plus the offset", () => 
   const f = fitSegments([A("ai-start", "ai-done +2")], 7.75, take);
   assert.equal(f.ok, true);
   assert.equal(f.pieces[0].takeTo, 11.25);
+});
+
+// ---------- sync points (fitSynced) ----------
+const sceneOfTake = (pieces: Piece[], t: number) => {
+  const p = pieces.find((q) => q.rate > 0 && t >= q.takeFrom - 1e-6 && t <= q.takeTo + 1e-6);
+  assert.ok(p, `take ${t} s is not shown`);
+  return p.sceneFrom + (t - p.takeFrom) / p.rate;
+};
+
+test("a sync point's take time is shown when its words are spoken", () => {
+  const f = fitSynced([Wt(0, 10), A(10, 14), Wt(14, 30)], 12, take, [{ take: 10, at: 5, say: "it holds" }]);
+  assert.equal(f.ok, true);
+  close(sceneOfTake(f.pieces, 10), 5);
+  assert.deepEqual(f.sync, [{ say: "it holds", want: 5, got: 5 }]);
+  contiguous(f.pieces, 12);
+});
+
+test("a sync point the rates cannot reach moves to the nearest time and says so", () => {
+  const f = fitSynced([A(0, 4), A(4, 8)], 8, take, [{ take: 4, at: 1, say: "early" }]);
+  assert.equal(f.ok, true);
+  close(f.sync![0].got, 4 / 1.15);
+  close(sceneOfTake(f.pieces, 4), 4 / 1.15);
+  for (const p of f.pieces) assert.ok(p.rate <= 1.15 + 1e-9);
+});
+
+test("a freeze goes after the run's typing, never inside output", () => {
+  const f = fitSynced([Wt(0, 2), A(2, 4)], 5.5, take, [{ take: 4, at: 5, say: "done" }]);
+  assert.equal(f.ok, true);
+  assert.deepEqual(f.pieces.map((p) => p.kind), ["wait", "hold", "action", "hold"]);
+  close(f.pieces[1].takeFrom, 2);
+  close(f.pieces[3].takeFrom, 4);
+  close(sceneOfTake(f.pieces, 4), 5);
+  contiguous(f.pieces, 5.5);
+});
+
+test("without sync points fitSynced is fitSegments", () => {
+  const segs = [A(0, 4), Wt(4, 34), A(34, 37)];
+  assert.deepEqual(fitSynced(segs, 10, take, []), fitSegments(segs, 10, take));
+});
+
+test("phrases are found word by word, ignoring case and punctuation", () => {
+  const n = "Three hundred idle clients then try to connect: it holds 127, and the next connection fails.";
+  assert.equal(phraseIndex(n, "holds 127"), 9);
+  assert.equal(phraseIndex(n, "connection fails"), 14);
+  assert.throws(() => phraseIndex(n, "holds 128"), /not in the narration/);
+  const w = estimateWordStarts(n, 6);
+  assert.equal(w.length, 16);
+  close(w[0], 0.25);
+  for (let i = 1; i < w.length; i++) assert.ok(w[i] > w[i - 1]);
+  assert.ok(w[w.length - 1] < 6 - 0.35);
 });

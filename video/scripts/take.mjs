@@ -30,6 +30,17 @@ async function loadEdl() {
   return import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
 }
 
+/** Word start times in seconds from each scene start: measured by the voice step, else estimated from the words. */
+export function sceneWords(edl, lengths) {
+  const voice = JSON.parse(fs.readFileSync(path.join(root, 'src', 'voice-timing.json'), 'utf8'));
+  const out = {};
+  for (const s of loadScenes()) {
+    const v = voice.scenes?.[s.id];
+    out[s.id] = { narration: s.narration, starts: v?.words?.length ? v.words.map((w) => w[0]) : edl.estimateWordStarts(s.narration, lengths[s.id]) };
+  }
+  return out;
+}
+
 /** Scene lengths in seconds, as the film uses them: frame-rounded, voiced times when present. */
 export function sceneSeconds() {
   const voice = JSON.parse(fs.readFileSync(path.join(root, 'src', 'voice-timing.json'), 'utf8'));
@@ -60,19 +71,36 @@ export async function runTake() {
     const marks = ev.events.filter((e) => e.kind === 'mark').map((e) => `${e.id} ${e.t.toFixed(2)}`);
     console.log(`take: ${ev.seconds.toFixed(1)} s, ${ev.width}x${ev.height}, ${ev.events.length} events; marks: ${marks.join(', ') || 'none'}`);
     if (fs.existsSync(edlFile)) {
-      const { fitSegments } = await loadEdl();
+      const edl = await loadEdl();
       take.edl = JSON.parse(fs.readFileSync(edlFile, 'utf8'));
       const lengths = sceneSeconds();
+      const words = sceneWords(edl, lengths);
       const problems = [];
       for (const [id, segs] of Object.entries(take.edl.scenes ?? {})) {
         if (!(id in lengths)) {
           problems.push(`EDL.json names scene "${id}", but src/data.ts has only ${Object.keys(lengths).join(', ')}`);
           continue;
         }
-        const fit = fitSegments(segs, lengths[id], ev, id);
+        // Sync points (EDL.json "sync"): a take time shown when the narration says a phrase.
+        const syncs = [];
+        for (const sy of take.edl.sync?.[id] ?? []) {
+          try {
+            syncs.push({ take: edl.resolveTime(sy.take, ev), at: words[id].starts[edl.phraseIndex(words[id].narration, sy.say)], say: sy.say });
+          } catch (e) {
+            problems.push(`EDL.json sync for scene "${id}": ${e.message}`);
+          }
+        }
+        const fit = edl.fitSynced(segs, lengths[id], ev, syncs, id);
         take.fits[id] = fit;
         if (!fit.ok) problems.push(fit.problem);
-        else console.log(`  ${id.padEnd(8)} ${lengths[id].toFixed(1).padStart(5)} s: ${fit.pieces.map((p) => `${p.takeFrom.toFixed(1)}-${p.takeTo.toFixed(1)} ${p.kind} ${p.rate.toFixed(2)}x`).join(', ')}${fit.holdSeconds ? `, hold ${fit.holdSeconds.toFixed(1)} s` : ''}`);
+        else {
+          const piece = (p) => (p.kind === 'hold' ? `hold ${(p.sceneTo - p.sceneFrom).toFixed(1)} s` : `${p.takeFrom.toFixed(1)}-${p.takeTo.toFixed(1)} ${p.kind} ${p.rate.toFixed(2)}x`);
+          console.log(`  ${id.padEnd(8)} ${lengths[id].toFixed(1).padStart(5)} s: ${fit.pieces.map(piece).join(', ')}${fit.holdSeconds ? `, hold ${fit.holdSeconds.toFixed(1)} s` : ''}`);
+          for (const m of fit.sync ?? []) {
+            const off = m.got - m.want;
+            console.log(`           sync "${m.say}" at ${m.want.toFixed(2)} s${Math.abs(off) > 0.05 ? `: reached ${m.got.toFixed(2)} s (${off > 0 ? 'late' : 'early'} by ${Math.abs(off).toFixed(2)} s)` : ''}`);
+          }
+        }
       }
       if (problems.length) fail(`the take does not fit the scenes:\n  ${problems.join('\n  ')}`);
     } else {
