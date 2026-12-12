@@ -235,10 +235,23 @@ The common rules of the five videos are code, not habit. A violation stops the r
   element marked `data-fit` holds its text and stays inside the 80 px side margins.
 - **The take is never cut.** `footage/EDL.json` stretches are contiguous; `scripts/take.mjs` plays each at 0.9 to
   1.15x when output is on screen and up to 12x on typing and waits, shows a speed badge whenever it is sped up,
-  and holds the last frame at most 1.5 s.
-- **Camera and callouts.** A zoom holds at least 2.5 s and returns to the whole terminal; a callout is at most five
-  words, sits above, below or beside its line (never on the line being read), and a ratio from the take says
-  "this run".
+  and holds a frame at most 1.5 s at a time.
+- **Words and picture in sync.** `footage/EDL.json` "sync" pairs a take time with a phrase of the narration: the
+  value or message the phrase names is on screen when the phrase is spoken. `fitSynced` (`src/kit/edl.ts`) fits
+  the footage between those points under the same rates, freezing after a run's typing rather than inside its
+  output, and `npm run take` prints any point the rates cannot reach and by how much. Without a recording the word
+  times are estimated from the word lengths, the same estimate the subtitles use; with one they are measured.
+  Every take scene's points are checked with a still at the frame of the spoken word (decision of 2026-12-11,
+  after a draft quoted a number while its command was still being typed).
+- **Readable lines.** The line being narrated is shown at 2.2x, where terminal text is about 40 px tall in the
+  1920 frame (18 px at 1x). A line that fits in the 1309 take pixels of that view keeps column 0; a longer one is
+  framed from where the narrated words start (the cold error message, the typed `--maxclients 127`). The whole
+  terminal is shown only as an establishing shot of at most 2 s or while a wait plays sped up under the badge.
+- **Camera and callouts.** A zoom holds at least 2.5 s and pans on to the next line without zooming out; a
+  callout is at most five words, sits above, below or beside its line (never on the line being read), and a ratio
+  from the take says "this run". An overlay pinned to a take line (callout, gauge label) fades out over 40 px
+  as the camera carries it past the margins or the content band (`inSafe` in `demo.tsx`), so it is never drawn
+  half off the safe area during a pan.
 - **Layout audit.** `npm run audit` renders every frame at quarter size and reports text under 28 px, text outside
   the margins or the content band, text that spills out of its box and text that overlaps other text. The take
   itself is video, so its terminal text is not audited; the overlays on it are.

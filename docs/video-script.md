@@ -39,21 +39,24 @@ the decisions behind them.
 
 | Scene | Picture |
 |---|---|
-| 1. The stock build (take) | The whole terminal with the command half typed and the virtual-machine chip; push in on the error line, magenta sweep, callout "stock build" |
-| 2. The select wall (take) | Zoom on `multiplexing_api:select`; dolly into pane C, where the counter itself is refused, while the dot gauge fills to 127 (read from `held 127` in pane B) and turns magenta against the wall; callout "select stops at 127" under the filled rows |
+| 1. The stock build (take) | The whole terminal for under 2 s with the virtual-machine chip; push in at reading size on the typed command at column 0, then pan along the error line to its message as the cause is named; magenta sweep, callout "stock build" |
+| 2. The select wall (take) | At reading size: the typed `--maxclients 127`, the server's start, `multiplexing_api:select`, the `idlehold` command and `held 127`; then pane C, where the counter itself is refused, while the dot gauge fills to 127 (read from `held 127` in pane B) and turns magenta against the wall; callout "select stops at 127" under the filled rows |
 | 3. What is specific to QNX (graphic) | The 3,000-dot field regroups into 223 buckets; one dot wakes, a pulse flies to the channel ring and only its bucket lights; chips "256 events, shared" and "223 buckets" |
-| 4. Past the wall (take) | Zoom on `multiplexing_api:qnx`, callout "native QNX event loop"; dolly into pane C while the gauge passes the wall (white flash) and fills to 3,001; callout "3,001 connected" |
-| 5. It still answers (take) | `PONG`, `OK`, `"qnx"`; zoom on the `RECEIVE` row, callout "asleep until a pulse" with a three-step pip (waits, pulse arrives, asks one bucket); `40/40 passed`, callout "event-loop suite on QNX" |
+| 4. Past the wall (take) | The select server's shutdown sped up under the badge; then at reading size the typed command, `multiplexing_api:qnx` with callout "native QNX event loop", `maxclients` 10000, pane C's own connection and the `idlehold` command; then pane C while the gauge passes the wall (white flash) and fills to 3,001, the counter itself read at full size |
+| 5. It still answers (take) | At reading size on the lower part of pane B, column 0: `PONG`, `OK`, `"qnx"`; the `RECEIVE` row, callout "asleep until a pulse" with a three-step pip (waits, pulse arrives, asks one bucket); `40/40 passed`, callout "event-loop suite on QNX" |
 | 6. A second way in (take) | `./qnxmsg-cli PING`, callout "no socket, no TCP"; the TCP `get` returning the value set over MsgSend, callout "same keys" |
-| 7. The race, this run (take) | The `run_ab.sh` line; the gauge rises and falls as the two servers take turns, with a real-time clock and a speed badge; the camera stays on the whole terminal so the hero line and the gauge are both in view; zoom on the winning row, callout "10.85× this run" beside it; the losing row, callout "0.71×: slower here"; virtual-machine chip |
+| 7. The race, this run (take) | The `run_ab.sh` line; the gauge rises and falls as the two servers take turns, with a real-time clock and a speed badge; the camera stays on the whole terminal while the run plays sped up so the hero line and the gauge are both in view; then reading size on the winning row, callout "10.85× this run" beside it; the losing row, callout "0.71×: slower here"; virtual-machine chip |
 | 8. The published numbers (graphic) | Ratio chart on a log axis, 1.0 marked: 9.52 to 10.60 with one active client, 0.65 to 0.77 with 500; then one card, 21×, the cost of one ionotify call against one select check (the ns figures stay in the README); about a dozen words on the frame |
 | 9. Valkey's test suite (graphic) | Two bars: first run 3,267 passed and 9 failed, now 3,276 and 0; the nine split into 5 (decimal printing in libc, fixed) and 4 (test set-up) |
 | 10. Close (graphic) | The end card: name, repository address, license, category, "patches · recipe · codelab", "built for and measured on" the QNX logo, 8.0 |
 
 ## Rules for the edit
 
-- Terminal text reads at 1080p: Fira Code 28 px on a 2880x1620 capture, and the camera zooms on every line a
-  callout names.
+- Terminal text reads at 1080p: Fira Code 28 px on a 2880x1620 capture, shown at 2.2x so the line being narrated
+  is about 40 px tall when it is spoken. The whole terminal appears only as a short establishing shot (2 s or less)
+  or while a wait plays sped up under the badge.
+- Every sentence that names an on-screen value has a sync point in `footage/EDL.json`, so the value is on screen
+  when the word is spoken; each is checked with a still at that frame.
 - No Valkey ASCII logo and no other third-party mark: the servers run through a pipe, which stops the start-up
   logo.
 - No claim of "first": qnx-async-rust used ionotify first.

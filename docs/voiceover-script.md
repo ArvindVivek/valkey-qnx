@@ -1,7 +1,7 @@
 # Voiceover script
 
 The words for the video "Past the wall", written in a formal, explanatory register for a single speaker.
-409 words in ten paragraphs, one per scene, which is about 2:53 at 142 words a minute; the scene times below
+405 words in ten paragraphs, one per scene, which is about 2:51 at 142 words a minute; the scene times below
 are worked out from the word counts and end under the three-minute limit. The pictures for each scene are in
 [video-script.md](video-script.md).
 
@@ -28,9 +28,9 @@ the Mac".
 
 ### Scene 2: the select wall (0:14 to 0:35)
 
-> QNX has no epoll and no kqueue, so Valkey falls back to select, which watches at most 256
-> descriptors here. Capped at 127 clients the server starts. Three hundred idle clients then try to
-> connect: it holds 127, and the next connection fails. The counter on the right is refused as well.
+> QNX has no epoll and no kqueue. Capped at 127 clients, the server starts and falls back to select,
+> which watches at most 256 descriptors here. Three hundred idle clients then try to connect: it holds
+> 127, and the next connection fails. So does the counter on the right.
 
 ### Scene 3: what is specific to QNX (0:35 to 0:51)
 
@@ -41,9 +41,8 @@ the Mac".
 ### Scene 4: past the wall (0:51 to 1:15)
 
 > The same server, built with the new backend, starts with its default settings and reports the qnx
-> event loop and a limit of ten thousand clients. Three thousand idle connections then open one after
-> another. The count passes 127 without a pause and settles at 3,001, which includes the counter's own
-> connection.
+> event loop and a limit of ten thousand clients. The counter on the right is itself one client. Three
+> thousand idle clients connect, and the count passes 127 without a pause, settling at 3,001.
 
 ### Scene 5: it still answers (1:15 to 1:33)
 
@@ -89,7 +88,7 @@ the Mac".
 | three hundred idle clients | the take (the `idlehold` command line) |
 | 256 events a process may register | `evidence/vm/probe.txt`, P8 (`RLIMIT_SIGEVENT_NP` soft 256, hard 256) |
 | the qnx event loop; ten thousand clients | the take (`multiplexing_api:qnx`, `config get maxclients` 10000) |
-| three thousand idle connections; settles at 3,001 | the take (`idlehold ... 3000 90`, pane C `connected_clients:3001`, "held 3000"); `evidence/vm/m1.txt` |
+| three thousand idle clients; settles at 3,001 (the counter is one client) | the take (`idlehold ... 3000 90`, pane C `connected_clients:3001`, "held 3000"); `evidence/vm/m1.txt` |
 | waits in a QNX message receive | the take (`pidin`: state `RECEIVE`) |
 | all forty of its tests | the take (`ae_conformance`: "40/40 passed"); `evidence/vm/conformance.txt` |
 | MsgSend, no socket and no TCP; the same key | the take (`qnxmsg-cli` PING, SET, then `valkey-cli get`); `modules/qnxmsg` |
