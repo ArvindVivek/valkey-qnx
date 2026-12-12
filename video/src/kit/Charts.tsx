@@ -8,11 +8,13 @@ export const fmt = (v: number, decimals = 0) => v.toLocaleString('en-US', { mini
 
 export const Counter: React.FC<{ value: number; decimals?: number; start: number; dur?: number; prefix?: string; suffix?: string; style?: React.CSSProperties }> = ({ value, decimals = 0, start, dur = 28, prefix = '', suffix = '', style }) => {
   const frame = useCurrentFrame();
-  const p = tw(frame, start, dur);
+  // The final value from the first frame; it only fades in. A count-up would put values on screen that were never
+  // measured.
+  const p = tw(frame, start, Math.min(dur, 12));
   return (
-    <span style={{ fontVariantNumeric: 'tabular-nums', ...style }}>
+    <span style={{ fontVariantNumeric: 'tabular-nums', opacity: p, ...style }}>
       {prefix}
-      {fmt(value * p, decimals)}
+      {fmt(value, decimals)}
       {suffix}
     </span>
   );
@@ -198,9 +200,9 @@ export type RatioRow = { label: string; sub?: string; lo: number; hi: number; to
  * A range chart for ratios on a log10 axis with the 1.0 line marked: rows to the right of 1.0 are where the
  * numerator wins, rows to the left where the denominator wins. Each row is a lo-hi range, not a single value.
  */
-export const RatioChart: React.FC<{ rows: RatioRow[]; min: number; max: number; ticks: number[]; width: number; labelW: number; start: number; baselineLabel: string; leftHint: string; rightHint: string; rowH?: number }> = ({ rows, min, max, ticks, width, labelW, start, baselineLabel, leftHint, rightHint, rowH = 112 }) => {
+export const RatioChart: React.FC<{ rows: RatioRow[]; min: number; max: number; ticks: number[]; width: number; labelW: number; start: number; baselineLabel: string; leftHint?: string; rightHint?: string; rowH?: number }> = ({ rows, min, max, ticks, width, labelW, start, baselineLabel, leftHint, rightHint, rowH = 112 }) => {
   const frame = useCurrentFrame();
-  const valueW = 360;
+  const valueW = 440;
   const plotW = width - labelW - valueW;
   const px = (v: number) => ((Math.log10(v) - Math.log10(min)) / (Math.log10(max) - Math.log10(min))) * plotW;
   const top = 96;
@@ -236,7 +238,7 @@ export const RatioChart: React.FC<{ rows: RatioRow[]; min: number; max: number; 
             </div>
             <div style={{ position: 'absolute', left: labelW + mid - (w / 2) * g, width: w * g, top: rowH / 2 - 17, height: 34, background: r.tone, borderRadius: 17 }} />
             <div style={{ position: 'absolute', left: labelW + plotW + 30, top: 0, height: rowH, display: 'flex', alignItems: 'center', fontSize: 50, fontWeight: 700, color: r.tone, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-              {fmtR(r.lo)}–{fmtR(r.hi)}×
+              {fmtR(r.lo)} to {fmtR(r.hi)}×
             </div>
           </div>
         );
