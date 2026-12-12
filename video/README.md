@@ -176,8 +176,8 @@ stops with "voice-timing.json is stale" otherwise. To go back to estimated times
 
 ### 6. What was tested where
 
-The film as committed was checked on the Windows PC with the System.Speech placeholder voice: film 2:55.5 (limit
-2:58), the six take scenes 107.1 s of it (61 %), every take scene fitted, `npm test` 10 of 10, `npm run
+The film as committed was checked on the Windows PC with the System.Speech placeholder voice: film 2:54.0 (limit
+2:58), the six take scenes 105.6 s of it (61 %), every take scene fitted, `npm test` 15 of 15, `npm run
 typecheck` clean, `npm run audit` clean, and stills of every zoom and callout reviewed. The rest of this section
 is the voice step's own test.
 
