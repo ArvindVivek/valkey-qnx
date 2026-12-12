@@ -82,7 +82,9 @@ export const Cold: React.FC = () => (
 // P2: capped at 127 clients the select build starts; the count climbs and stops at the wall. The select build
 // accepts the 127 in well under one refresh of pane C, and pane C's own client is then refused, so the count
 // it stops at is read from pane B's "held N" line (mark held-wall). The camera is on pane C then, so the
-// callout points at the gauge's filled rows.
+// callout points at the gauge's filled rows. idlehold holds its clients for 5 s ("300 5") and then exits, and
+// pane C reads connected_clients:1 again from 35.80 s of the take (measured on the footage, one refresh after
+// held-wall + 5 s), so the gauge fades out over the 0.4 s before held-wall + 5 s instead of holding 127.
 export const Wall: React.FC = () => {
   const top = { t: mark('held-wall').t, v: value('held-wall') };
   const g = gaugeRect();
@@ -90,7 +92,7 @@ export const Wall: React.FC = () => {
   return (
     <DemoTake scene="wall">
       <Camera zooms={[{ at: 'api-select -0.3', box: box('api-select'), hold: 2.5 }, { at: 'climb1 +0.2', box: paneCTop(10), hold: 5 }]} />
-      <DotGauge prefix="c1" also={['held-wall']} from="climb1" to="sel-down-read" wall="select" wallAt={top.v} />
+      <DotGauge prefix="c1" also={['held-wall']} from="climb1" to="held-wall +5" wall="select" wallAt={top.v} />
       <Callout at={top.t + 0.3} text={`select stops at ${top.v}`} box={filled} side="bottom" tone="accent2" hold={3} />
       <SpeedBadge strip={SPEED_STRIP} />
     </DemoTake>
