@@ -92,11 +92,11 @@ c, c++, qnx, qnx-sdp-8.0, qnx-os-8.0, qcc, ionotify, qnx-pulses, msgsend, io-soc
 
 **Image gallery** (upload in this order)
 
-1. `media/devpost/gallery-01.png`: Valkey's `select()` build on the QNX guest, capped at 127 clients, holds 127 and refuses the next connection; one dot per connected client.
-2. `media/devpost/gallery-02.png`: the same server built with the new loop holds 3,000 idle clients, and the live count settles at 3,001 with the counter's own connection.
-3. `media/devpost/gallery-03.png`: with 3,000 clients connected, the server's main thread waits in a QNX message receive until a pulse arrives.
-4. `media/devpost/gallery-04.png`: the published ratios against `select()` and the measured cost of one `ionotify()` call.
-5. `media/devpost/gallery-05.png`: Valkey's own test suite against the server on QNX, 3,276 passed and 0 failed, up from a first run with 9 failures.
+1. `media/devpost/gallery-01.png`: Valkey's `select()` build on the QNX guest, capped at 127 clients, holds 127 and answers the next connection with "ERR max number of clients reached"; one dot per connected client.
+2. `media/devpost/gallery-02.png`: the same server built with the new loop holds 3,000 idle clients, and the live count settles at `connected_clients:3001` with the counter's own connection.
+3. `media/devpost/gallery-03.png`: on the QNX guest's terminal, with 3,000 clients held, the server still answers `ping`, `set` and `get`, and `pidin` shows its main thread in the RECEIVE state, asleep until a pulse arrives.
+4. `media/devpost/gallery-04.png`: the published ratios against `select()` (9.52 to 10.60 times with one active client among 3000 idle ones, 0.65 to 0.77 with 500 active) and the 21 times cost of one `ionotify()` call against one `select()` check.
+5. `media/devpost/gallery-05.png`: Valkey's own test suite against the server on QNX, 3,276 passed and 0 failed, up from a first run with 3,267 passed and 9 failed, with the event-loop tests at 40/40 and file events at 7/7.
 
 **Demo video URL**
 
@@ -168,7 +168,7 @@ The whole project runs on QNX OS 8.0 and is built with QNX SDP 8.0's `qcc`, and 
 - The build is QNX-specific: a QNX branch in Valkey's Makefile and the QNX libc fixes are in `patches/0001-qnx-build-support.patch`, the backend is `patches/0002-ae-qnx-backend.patch`, the toolchain names are in `build/qnx-toolchain.env`, and `qnx-ports/valkey/` is the qnx-ports recipe for x86_64 and aarch64le.
 - The kernel behavior the design relies on was checked on QNX 8.0 by `probes/ionotify_probe.c` (30 observations, `evidence/vm/probe.txt`), and the per-call cost by `probes/notify_cost.c` (`evidence/vm/notify-cost.txt`).
 
-Evidence from the QNX guest: `evidence/vm/smoke.txt` (`multiplexing_api:qnx`, `maxclients:10000`), `evidence/vm/client-limit.txt` (4700 idle clients held), `evidence/vm/t4-default.log` (stock Valkey failing), `evidence/vm/conformance.txt` (40 of 40), `evidence/vm/gtest.txt` (7 of 7), `evidence/vm/t1-qnx.txt` (3276 passed, 0 failed), `evidence/vm/summary.txt` (13 on-target checks) and `evidence/vm/ab/ratios.csv`. The demo video is one recording made on the QNX guest, with overlays (times approx., from `docs/voiceover-script.md`): at about 0:00 stock Valkey fails to start, at 0:14 the `select()` build stops at 127 clients, at 0:51 the patched server passes that wall and holds 3,000 idle clients, at 1:15 it still answers while its main thread waits in a message receive, at 1:33 a client reaches it over `MsgSend`, at 1:48 it races `select()` in that recording, and from 2:10 the published ratios, the cost of one `ionotify()` call and the test results follow.
+Evidence from the QNX guest: `evidence/vm/smoke.txt` (`multiplexing_api:qnx`, `maxclients:10000`), `evidence/vm/client-limit.txt` (4700 idle clients held), `evidence/vm/t4-default.log` (stock Valkey failing), `evidence/vm/conformance.txt` (40 of 40), `evidence/vm/gtest.txt` (7 of 7), `evidence/vm/t1-qnx.txt` (3276 passed, 0 failed), `evidence/vm/summary.txt` (13 on-target checks) and `evidence/vm/ab/ratios.csv`. The demo video is one recording made on the QNX guest, with overlays (times approx., from `docs/voiceover-script.md`): at about 0:00 stock Valkey fails to start, at 0:14 the `select()` build stops at 127 clients, at 0:51 the patched server passes that wall and holds 3,000 idle clients, at 1:15 it still answers while its main thread waits in a message receive, at 1:33 a client reaches it over `MsgSend`, at 1:48 it races `select()` in that recording, at 2:10 come the published ratios and the cost of one `ionotify()` call, at 2:25 Valkey's test suite results, and at 2:40 a closing summary of what the entry holds.
 
 **Upstream project URL**
 
