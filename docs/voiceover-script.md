@@ -34,7 +34,7 @@ the Mac".
 
 ### Scene 3: what is specific to QNX (0:35 to 0:51)
 
-> The new backend arms each connection with ionotify, and the kernel sends a pulse to a channel when
+> The new backend arms each connection with ionotify, and the kernel sends a pulse to a channel where
 > data arrives. A process may register 256 such events, so connections share them in buckets, and a
 > pulse asks about one bucket only.
 
@@ -59,7 +59,7 @@ the Mac".
 
 > Finally the new loop runs back to back against select, rebuilt for four thousand sockets, on the
 > same guest. With one active client among three thousand idle ones it serves about eleven times the
-> requests in this run. With five hundred busy clients it is slower, and that row is shown too.
+> requests in this run. With five hundred busy clients it is slower, and the row is shown too.
 
 ### Scene 8: the published numbers (2:10 to 2:25)
 

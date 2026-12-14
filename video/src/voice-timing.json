@@ -1,1 +1,2322 @@
-{}
+{
+ "mode": "recording",
+ "fps": 30,
+ "tempo": 1,
+ "totalSeconds": 164.367,
+ "scenes": {
+  "cold": {
+   "start": 0,
+   "end": 12.033333333333333,
+   "narration": "Valkey is an in-memory database that many services depend on. On QNX 8.0 the stock build exits at start-up, because it cannot create its event loop.",
+   "lead": 0.7,
+   "take": 10.77,
+   "rec": {
+    "from": 0.8,
+    "to": 11.57
+   },
+   "words": [
+    [
+     0.76,
+     1.18
+    ],
+    [
+     1.18,
+     1.34
+    ],
+    [
+     1.34,
+     1.5
+    ],
+    [
+     1.5,
+     2.22
+    ],
+    [
+     2.22,
+     3.128
+    ],
+    [
+     3.128,
+     3.26
+    ],
+    [
+     3.26,
+     3.58
+    ],
+    [
+     3.58,
+     4.06
+    ],
+    [
+     4.06,
+     4.46
+    ],
+    [
+     4.46,
+     4.707
+    ],
+    [
+     5.158,
+     5.205
+    ],
+    [
+     5.205,
+     5.26
+    ],
+    [
+     5.26,
+     6.63
+    ],
+    [
+     6.63,
+     6.77
+    ],
+    [
+     6.77,
+     7.08
+    ],
+    [
+     7.08,
+     7.52
+    ],
+    [
+     7.52,
+     8.11
+    ],
+    [
+     8.11,
+     8.24
+    ],
+    [
+     8.24,
+     8.779
+    ],
+    [
+     9.003,
+     9.82
+    ],
+    [
+     9.82,
+     9.94
+    ],
+    [
+     9.94,
+     10.32
+    ],
+    [
+     10.32,
+     10.62
+    ],
+    [
+     10.62,
+     10.88
+    ],
+    [
+     10.88,
+     11.12
+    ],
+    [
+     11.12,
+     11.35
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Valkey is an in-memory database that many services depend on.",
+     "start": 0.76,
+     "end": 4.707,
+     "w0": 0,
+     "w1": 10
+    },
+    {
+     "text": "On QNX 8.0 the stock build exits at start-up, because it cannot create its event loop.",
+     "start": 5.158,
+     "end": 11.35,
+     "w0": 10,
+     "w1": 26
+    }
+   ],
+   "cues": [
+    {
+     "start": 0.7666666666666667,
+     "end": 5.166666666666667,
+     "lines": [
+      "Valkey is an in-memory database",
+      "that many services depend on."
+     ]
+    },
+    {
+     "start": 5.166666666666667,
+     "end": 9,
+     "lines": [
+      "On QNX 8.0 the stock",
+      "build exits at start-up,"
+     ]
+    },
+    {
+     "start": 9,
+     "end": 11.666666666666666,
+     "lines": [
+      "because it cannot create its event loop."
+     ]
+    }
+   ]
+  },
+  "wall": {
+   "start": 12.033333333333333,
+   "end": 32.86666666666667,
+   "narration": "QNX has no epoll and no kqueue. Capped at 127 clients, the server starts and falls back to select, which watches at most 256 descriptors here. Three hundred idle clients then try to connect: it holds 127, and the next connection fails. So does the counter on the right.",
+   "lead": 0.35,
+   "take": 19.94,
+   "rec": {
+    "from": 13.89,
+    "to": 33.83
+   },
+   "words": [
+    [
+     0.41,
+     0.63
+    ],
+    [
+     0.63,
+     0.95
+    ],
+    [
+     0.95,
+     1.288
+    ],
+    [
+     1.288,
+     1.77
+    ],
+    [
+     1.77,
+     2.01
+    ],
+    [
+     2.01,
+     2.442
+    ],
+    [
+     2.442,
+     3.121
+    ],
+    [
+     3.392,
+     3.652
+    ],
+    [
+     3.652,
+     3.818
+    ],
+    [
+     3.818,
+     4.22
+    ],
+    [
+     4.22,
+     5.03
+    ],
+    [
+     5.03,
+     5.25
+    ],
+    [
+     5.25,
+     5.69
+    ],
+    [
+     5.69,
+     6.12
+    ],
+    [
+     6.12,
+     6.49
+    ],
+    [
+     6.49,
+     6.72
+    ],
+    [
+     6.72,
+     7.01
+    ],
+    [
+     7.01,
+     7.15
+    ],
+    [
+     7.15,
+     7.707
+    ],
+    [
+     8.183,
+     8.423
+    ],
+    [
+     8.423,
+     8.71
+    ],
+    [
+     8.71,
+     8.78
+    ],
+    [
+     8.78,
+     9.11
+    ],
+    [
+     9.11,
+     9.86
+    ],
+    [
+     9.86,
+     10.77
+    ],
+    [
+     10.77,
+     11.454
+    ],
+    [
+     12.282,
+     12.425
+    ],
+    [
+     12.425,
+     12.598
+    ],
+    [
+     12.598,
+     12.727
+    ],
+    [
+     12.727,
+     12.9
+    ],
+    [
+     12.9,
+     13.2
+    ],
+    [
+     13.2,
+     13.42
+    ],
+    [
+     13.42,
+     13.61
+    ],
+    [
+     13.61,
+     14.478
+    ],
+    [
+     14.974,
+     15.184
+    ],
+    [
+     15.184,
+     15.482
+    ],
+    [
+     15.482,
+     15.99
+    ],
+    [
+     15.99,
+     16.29
+    ],
+    [
+     16.29,
+     16.47
+    ],
+    [
+     16.47,
+     16.975
+    ],
+    [
+     16.975,
+     17.91
+    ],
+    [
+     17.91,
+     18.361
+    ],
+    [
+     18.808,
+     18.914
+    ],
+    [
+     18.914,
+     19.049
+    ],
+    [
+     19.049,
+     19.169
+    ],
+    [
+     19.169,
+     19.35
+    ],
+    [
+     19.35,
+     19.44
+    ],
+    [
+     19.44,
+     19.63
+    ],
+    [
+     19.63,
+     20.17
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "QNX has no epoll and no kqueue.",
+     "start": 0.41,
+     "end": 3.121,
+     "w0": 0,
+     "w1": 7
+    },
+    {
+     "text": "Capped at 127 clients, the server starts and falls back to select, which watches at most 256 descriptors here.",
+     "start": 3.392,
+     "end": 11.454,
+     "w0": 7,
+     "w1": 26
+    },
+    {
+     "text": "Three hundred idle clients then try to connect: it holds 127, and the next connection fails.",
+     "start": 12.282,
+     "end": 18.361,
+     "w0": 26,
+     "w1": 42
+    },
+    {
+     "text": "So does the counter on the right.",
+     "start": 18.808,
+     "end": 20.17,
+     "w0": 42,
+     "w1": 49
+    }
+   ],
+   "cues": [
+    {
+     "start": 12.433333333333334,
+     "end": 15.433333333333334,
+     "lines": [
+      "QNX has no epoll and no kqueue."
+     ]
+    },
+    {
+     "start": 15.433333333333334,
+     "end": 19.033333333333335,
+     "lines": [
+      "Capped at 127 clients,",
+      "the server starts and falls back"
+     ]
+    },
+    {
+     "start": 19.033333333333335,
+     "end": 23.8,
+     "lines": [
+      "to select, which watches at",
+      "most 256 descriptors here."
+     ]
+    },
+    {
+     "start": 24.3,
+     "end": 27,
+     "lines": [
+      "Three hundred idle clients",
+      "then try to connect:"
+     ]
+    },
+    {
+     "start": 27,
+     "end": 30.833333333333332,
+     "lines": [
+      "it holds 127,",
+      "and the next connection fails."
+     ]
+    },
+    {
+     "start": 30.833333333333332,
+     "end": 32.5,
+     "lines": [
+      "So does the counter on the right."
+     ]
+    }
+   ]
+  },
+  "buckets": {
+   "start": 32.86666666666667,
+   "end": 49.7,
+   "narration": "The new backend arms each connection with ionotify, and the kernel sends a pulse to a channel where data arrives. A process may register 256 such events, so connections share them in buckets, and a pulse asks about one bucket only.",
+   "lead": 0.35,
+   "take": 15.93,
+   "rec": {
+    "from": 36.16,
+    "to": 52.09
+   },
+   "words": [
+    [
+     0.41,
+     0.58
+    ],
+    [
+     0.58,
+     0.8
+    ],
+    [
+     0.8,
+     1.35
+    ],
+    [
+     1.35,
+     1.65
+    ],
+    [
+     1.65,
+     1.95
+    ],
+    [
+     1.95,
+     2.74
+    ],
+    [
+     2.74,
+     2.897
+    ],
+    [
+     2.897,
+     3.124
+    ],
+    [
+     3.605,
+     4.83
+    ],
+    [
+     4.83,
+     5.01
+    ],
+    [
+     5.01,
+     5.23
+    ],
+    [
+     5.23,
+     5.95
+    ],
+    [
+     5.95,
+     6.13
+    ],
+    [
+     6.13,
+     6.81
+    ],
+    [
+     6.81,
+     6.864
+    ],
+    [
+     6.864,
+     6.91
+    ],
+    [
+     6.91,
+     7.35
+    ],
+    [
+     7.35,
+     7.61
+    ],
+    [
+     7.61,
+     7.82
+    ],
+    [
+     7.82,
+     8.422
+    ],
+    [
+     8.665,
+     8.757
+    ],
+    [
+     8.757,
+     8.94
+    ],
+    [
+     8.94,
+     9.16
+    ],
+    [
+     9.16,
+     9.79
+    ],
+    [
+     9.79,
+     10.44
+    ],
+    [
+     10.44,
+     10.74
+    ],
+    [
+     10.74,
+     11.34
+    ],
+    [
+     11.34,
+     11.64
+    ],
+    [
+     11.64,
+     12.17
+    ],
+    [
+     12.17,
+     12.73
+    ],
+    [
+     12.73,
+     12.803
+    ],
+    [
+     12.803,
+     12.86
+    ],
+    [
+     12.86,
+     13.755
+    ],
+    [
+     13.942,
+     14.038
+    ],
+    [
+     14.038,
+     14.11
+    ],
+    [
+     14.11,
+     14.23
+    ],
+    [
+     14.23,
+     14.55
+    ],
+    [
+     14.55,
+     14.95
+    ],
+    [
+     14.95,
+     15.19
+    ],
+    [
+     15.19,
+     15.67
+    ],
+    [
+     15.67,
+     16.16
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The new backend arms each connection with ionotify, and the kernel sends a pulse to a channel where data arrives.",
+     "start": 0.41,
+     "end": 8.422,
+     "w0": 0,
+     "w1": 20
+    },
+    {
+     "text": "A process may register 256 such events, so connections share them in buckets, and a pulse asks about one bucket only.",
+     "start": 8.665,
+     "end": 16.16,
+     "w0": 20,
+     "w1": 41
+    }
+   ],
+   "cues": [
+    {
+     "start": 33.266666666666666,
+     "end": 36.46666666666667,
+     "lines": [
+      "The new backend arms each",
+      "connection with ionotify,"
+     ]
+    },
+    {
+     "start": 36.46666666666667,
+     "end": 41.53333333333333,
+     "lines": [
+      "and the kernel sends a pulse to",
+      "a channel where data arrives."
+     ]
+    },
+    {
+     "start": 41.53333333333333,
+     "end": 45.6,
+     "lines": [
+      "A process may register 256 such events,",
+      "so connections share"
+     ]
+    },
+    {
+     "start": 45.6,
+     "end": 49.333333333333336,
+     "lines": [
+      "them in buckets, and a pulse",
+      "asks about one bucket only."
+     ]
+    }
+   ]
+  },
+  "past": {
+   "start": 49.7,
+   "end": 70.16666666666667,
+   "narration": "The same server, built with the new backend, starts with its default settings and reports the qnx event loop and a limit of ten thousand clients. The counter on the right is itself one client. Three thousand idle clients connect, and the count passes 127 without a pause, settling at 3,001.",
+   "lead": 0.35,
+   "take": 19.55,
+   "rec": {
+    "from": 54.04,
+    "to": 73.59
+   },
+   "words": [
+    [
+     0.41,
+     0.56
+    ],
+    [
+     0.56,
+     0.9
+    ],
+    [
+     0.9,
+     1.23
+    ],
+    [
+     1.23,
+     1.56
+    ],
+    [
+     1.56,
+     1.94
+    ],
+    [
+     1.94,
+     2.04
+    ],
+    [
+     2.04,
+     2.23
+    ],
+    [
+     2.23,
+     2.94
+    ],
+    [
+     2.94,
+     3.47
+    ],
+    [
+     3.47,
+     3.63
+    ],
+    [
+     3.63,
+     3.83
+    ],
+    [
+     3.83,
+     4.27
+    ],
+    [
+     4.27,
+     4.74
+    ],
+    [
+     4.74,
+     4.83
+    ],
+    [
+     4.83,
+     5.33
+    ],
+    [
+     5.33,
+     5.74
+    ],
+    [
+     5.74,
+     6.15
+    ],
+    [
+     6.15,
+     6.52
+    ],
+    [
+     6.52,
+     6.83
+    ],
+    [
+     6.83,
+     7.149
+    ],
+    [
+     7.149,
+     7.21
+    ],
+    [
+     7.21,
+     7.35
+    ],
+    [
+     7.35,
+     7.62
+    ],
+    [
+     7.62,
+     7.929
+    ],
+    [
+     7.929,
+     8.43
+    ],
+    [
+     8.43,
+     8.931
+    ],
+    [
+     9.424,
+     9.631
+    ],
+    [
+     9.631,
+     9.94
+    ],
+    [
+     9.94,
+     10.11
+    ],
+    [
+     10.11,
+     10.43
+    ],
+    [
+     10.43,
+     10.98
+    ],
+    [
+     10.98,
+     11.209
+    ],
+    [
+     11.209,
+     11.57
+    ],
+    [
+     11.57,
+     11.98
+    ],
+    [
+     11.98,
+     12.412
+    ],
+    [
+     13.089,
+     13.311
+    ],
+    [
+     13.311,
+     13.6
+    ],
+    [
+     13.6,
+     13.84
+    ],
+    [
+     13.84,
+     14.37
+    ],
+    [
+     14.37,
+     14.769
+    ],
+    [
+     14.978,
+     15.2
+    ],
+    [
+     15.2,
+     15.34
+    ],
+    [
+     15.34,
+     15.72
+    ],
+    [
+     15.72,
+     16.17
+    ],
+    [
+     16.17,
+     16.85
+    ],
+    [
+     16.85,
+     17.38
+    ],
+    [
+     17.38,
+     17.45
+    ],
+    [
+     17.45,
+     17.827
+    ],
+    [
+     18.212,
+     18.72
+    ],
+    [
+     18.72,
+     18.87
+    ],
+    [
+     18.87,
+     19.78
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The same server, built with the new backend, starts with its default settings and reports the qnx event loop and a limit of ten thousand clients.",
+     "start": 0.41,
+     "end": 8.931,
+     "w0": 0,
+     "w1": 26
+    },
+    {
+     "text": "The counter on the right is itself one client.",
+     "start": 9.424,
+     "end": 12.412,
+     "w0": 26,
+     "w1": 35
+    },
+    {
+     "text": "Three thousand idle clients connect, and the count passes 127 without a pause, settling at 3,001.",
+     "start": 13.089,
+     "end": 19.78,
+     "w0": 35,
+     "w1": 51
+    }
+   ],
+   "cues": [
+    {
+     "start": 50.1,
+     "end": 53.96666666666667,
+     "lines": [
+      "The same server, built with the new",
+      "backend, starts with its default"
+     ]
+    },
+    {
+     "start": 53.96666666666667,
+     "end": 59.13333333333333,
+     "lines": [
+      "settings and reports the qnx event loop",
+      "and a limit of ten thousand clients."
+     ]
+    },
+    {
+     "start": 59.13333333333333,
+     "end": 62.8,
+     "lines": [
+      "The counter on the right",
+      "is itself one client."
+     ]
+    },
+    {
+     "start": 62.8,
+     "end": 65.43333333333334,
+     "lines": [
+      "Three thousand idle clients",
+      "connect, and the count"
+     ]
+    },
+    {
+     "start": 65.43333333333334,
+     "end": 69.76666666666667,
+     "lines": [
+      "passes 127 without a pause,",
+      "settling at 3,001."
+     ]
+    }
+   ]
+  },
+  "answers": {
+   "start": 70.16666666666667,
+   "end": 85.03333333333333,
+   "narration": "The server still answers at once. Its main thread waits in a QNX message receive and wakes only when a pulse arrives, then asks about the bucket that pulsed. The event-loop conformance suite passes all forty of its tests on QNX.",
+   "lead": 0.35,
+   "take": 13.95,
+   "rec": {
+    "from": 75.67,
+    "to": 89.62
+   },
+   "words": [
+    [
+     0.41,
+     0.62
+    ],
+    [
+     0.62,
+     1.17
+    ],
+    [
+     1.17,
+     1.63
+    ],
+    [
+     1.63,
+     2.27
+    ],
+    [
+     2.27,
+     2.45
+    ],
+    [
+     2.45,
+     2.597
+    ],
+    [
+     2.912,
+     3.09
+    ],
+    [
+     3.09,
+     3.43
+    ],
+    [
+     3.43,
+     3.93
+    ],
+    [
+     3.93,
+     4.21
+    ],
+    [
+     4.21,
+     4.43
+    ],
+    [
+     4.43,
+     4.48
+    ],
+    [
+     4.48,
+     4.64
+    ],
+    [
+     4.64,
+     5.225
+    ],
+    [
+     5.225,
+     5.81
+    ],
+    [
+     5.81,
+     6.02
+    ],
+    [
+     6.02,
+     6.38
+    ],
+    [
+     6.38,
+     6.66
+    ],
+    [
+     6.66,
+     6.94
+    ],
+    [
+     6.94,
+     7.01
+    ],
+    [
+     7.01,
+     7.42
+    ],
+    [
+     7.42,
+     7.506
+    ],
+    [
+     7.974,
+     8.18
+    ],
+    [
+     8.18,
+     8.47
+    ],
+    [
+     8.47,
+     8.79
+    ],
+    [
+     8.79,
+     8.99
+    ],
+    [
+     8.99,
+     9.52
+    ],
+    [
+     9.52,
+     9.67
+    ],
+    [
+     9.67,
+     9.737
+    ],
+    [
+     10.192,
+     10.496
+    ],
+    [
+     10.496,
+     11.03
+    ],
+    [
+     11.03,
+     11.78
+    ],
+    [
+     11.78,
+     11.99
+    ],
+    [
+     11.99,
+     12.41
+    ],
+    [
+     12.41,
+     12.717
+    ],
+    [
+     12.717,
+     13.1
+    ],
+    [
+     13.1,
+     13.25
+    ],
+    [
+     13.25,
+     13.48
+    ],
+    [
+     13.48,
+     13.88
+    ],
+    [
+     13.88,
+     14.03
+    ],
+    [
+     14.03,
+     14.18
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The server still answers at once.",
+     "start": 0.41,
+     "end": 2.597,
+     "w0": 0,
+     "w1": 6
+    },
+    {
+     "text": "Its main thread waits in a QNX message receive and wakes only when a pulse arrives, then asks about the bucket that pulsed.",
+     "start": 2.912,
+     "end": 9.737,
+     "w0": 6,
+     "w1": 29
+    },
+    {
+     "text": "The event-loop conformance suite passes all forty of its tests on QNX.",
+     "start": 10.192,
+     "end": 14.18,
+     "w0": 29,
+     "w1": 41
+    }
+   ],
+   "cues": [
+    {
+     "start": 70.56666666666666,
+     "end": 73.06666666666666,
+     "lines": [
+      "The server still answers at once."
+     ]
+    },
+    {
+     "start": 73.06666666666666,
+     "end": 76.83333333333333,
+     "lines": [
+      "Its main thread waits in a QNX",
+      "message receive and wakes only"
+     ]
+    },
+    {
+     "start": 76.83333333333333,
+     "end": 80.36666666666666,
+     "lines": [
+      "when a pulse arrives,",
+      "then asks about the bucket that pulsed."
+     ]
+    },
+    {
+     "start": 80.36666666666666,
+     "end": 84.63333333333334,
+     "lines": [
+      "The event-loop conformance suite",
+      "passes all forty of its tests on QNX."
+     ]
+    }
+   ]
+  },
+  "msgsend": {
+   "start": 85.03333333333333,
+   "end": 97.96666666666667,
+   "narration": "A module adds a second way in. A client on the same device sends a command with MsgSend and reads the reply, with no socket and no TCP. The key it sets is the key a network client reads.",
+   "lead": 0.35,
+   "take": 12.02,
+   "rec": {
+    "from": 92.31,
+    "to": 104.33
+   },
+   "words": [
+    [
+     0.41,
+     0.541
+    ],
+    [
+     0.541,
+     0.78
+    ],
+    [
+     0.78,
+     1.03
+    ],
+    [
+     1.03,
+     1.09
+    ],
+    [
+     1.09,
+     1.46
+    ],
+    [
+     1.46,
+     1.64
+    ],
+    [
+     1.64,
+     2.172
+    ],
+    [
+     2.427,
+     2.47
+    ],
+    [
+     2.47,
+     2.57
+    ],
+    [
+     2.57,
+     2.73
+    ],
+    [
+     2.73,
+     2.98
+    ],
+    [
+     2.98,
+     3.35
+    ],
+    [
+     3.35,
+     3.83
+    ],
+    [
+     3.83,
+     4.09
+    ],
+    [
+     4.09,
+     4.15
+    ],
+    [
+     4.15,
+     4.67
+    ],
+    [
+     4.67,
+     4.987
+    ],
+    [
+     4.987,
+     5.41
+    ],
+    [
+     5.41,
+     5.939
+    ],
+    [
+     5.939,
+     6.11
+    ],
+    [
+     6.11,
+     6.37
+    ],
+    [
+     6.37,
+     6.971
+    ],
+    [
+     7.292,
+     7.41
+    ],
+    [
+     7.41,
+     7.54
+    ],
+    [
+     7.54,
+     8
+    ],
+    [
+     8,
+     8.12
+    ],
+    [
+     8.12,
+     8.25
+    ],
+    [
+     8.25,
+     8.93
+    ],
+    [
+     9.545,
+     9.61
+    ],
+    [
+     9.61,
+     9.674
+    ],
+    [
+     9.674,
+     9.731
+    ],
+    [
+     9.731,
+     9.803
+    ],
+    [
+     9.803,
+     9.86
+    ],
+    [
+     9.86,
+     10.12
+    ],
+    [
+     10.12,
+     10.646
+    ],
+    [
+     10.646,
+     10.897
+    ],
+    [
+     10.897,
+     11.4
+    ],
+    [
+     11.4,
+     11.6
+    ],
+    [
+     11.6,
+     12.25
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "A module adds a second way in.",
+     "start": 0.41,
+     "end": 2.172,
+     "w0": 0,
+     "w1": 7
+    },
+    {
+     "text": "A client on the same device sends a command with MsgSend and reads the reply, with no socket and no TCP.",
+     "start": 2.427,
+     "end": 8.93,
+     "w0": 7,
+     "w1": 28
+    },
+    {
+     "text": "The key it sets is the key a network client reads.",
+     "start": 9.545,
+     "end": 12.25,
+     "w0": 28,
+     "w1": 39
+    }
+   ],
+   "cues": [
+    {
+     "start": 85.43333333333334,
+     "end": 87.46666666666667,
+     "lines": [
+      "A module adds a second way in."
+     ]
+    },
+    {
+     "start": 87.46666666666667,
+     "end": 90.03333333333333,
+     "lines": [
+      "A client on the same device",
+      "sends a command with"
+     ]
+    },
+    {
+     "start": 90.03333333333333,
+     "end": 94.56666666666666,
+     "lines": [
+      "MsgSend and reads the reply,",
+      "with no socket and no TCP."
+     ]
+    },
+    {
+     "start": 94.56666666666666,
+     "end": 97.6,
+     "lines": [
+      "The key it sets is the key",
+      "a network client reads."
+     ]
+    }
+   ]
+  },
+  "race": {
+   "start": 97.96666666666667,
+   "end": 115.76666666666667,
+   "narration": "Finally the new loop runs back to back against select, rebuilt for four thousand sockets, on the same guest. With one active client among three thousand idle ones it serves about eleven times the requests in this run. With five hundred busy clients it is slower, and the row is shown too.",
+   "lead": 0.35,
+   "take": 16.89,
+   "rec": {
+    "from": 106.93,
+    "to": 123.82
+   },
+   "words": [
+    [
+     0.41,
+     0.91
+    ],
+    [
+     0.91,
+     1.1
+    ],
+    [
+     1.1,
+     1.29
+    ],
+    [
+     1.29,
+     1.54
+    ],
+    [
+     1.54,
+     1.781
+    ],
+    [
+     1.781,
+     2.022
+    ],
+    [
+     2.022,
+     2.209
+    ],
+    [
+     2.209,
+     2.45
+    ],
+    [
+     2.45,
+     2.81
+    ],
+    [
+     2.81,
+     3.234
+    ],
+    [
+     3.377,
+     4.02
+    ],
+    [
+     4.02,
+     4.247
+    ],
+    [
+     4.247,
+     4.502
+    ],
+    [
+     4.502,
+     4.87
+    ],
+    [
+     4.87,
+     5.375
+    ],
+    [
+     5.578,
+     5.69
+    ],
+    [
+     5.69,
+     5.75
+    ],
+    [
+     5.75,
+     6.02
+    ],
+    [
+     6.02,
+     6.455
+    ],
+    [
+     7.102,
+     7.217
+    ],
+    [
+     7.217,
+     7.319
+    ],
+    [
+     7.319,
+     7.46
+    ],
+    [
+     7.46,
+     7.89
+    ],
+    [
+     7.89,
+     8.302
+    ],
+    [
+     8.302,
+     8.714
+    ],
+    [
+     8.714,
+     9.25
+    ],
+    [
+     9.25,
+     9.53
+    ],
+    [
+     9.53,
+     10.1
+    ],
+    [
+     10.1,
+     10.16
+    ],
+    [
+     10.16,
+     10.56
+    ],
+    [
+     10.56,
+     10.912
+    ],
+    [
+     10.912,
+     11.3
+    ],
+    [
+     11.3,
+     11.67
+    ],
+    [
+     11.67,
+     11.906
+    ],
+    [
+     11.906,
+     12.29
+    ],
+    [
+     12.29,
+     12.35
+    ],
+    [
+     12.35,
+     12.59
+    ],
+    [
+     12.59,
+     12.883
+    ],
+    [
+     13.574,
+     13.663
+    ],
+    [
+     13.663,
+     13.751
+    ],
+    [
+     13.751,
+     13.87
+    ],
+    [
+     13.87,
+     14.16
+    ],
+    [
+     14.16,
+     14.82
+    ],
+    [
+     14.82,
+     14.95
+    ],
+    [
+     14.95,
+     15.1
+    ],
+    [
+     15.1,
+     15.54
+    ],
+    [
+     15.54,
+     15.76
+    ],
+    [
+     15.76,
+     16.01
+    ],
+    [
+     16.01,
+     16.2
+    ],
+    [
+     16.2,
+     16.58
+    ],
+    [
+     16.58,
+     16.71
+    ],
+    [
+     16.71,
+     17.12
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Finally the new loop runs back to back against select, rebuilt for four thousand sockets, on the same guest.",
+     "start": 0.41,
+     "end": 6.455,
+     "w0": 0,
+     "w1": 19
+    },
+    {
+     "text": "With one active client among three thousand idle ones it serves about eleven times the requests in this run.",
+     "start": 7.102,
+     "end": 12.883,
+     "w0": 19,
+     "w1": 38
+    },
+    {
+     "text": "With five hundred busy clients it is slower, and the row is shown too.",
+     "start": 13.574,
+     "end": 17.12,
+     "w0": 38,
+     "w1": 52
+    }
+   ],
+   "cues": [
+    {
+     "start": 98.36666666666666,
+     "end": 101.33333333333333,
+     "lines": [
+      "Finally the new loop runs",
+      "back to back against select,"
+     ]
+    },
+    {
+     "start": 101.33333333333333,
+     "end": 105.06666666666666,
+     "lines": [
+      "rebuilt for four thousand sockets,",
+      "on the same guest."
+     ]
+    },
+    {
+     "start": 105.06666666666666,
+     "end": 108.06666666666666,
+     "lines": [
+      "With one active client among",
+      "three thousand idle ones"
+     ]
+    },
+    {
+     "start": 108.06666666666666,
+     "end": 111.53333333333333,
+     "lines": [
+      "it serves about eleven times",
+      "the requests in this run."
+     ]
+    },
+    {
+     "start": 111.53333333333333,
+     "end": 115.4,
+     "lines": [
+      "With five hundred busy clients it is slower,",
+      "and the row is shown too."
+     ]
+    }
+   ]
+  },
+  "ratios": {
+   "start": 115.76666666666667,
+   "end": 131.6,
+   "narration": "Over repeated runs the medians are 9.5 to 10.6 times with one active client, and 0.65 to 0.77 with five hundred. The slow corner has a measured cause: one ionotify call costs about twenty-one select checks.",
+   "lead": 0.35,
+   "take": 14.92,
+   "rec": {
+    "from": 126.2,
+    "to": 141.12
+   },
+   "words": [
+    [
+     0.41,
+     0.62
+    ],
+    [
+     0.62,
+     1.16
+    ],
+    [
+     1.16,
+     1.6
+    ],
+    [
+     1.6,
+     1.77
+    ],
+    [
+     1.77,
+     2.24
+    ],
+    [
+     2.24,
+     2.44
+    ],
+    [
+     2.44,
+     3.04
+    ],
+    [
+     3.04,
+     3.18
+    ],
+    [
+     3.18,
+     4.14
+    ],
+    [
+     4.14,
+     4.45
+    ],
+    [
+     4.45,
+     4.926
+    ],
+    [
+     4.926,
+     5.03
+    ],
+    [
+     5.03,
+     5.62
+    ],
+    [
+     5.62,
+     6.206
+    ],
+    [
+     6.583,
+     6.781
+    ],
+    [
+     6.781,
+     7.2
+    ],
+    [
+     7.2,
+     7.59
+    ],
+    [
+     7.59,
+     8.17
+    ],
+    [
+     8.17,
+     8.489
+    ],
+    [
+     8.489,
+     8.808
+    ],
+    [
+     8.808,
+     9.233
+    ],
+    [
+     9.863,
+     9.948
+    ],
+    [
+     9.948,
+     10.043
+    ],
+    [
+     10.043,
+     10.16
+    ],
+    [
+     10.16,
+     10.29
+    ],
+    [
+     10.29,
+     10.36
+    ],
+    [
+     10.36,
+     11.01
+    ],
+    [
+     11.01,
+     11.799
+    ],
+    [
+     12.14,
+     12.289
+    ],
+    [
+     12.289,
+     12.53
+    ],
+    [
+     12.53,
+     12.84
+    ],
+    [
+     12.84,
+     13.22
+    ],
+    [
+     13.22,
+     13.57
+    ],
+    [
+     13.57,
+     14.06
+    ],
+    [
+     14.06,
+     14.52
+    ],
+    [
+     14.52,
+     15.15
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Over repeated runs the medians are 9.5 to 10.6 times with one active client, and 0.65 to 0.77 with five hundred.",
+     "start": 0.41,
+     "end": 9.233,
+     "w0": 0,
+     "w1": 21
+    },
+    {
+     "text": "The slow corner has a measured cause: one ionotify call costs about twenty-one select checks.",
+     "start": 9.863,
+     "end": 15.15,
+     "w0": 21,
+     "w1": 36
+    }
+   ],
+   "cues": [
+    {
+     "start": 116.16666666666667,
+     "end": 120.7,
+     "lines": [
+      "Over repeated runs the medians",
+      "are 9.5 to 10.6 times with"
+     ]
+    },
+    {
+     "start": 120.7,
+     "end": 125.63333333333334,
+     "lines": [
+      "one active client,",
+      "and 0.65 to 0.77 with five hundred."
+     ]
+    },
+    {
+     "start": 125.63333333333334,
+     "end": 127.9,
+     "lines": [
+      "The slow corner has a measured cause:"
+     ]
+    },
+    {
+     "start": 127.9,
+     "end": 131.23333333333332,
+     "lines": [
+      "one ionotify call costs about",
+      "twenty-one select checks."
+     ]
+    }
+   ]
+  },
+  "suite": {
+   "start": 131.6,
+   "end": 148.66666666666666,
+   "narration": "Valkey's own test suite ran against the server on QNX. The first run had nine failures: five from decimal printing in the C library, since fixed, and four from the test set-up. Now 3,276 tests pass and none fail.",
+   "lead": 0.35,
+   "take": 16.18,
+   "rec": {
+    "from": 143.84,
+    "to": 160.02
+   },
+   "words": [
+    [
+     0.41,
+     0.99
+    ],
+    [
+     0.99,
+     1.24
+    ],
+    [
+     1.24,
+     1.55
+    ],
+    [
+     1.55,
+     1.99
+    ],
+    [
+     1.99,
+     2.54
+    ],
+    [
+     2.54,
+     2.86
+    ],
+    [
+     2.86,
+     3.16
+    ],
+    [
+     3.16,
+     3.55
+    ],
+    [
+     3.55,
+     3.616
+    ],
+    [
+     3.616,
+     3.692
+    ],
+    [
+     4.221,
+     4.4
+    ],
+    [
+     4.4,
+     4.73
+    ],
+    [
+     4.73,
+     4.92
+    ],
+    [
+     4.92,
+     5.15
+    ],
+    [
+     5.15,
+     5.41
+    ],
+    [
+     5.41,
+     5.857
+    ],
+    [
+     6.152,
+     6.43
+    ],
+    [
+     6.43,
+     6.6
+    ],
+    [
+     6.6,
+     7.02
+    ],
+    [
+     7.02,
+     7.3
+    ],
+    [
+     7.3,
+     7.44
+    ],
+    [
+     7.44,
+     7.76
+    ],
+    [
+     7.76,
+     8.08
+    ],
+    [
+     8.08,
+     8.315
+    ],
+    [
+     8.601,
+     9.03
+    ],
+    [
+     9.03,
+     9.24
+    ],
+    [
+     9.646,
+     9.9
+    ],
+    [
+     9.9,
+     10.19
+    ],
+    [
+     10.19,
+     10.48
+    ],
+    [
+     10.48,
+     10.69
+    ],
+    [
+     10.69,
+     11.104
+    ],
+    [
+     11.104,
+     11.273
+    ],
+    [
+     11.551,
+     11.94
+    ],
+    [
+     11.94,
+     13.41
+    ],
+    [
+     13.41,
+     13.95
+    ],
+    [
+     13.95,
+     14.4
+    ],
+    [
+     14.4,
+     14.7
+    ],
+    [
+     14.7,
+     15.46
+    ],
+    [
+     15.46,
+     16.41
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "Valkey's own test suite ran against the server on QNX.",
+     "start": 0.41,
+     "end": 3.692,
+     "w0": 0,
+     "w1": 10
+    },
+    {
+     "text": "The first run had nine failures: five from decimal printing in the C library, since fixed, and four from the test set-up.",
+     "start": 4.221,
+     "end": 11.273,
+     "w0": 10,
+     "w1": 32
+    },
+    {
+     "text": "Now 3,276 tests pass and none fail.",
+     "start": 11.551,
+     "end": 16.41,
+     "w0": 32,
+     "w1": 39
+    }
+   ],
+   "cues": [
+    {
+     "start": 132,
+     "end": 135.83333333333334,
+     "lines": [
+      "Valkey's own test suite ran",
+      "against the server on QNX."
+     ]
+    },
+    {
+     "start": 135.83333333333334,
+     "end": 138.9,
+     "lines": [
+      "The first run had nine failures:",
+      "five from decimal printing"
+     ]
+    },
+    {
+     "start": 138.9,
+     "end": 143.16666666666666,
+     "lines": [
+      "in the C library, since fixed,",
+      "and four from the test set-up."
+     ]
+    },
+    {
+     "start": 143.16666666666666,
+     "end": 148.3,
+     "lines": [
+      "Now 3,276 tests pass and none fail."
+     ]
+    }
+   ]
+  },
+  "close": {
+   "start": 148.66666666666666,
+   "end": 164.36666666666667,
+   "narration": "The entry holds three patches, a recipe for the QNX ports collection and a codelab. Every number was measured on QNX 8.0 in a QEMU virtual machine, not on device hardware.",
+   "lead": 0.35,
+   "take": 12.15,
+   "rec": {
+    "from": 161.43,
+    "to": 173.58
+   },
+   "words": [
+    [
+     0.41,
+     0.56
+    ],
+    [
+     0.56,
+     0.92
+    ],
+    [
+     0.92,
+     1.26
+    ],
+    [
+     1.26,
+     1.61
+    ],
+    [
+     1.61,
+     1.998
+    ],
+    [
+     2.22,
+     2.389
+    ],
+    [
+     2.389,
+     2.7
+    ],
+    [
+     2.7,
+     2.84
+    ],
+    [
+     2.84,
+     3.11
+    ],
+    [
+     3.11,
+     3.55
+    ],
+    [
+     3.55,
+     4
+    ],
+    [
+     4,
+     4.39
+    ],
+    [
+     4.39,
+     4.59
+    ],
+    [
+     4.59,
+     4.67
+    ],
+    [
+     4.67,
+     5.172
+    ],
+    [
+     5.751,
+     5.965
+    ],
+    [
+     5.965,
+     6.2
+    ],
+    [
+     6.2,
+     6.58
+    ],
+    [
+     6.58,
+     7.2
+    ],
+    [
+     7.2,
+     7.47
+    ],
+    [
+     7.47,
+     7.65
+    ],
+    [
+     7.65,
+     8.51
+    ],
+    [
+     8.51,
+     8.78
+    ],
+    [
+     8.78,
+     9.258
+    ],
+    [
+     9.258,
+     9.975
+    ],
+    [
+     9.975,
+     10.25
+    ],
+    [
+     10.25,
+     10.925
+    ],
+    [
+     11.072,
+     11.23
+    ],
+    [
+     11.23,
+     11.36
+    ],
+    [
+     11.36,
+     11.75
+    ],
+    [
+     11.75,
+     12.38
+    ]
+   ],
+   "sentences": [
+    {
+     "text": "The entry holds three patches, a recipe for the QNX ports collection and a codelab.",
+     "start": 0.41,
+     "end": 5.172,
+     "w0": 0,
+     "w1": 15
+    },
+    {
+     "text": "Every number was measured on QNX 8.0 in a QEMU virtual machine, not on device hardware.",
+     "start": 5.751,
+     "end": 12.38,
+     "w0": 15,
+     "w1": 31
+    }
+   ],
+   "cues": [
+    {
+     "start": 149.06666666666666,
+     "end": 151.5,
+     "lines": [
+      "The entry holds three patches,",
+      "a recipe for"
+     ]
+    },
+    {
+     "start": 151.5,
+     "end": 154.43333333333334,
+     "lines": [
+      "the QNX ports collection and a codelab."
+     ]
+    },
+    {
+     "start": 154.43333333333334,
+     "end": 157.93333333333334,
+     "lines": [
+      "Every number was measured on QNX 8.0 in a"
+     ]
+    },
+    {
+     "start": 157.93333333333334,
+     "end": 161.33333333333334,
+     "lines": [
+      "QEMU virtual machine,",
+      "not on device hardware."
+     ]
+    }
+   ]
+  }
+ }
+}
