@@ -3,6 +3,8 @@
 Valkey 9.2.1 on QNX 8.0, with a native event loop built on `ionotify()` and
 pulses instead of `select()`.
 
+[Demo video](https://youtu.be/G-bK51CZ4oc) (under 3 minutes) · [Devpost page](https://devpost.com/software/valkey-for-qnx)
+
 **Status (2026-12-01): it runs on QNX, and every check passes.** Everything
 below was run on a QNX 8.0 x86_64 guest under QEMU/KVM (inside WSL2 on
 Windows 11, 4 GB of RAM). It has not run on hardware. The logs are in

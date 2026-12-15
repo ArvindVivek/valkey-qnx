@@ -14,11 +14,10 @@ Everything to upload is in this folder, `/Users/arvind/Documents/Hackathons/QNX 
 | `devpost-thumbnail.png` | Devpost thumbnail (1500x1000) |
 | `gallery-01.png` to `gallery-05.png` | Devpost image gallery, in that order |
 
-## Before you submit
+## Submitted (2026-12-14)
 
-- [ ] The video is on YouTube as **Public**, with its captions and thumbnail (Part 1).
-- [ ] Its URL is pasted under "Demo video URL" in Part 2 and into the Devpost form.
-- [ ] The Devpost thumbnail and the 5 gallery images are uploaded.
+- Devpost: https://devpost.com/software/valkey-for-qnx
+- YouTube: https://youtu.be/G-bK51CZ4oc
 
 # Part 1: YouTube
 
@@ -152,7 +151,7 @@ c, c++, qnx, qnx-sdp-8.0, qnx-os-8.0, qcc, ionotify, qnx-pulses, msgsend, io-soc
 
 **Demo video URL**
 
-[paste the YouTube URL after upload; it must be Public]
+https://youtu.be/G-bK51CZ4oc
 
 ## 3. Additional info (judges only)
 
