@@ -1,0 +1,205 @@
+1
+00:00:00,767 --> 00:00:05,167
+Valkey is an in-memory database
+that many services depend on.
+
+2
+00:00:05,167 --> 00:00:09,000
+On QNX 8.0 the stock
+build exits at start-up,
+
+3
+00:00:09,000 --> 00:00:11,667
+because it cannot create its event loop.
+
+4
+00:00:12,433 --> 00:00:15,433
+QNX has no epoll and no kqueue.
+
+5
+00:00:15,433 --> 00:00:19,033
+Capped at 127 clients,
+the server starts and falls back
+
+6
+00:00:19,033 --> 00:00:23,800
+to select, which watches at
+most 256 descriptors here.
+
+7
+00:00:24,300 --> 00:00:27,000
+Three hundred idle clients
+then try to connect:
+
+8
+00:00:27,000 --> 00:00:30,833
+it holds 127,
+and the next connection fails.
+
+9
+00:00:30,833 --> 00:00:32,500
+So does the counter on the right.
+
+10
+00:00:33,267 --> 00:00:36,467
+The new backend arms each
+connection with ionotify,
+
+11
+00:00:36,467 --> 00:00:41,533
+and the kernel sends a pulse to
+a channel where data arrives.
+
+12
+00:00:41,533 --> 00:00:45,600
+A process may register 256 such events,
+so connections share
+
+13
+00:00:45,600 --> 00:00:49,333
+them in buckets, and a pulse
+asks about one bucket only.
+
+14
+00:00:50,100 --> 00:00:53,967
+The same server, built with the new
+backend, starts with its default
+
+15
+00:00:53,967 --> 00:00:59,133
+settings and reports the qnx event loop
+and a limit of ten thousand clients.
+
+16
+00:00:59,133 --> 00:01:02,800
+The counter on the right
+is itself one client.
+
+17
+00:01:02,800 --> 00:01:05,433
+Three thousand idle clients
+connect, and the count
+
+18
+00:01:05,433 --> 00:01:09,767
+passes 127 without a pause,
+settling at 3,001.
+
+19
+00:01:10,567 --> 00:01:13,067
+The server still answers at once.
+
+20
+00:01:13,067 --> 00:01:16,833
+Its main thread waits in a QNX
+message receive and wakes only
+
+21
+00:01:16,833 --> 00:01:20,367
+when a pulse arrives,
+then asks about the bucket that pulsed.
+
+22
+00:01:20,367 --> 00:01:24,633
+The event-loop conformance suite
+passes all forty of its tests on QNX.
+
+23
+00:01:25,433 --> 00:01:27,467
+A module adds a second way in.
+
+24
+00:01:27,467 --> 00:01:30,033
+A client on the same device
+sends a command with
+
+25
+00:01:30,033 --> 00:01:34,567
+MsgSend and reads the reply,
+with no socket and no TCP.
+
+26
+00:01:34,567 --> 00:01:37,600
+The key it sets is the key
+a network client reads.
+
+27
+00:01:38,367 --> 00:01:41,333
+Finally the new loop runs
+back to back against select,
+
+28
+00:01:41,333 --> 00:01:45,067
+rebuilt for four thousand sockets,
+on the same guest.
+
+29
+00:01:45,067 --> 00:01:48,067
+With one active client among
+three thousand idle ones
+
+30
+00:01:48,067 --> 00:01:51,533
+it serves about eleven times
+the requests in this run.
+
+31
+00:01:51,533 --> 00:01:55,400
+With five hundred busy clients it is slower,
+and the row is shown too.
+
+32
+00:01:56,167 --> 00:02:00,700
+Over repeated runs the medians
+are 9.5 to 10.6 times with
+
+33
+00:02:00,700 --> 00:02:05,633
+one active client,
+and 0.65 to 0.77 with five hundred.
+
+34
+00:02:05,633 --> 00:02:07,900
+The slow corner has a measured cause:
+
+35
+00:02:07,900 --> 00:02:11,233
+one ionotify call costs about
+twenty-one select checks.
+
+36
+00:02:12,000 --> 00:02:15,833
+Valkey's own test suite ran
+against the server on QNX.
+
+37
+00:02:15,833 --> 00:02:18,900
+The first run had nine failures:
+five from decimal printing
+
+38
+00:02:18,900 --> 00:02:23,167
+in the C library, since fixed,
+and four from the test set-up.
+
+39
+00:02:23,167 --> 00:02:28,300
+Now 3,276 tests pass and none fail.
+
+40
+00:02:29,067 --> 00:02:31,500
+The entry holds three patches,
+a recipe for
+
+41
+00:02:31,500 --> 00:02:34,433
+the QNX ports collection and a codelab.
+
+42
+00:02:34,433 --> 00:02:37,933
+Every number was measured on QNX 8.0 in a
+
+43
+00:02:37,933 --> 00:02:41,333
+QEMU virtual machine,
+not on device hardware.

@@ -46,12 +46,12 @@ Scenes (the picture for each is in [`../docs/video-script.md`](../docs/video-scr
 | 9 Valkey's test suite | graphic | first run 3,267 passed and 9 failed, now 3,276 and 0 |
 | 10 Close | graphic | the end card |
 
-`media/thumbnail.png` (1280x720) is the `Thumbnail` still: the dot field in its buckets, the title and the
+`submission/youtube-thumbnail.png` (1280x720) is the `Thumbnail` still: the dot field in its buckets, the title and the
 hero number from `numbers` in `src/data.ts`.
-`media/devpost/thumbnail.png` (1500x1000) is the same still at 3:2 (`npx remotion still src/index.ts Thumbnail
-../media/devpost/thumbnail.png --width=1080 --height=720 --scale=1.3888889`). `media/screenshots/` holds `Demo` stills
+`submission/devpost-thumbnail.png` (1500x1000) is the same still at 3:2 (`npx remotion still src/index.ts Thumbnail
+../submission/devpost-thumbnail.png --width=1080 --height=720 --scale=1.3888889`). `media/screenshots/` holds `Demo` stills
 at frames 890, 2190, 2550, 4320 and 4760 with `src/voice-timing.json` at `{}` (`npx remotion still src/index.ts Demo
-<file> --frame=N`), and `media/devpost/gallery-0N.png` are the same five padded to 1920x1280 with `#07130f`.
+<file> --frame=N`), and `submission/gallery-0N.png` are the same five padded to 1920x1280 with `#07130f`.
 
 ## Render it (macOS, Linux or Windows)
 
@@ -62,7 +62,7 @@ the first render and ships its own ffmpeg. The fonts come from npm.
 cd video
 npm ci
 npm run render        # writes out/valkey-qnx-demo-draft.mp4 and -nosubs.mp4 (1920x1080, 30 fps, H.264)
-npm run thumbnail     # writes ../media/thumbnail.png (1280x720)
+npm run thumbnail     # writes ../submission/youtube-thumbnail.png (1280x720)
 npm run frames        # review frames every 5 s into out/frames/ (or: npm run frames -- 24 50 85)
 npm run studio        # preview and scrub in the browser
 npm run take          # fit the take to the scenes and print each scene's speeds

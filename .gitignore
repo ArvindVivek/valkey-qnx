@@ -21,3 +21,6 @@ evidence/**/medians.csv
 # Local tooling
 .venv/
 .DS_Store
+
+# The video for YouTube: too big for git, rebuilt from video/
+submission/*.mp4

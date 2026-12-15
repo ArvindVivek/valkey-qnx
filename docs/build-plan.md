@@ -51,7 +51,7 @@ video are done. The no-voice draft `video/out/valkey-qnx-demo-draft.mp4` (2:50) 
 final review (`qnx-hackathon/docs/14-final-review.md`); the screenshots are regenerated from it and
 `video/src/voice-timing.json` is `{}`. What remains is on the Mac: record `video/voiceover.mp3` as one
 file with a pause of about 2 s between paragraphs, run `npm run render` in `video/` (see "Record and
-rebuild on the Mac" in `video/README.md`), upload the video (`docs/YOUTUBE.md`), and submit from `docs/SUBMISSION.md`.
+rebuild on the Mac" in `video/README.md`), upload the video, and submit from `submission/SUBMISSION.md`.
 
 **2026-12-11: the video is now "Past the wall"**, built on one real take recorded on the guest (`video/footage/`, committed; 2:54.0 on the placeholder voice, take scenes 105.6 s or 61 %, narration 405 words); the earlier cut's draft MP4 is removed, and the Mac steps are unchanged: record the voice, `npm run voice`, `npm run render` (`video/README.md`). The thumbnails, `media/screenshots/` and the Devpost gallery are stills of this cut. After the final review gate the ratio callouts are 40 px over 47 px terminal rows, mark rings stay inside their row, a pane zoom dims the neighbouring panes, counters show their final values from the first frame, and the published-numbers frame carries the two ranges and one 21× card (about a dozen words); `npm test` 10 of 10 and `node scripts/audit.mjs 0-5189` clean. After the readability and sync pass of 2026-12-11 every narrated take line is read at 2.2x (about 40 px) and each spoken value was checked with a still at its word; `npm test` 15 of 15 and `node scripts/audit.mjs 0-5219` clean.
 
@@ -201,7 +201,7 @@ fallback column says what to do before moving on.
 | 29 | [MAC] | Put real ratios into README, design.md section 4, the codelab and the video script | no placeholder left: `grep -rnE '<(\.\.\.\|ok\|err\|skip\|M1\|ratio)>' docs README.md` is empty |
 | 30 | [MAC] | Full codelab draft (`docs/codelab/epoll-to-ionotify-qnx/`), written now from the patches; VM output pasted in task 29 | every step has a Duration; `claat export` renders it (optional). **Draft done 2026-11-28** |
 | 31 | [MAC] | Recipe for qnx-ports/build-files, filled in from the build that worked | owner opens the PR; link pasted |
-| 32 | [MAC] | Edit the video from the task 27 clips (under 3 minutes, public on YouTube), fill and submit the form (browser only) | `docs/SUBMISSION.md` fields all filled; video under 3:00 and plays logged out |
+| 32 | [MAC] | Edit the video from the task 27 clips (under 3 minutes, public on YouTube), fill and submit the form (browser only) | `submission/SUBMISSION.md` fields all filled; video under 3:00 and plays logged out |
 | 33 | [MAC] | Final `make test` and a tag in this repo | summary 0 failed; real counts in the README |
 
 ## Counts
